@@ -9,9 +9,11 @@
  */
 import {
   Action, AggregateTableControl, Alignment, AppLinkKeyStroke, aria, arrays, BooleanColumn, Cell, CellEditorPopup, clipboard, Column, ColumnModel, CompactColumn, Comparator, ContextMenuKeyStroke, ContextMenuPopup, dataObjects, Desktop,
-  DesktopPopupOpenEvent, Device, DisplayViewId, DoubleClickSupport, dragAndDrop, DragAndDropHandler, DraggableTableRowElement, DropType, EnumObject, ErrorHandler, EventHandler, EventModel, events, Filter, Filterable, FilterOrFunction,
-  FilterResult, FilterSupport, FullModelOf, graphics, GridAriaRules, HtmlComponent, IconColumn, InitModelOf, Insets, IUserFilterStateDo, keys, KeyStrokeContext, LimitedResultTableStatus, LoadingSupport, Menu, MenuBar, MenuDestinations,
-  MenuItemsOrder, menus as menuUtil, menus, NumberColumn, NumberColumnAggregationFunction, NumberColumnBackgroundEffect, ObjectOrChildModel, ObjectOrModel, objects, Predicate, PropertyChangeEvent, Range, scout, scrollbars,
+  DesktopPopupOpenEvent, DesktopUriAction, Device, DisplayViewId, DoubleClickSupport, dragAndDrop, DragAndDropHandler, DraggableTableRowElement, DropType, EnumObject, ErrorHandler, EventHandler, EventModel, events, Filter, Filterable,
+  FilterOrFunction,
+  FilterResult, FilterSupport, FullModelOf, graphics, GridAriaRules, HtmlComponent, IconColumn, icons, InitModelOf, Insets, IUserFilterStateDo, keys, KeyStrokeContext, LimitedResultTableStatus, LoadingSupport, Menu, MenuBar,
+  MenuDestinations,
+  MenuItemsOrder, menus as menuUtil, menus, NumberColumn, NumberColumnAggregationFunction, NumberColumnBackgroundEffect, ObjectOrChildModel, ObjectOrModel, objects, OpenUriHandler, Predicate, PropertyChangeEvent, Range, scout, scrollbars,
   ScrollToAlignment, ScrollToOptions, Status, StatusOrModel, strings, styles, TabbableCoordinator, TableClientUiPreferenceProfileDo, TableCompactHandler, TableControl, TableCopyKeyStroke, TableCustomizer, TableDefaultRowActionKeyStroke,
   TableEventMap, TableFooter, TableGroupEvent, TableHeader, TableLayout, TableLoadingSupport, TableModel, TableMoveSupport, TableNavigationCollapseKeyStroke, TableNavigationDownKeyStroke, TableNavigationEndKeyStroke,
   TableNavigationExpandKeyStroke, TableNavigationHomeKeyStroke, TableNavigationPageDownKeyStroke, TableNavigationPageUpKeyStroke, TableNavigationUpKeyStroke, TableOrganizer, TableRefreshKeyStroke, TableRow, TableRowDropPosition,
@@ -816,6 +818,9 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
     }
 
     if (isRightClick) {
+      if ($target.is('a[href]')) {
+        return;
+      }
       event.preventDefault();
       this.showContextMenu({
         pageX: event.pageX,
@@ -2381,6 +2386,8 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
   protected _installRow(row: TableRow) {
     row.height = this._measureRowHeight(row.$row);
     row.$row.toggleClass('draggable', this.isRowDraggable(row));
+
+    row.$row.find('a[href]').toArray().forEach(href => $(href).on('contextmenu', event => event.stopPropagation()));
 
     if (row.hasError) {
       this._showCellErrorForRow(row);
@@ -6677,12 +6684,22 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
     }
     // Set table style to focused if a context menu or a menu bar popup opens, so that it looks as it still has the focus
     if (this.has(popup) && popup instanceof ContextMenuPopup) {
-      this.get$Focusable().addClass('focused');
+      this._setFocusableFocused(true);
+      // this.get$Focusable().addClass('focused');
       popup.one('destroy', () => {
+        this._setFocusableFocused(false);
         if (this._isDataRendered()) {
-          this.get$Focusable().removeClass('focused');
+          // this.get$Focusable().removeClass('focused');
         }
       });
+    }
+  }
+
+  protected _focusedCounter = 0;
+  protected _setFocusableFocused(focused: boolean) {
+    this._focusedCounter = this._focusedCounter + (focused ? 1 : -1);
+    if (this._isDataRendered()) {
+      this.get$Focusable().toggleClass('focused', this._focusedCounter > 0);
     }
   }
 
