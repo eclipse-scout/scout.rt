@@ -313,3 +313,45 @@ export interface SwipeCallbackEvent {
 export interface PropagatedEvent extends Event {
   sourceEvent: Event;
 }
+
+/**
+ * Constants for {@link MouseEvent.button} values.
+ *
+ * Only use this for events that were triggered by pressing or releasing a mouse button, e.g. `mousedown`/`mouseup`.
+ * For other event types such as `mousemove`, use {@link MouseButtons} instead.
+ */
+export enum MouseButton {
+  /** Main button, usually the left button, or the un-initialized state */
+  PRIMARY = 0,
+  /** Auxiliary button, usually the wheel button or the middle button (if present) */
+  AUXILIARY = 1,
+  /** Secondary button, usually the right button */
+  SECONDARY = 2,
+  /** Fourth button, typically the "Browser Back" button */
+  BACK = 3,
+  /** Fifth button, typically the "Browser Forward" button */
+  FORWARD = 4
+}
+
+/**
+ * Constants for {@link MouseEvent.buttons} values.
+ *
+ * This property consists of a bit mask, representing all mouse buttons that are currently pressed.
+ * To check a specific button, use binary operators. Example:
+ *
+ * `let isRightClick = Boolean(event.buttons & (1 << MouseButtons.SECONDARY);`
+ */
+export enum MouseButtons {
+  /** No button or un-initialized */
+  NONE = 0,
+  /** Primary button, usually the left button */
+  PRIMARY = 1,
+  /** Secondary button, usually the right button */
+  SECONDARY = 2,
+  /** Auxiliary button, usually the wheel button or the middle button (if present) */
+  AUXILIARY = 4,
+  /** Fourth button, typically the "Browser Back" button */
+  BACK = 8,
+  /** Fifth button, typically the "Browser Forward" button */
+  FORWARD = 16
+}
