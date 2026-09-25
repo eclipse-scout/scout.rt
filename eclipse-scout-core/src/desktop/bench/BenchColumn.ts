@@ -235,8 +235,8 @@ export class BenchColumn extends Widget implements BenchColumnModel {
           return;
         }
         // grow
-        if (componentsBefore.some(c => this._getTabBoxLayoutData(c).grow > 0)
-          && componentsAfter.some(c => this._getTabBoxLayoutData(c).shrink > 0)) {
+        if (componentsBefore.some(tab => this._getTabBoxLayoutData(tab).grow > 0)
+          && componentsAfter.some(tab => this._getTabBoxLayoutData(tab).shrink > 0)) {
           c.setEnabled(true);
           c.on('move', this._onSplitterMove.bind(this));
           return;

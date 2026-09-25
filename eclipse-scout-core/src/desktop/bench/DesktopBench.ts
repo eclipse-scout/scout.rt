@@ -105,12 +105,7 @@ export class DesktopBench extends Widget implements DesktopBenchModel {
 
     this.setLayoutData(this.desktop.benchLayoutData);
     this._createColumns();
-    this.headerTabArea = model.headerTabArea;
-    // controller for headerTabArea
-    if (this.headerTabArea) {
-      this.headerTabAreaController = scout.create(HeaderTabBoxController);
-      this.headerTabAreaController.install(this, this.headerTabArea);
-    }
+    this._setTabArea(this.headerTabArea);
     this.outlineContentVisible = scout.nvl(model.outlineContentVisible, true);
     this.setOutline(this.desktop.outline);
     this.updateNavigationHandleVisibility();
@@ -119,7 +114,13 @@ export class DesktopBench extends Widget implements DesktopBenchModel {
   /** @internal */
   _setTabArea(headerTabArea: DesktopTabArea) {
     this.headerTabArea = headerTabArea;
+
     if (this.headerTabAreaController) {
+      this.headerTabAreaController.uninstall();
+      this.headerTabAreaController = null;
+    }
+    if (this.headerTabArea) {
+      this.headerTabAreaController = scout.create(HeaderTabBoxController);
       this.headerTabAreaController.install(this, this.headerTabArea);
       // for all views
       let tabBox = this.getTabBox('C');
@@ -610,19 +611,20 @@ export class DesktopBench extends Widget implements DesktopBenchModel {
         let componentsBefore = this.components.slice(0, i).reverse() as BenchColumn[];
         let componentsAfter = this.components.slice(i + 1) as BenchColumn[];
         // shrink
-        if (componentsBefore.some(col => col.getLayoutData().shrink > 0) && componentsAfter.some(c => c.getLayoutData().grow > 0)) {
+        if (componentsBefore.some(c => c.getLayoutData().shrink > 0)
+          && componentsAfter.some(c => c.getLayoutData().grow > 0)) {
           c.setEnabled(true);
           c.on('move', this._onSplitterMove.bind(this));
           return;
         }
         // grow
-        if (componentsBefore.some(c => c.getLayoutData().grow > 0) && componentsAfter.some(c => c.getLayoutData().shrink > 0)) {
+        if (componentsBefore.some(c => c.getLayoutData().grow > 0)
+          && componentsAfter.some(c => c.getLayoutData().shrink > 0)) {
           c.setEnabled(true);
           c.on('move', this._onSplitterMove.bind(this));
           return;
         }
         c.setEnabled(false);
-
       }
     });
   }
