@@ -313,6 +313,11 @@ export class TileAccordion<TTile extends Tile = Tile> extends Accordion implemen
       let group = this.getGroupById(id);
       group.body.setTiles(tilesPerGroup[id]);
     }
+
+    // Reorder groups in the order they appear in the list of tiles (first occurrence).
+    let groups = new Set(tiles.map(tile => this.getGroupByTile(tile))); // Set maintains insertion order and removes duplicates
+    this.groups.forEach(group => groups.add(group)); // keep unused groups
+    this.setGroups([...groups]);
   }
 
   getTiles(): TTile[] {
