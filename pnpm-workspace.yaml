@@ -7,7 +7,6 @@ packages:
   - 'eclipse-scout-migrate'
   - 'eclipse-scout-tsconfig'
   - 'eslint-config'
-  - 'karma-jasmine-scout'
   - 'org.eclipse.scout.rt.svg.ui.html'
 scout:
   overrides: &scout-overrides
