@@ -292,6 +292,10 @@ export const JasmineScout = {
       uiPreferences.tearDown();
       SpecUiPreferencesStore.uninstall();
       specFixtures.cleanUp();
+      // Stops the running jQuery animations without completing them.
+      // The tick then ends the animation loop of jQuery and resets the start time jQuery caches for new animations.
+      $($.timers.map(timer => timer.elem)).stop(true);
+      $.fx.tick();
     });
 
     context.keys().forEach(context);
