@@ -11,9 +11,9 @@
   "main": "tsconfig.json",
   "license": "EPL-2.0",
   "engines": {
-    "node": ">=26.13.1",
-    "npm": ">=11.20.0",
-    "pnpm": ">=12.21.0"
+    "node": ">=26.14.0",
+    "npm": ">=11.21.3",
+    "pnpm": ">=12.25.1"
   },
   "keywords": [
     "scout",
