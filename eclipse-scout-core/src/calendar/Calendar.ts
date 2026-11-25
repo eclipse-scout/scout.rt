@@ -1044,7 +1044,7 @@ export class Calendar extends Widget implements CalendarModel {
     // basic grid width
     this.$grids.data('new-width', containerW);
 
-    let $weeksToHide = $(); // Empty
+    let $weeksToHide: JQuery;
     let $allWeeks = $('.calendar-week', this.$grid);
     // layout week
 
@@ -1103,7 +1103,7 @@ export class Calendar extends Widget implements CalendarModel {
     }
 
     // layout resource columns
-    let columnWidth = 0;
+    let columnWidth: number;
     if (this.isDay()) {
       columnWidth = Math.round(contentW / (this._leafResources.filter(c => c.visible).length + (this._defaultResourceVisible() ? 1 : 0)));
     } else if (this.isWorkWeek()) {
@@ -2396,7 +2396,7 @@ export class Calendar extends Widget implements CalendarModel {
       // Component is not attached to div
       return null;
     }
-    let dayShift = null;
+    let dayShift: number;
     let startDate = this._exactRange.from;
     if (this.isDay()) {
       dayShift = 0;
