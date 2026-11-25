@@ -324,7 +324,7 @@ export class DesktopHeader extends Widget implements DesktopHeaderModel {
     if (!outlineContent) {
       return;
     }
-    let hasMenuBar = false;
+    let hasMenuBar: boolean;
     if (outlineContent instanceof Form && outlineContent.detailForm) {
       let rootGroupBox = outlineContent.rootGroupBox;
       hasMenuBar = rootGroupBox.menuBar && rootGroupBox.menuBarVisible && rootGroupBox.menuBar.visible;

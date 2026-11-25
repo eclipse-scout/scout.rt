@@ -174,7 +174,7 @@ export const scrollbars = {
   },
 
   removeScrollable(session: Session, $container: JQuery) {
-    let initLength = 0;
+    let initLength: number;
     let key = session + '';
     if (scrollbars._$scrollables[key]) {
       initLength = scrollbars._$scrollables[key].length;

@@ -262,7 +262,7 @@ export class BrowserField extends FormField implements BrowserFieldModel {
         windowState: BrowserField.WindowStates.WINDOW_OPEN
       });
       let popupInterval = window.setInterval(() => {
-        let popupWindowClosed = false;
+        let popupWindowClosed: boolean;
         try {
           popupWindowClosed = this._popupWindow === null || this._popupWindow.closed;
         } catch (e) {

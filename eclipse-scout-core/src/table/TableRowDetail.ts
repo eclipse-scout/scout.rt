@@ -49,7 +49,7 @@ export class TableRowDetail extends Widget implements TableRowDetailModel {
   }
 
   protected _renderRow() {
-    let columns: Column<any>[] = [];
+    let columns: Column<any>[];
     if (this.table.compactHandler) {
       // use columns of compact handler if set as compact handler may be customized
       columns = this.table.compactHandler.getColumns();

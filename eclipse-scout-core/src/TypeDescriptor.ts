@@ -93,7 +93,7 @@ export class TypeDescriptor {
   }
 
   static parse(typeDescriptor: string): TypeDescriptor {
-    let typePart = null,
+    let typePart,
       variantPart = null;
 
     if (strings.contains(typeDescriptor, ObjectFactory.MODEL_VARIANT_SEPARATOR)) {
