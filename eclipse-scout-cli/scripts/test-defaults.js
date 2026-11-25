@@ -81,11 +81,15 @@ module.exports = (config, specEntryPoint) => {
 
   if (webpackConfig.externals) {
     // Remove externals, so they don't have to be provided.
-    // Add jquery as the only external, it is loaded as helper.
-    webpackConfig.externals = {
-      'jquery': 'global jQuery'
-    };
+    webpackConfig.externals = {};
   }
+
+  // jquery is loaded as helper. Resolve imports of jquery to an ES module exporting the global jQuery, so that default and namespace imports work in every module.
+  webpackConfig.resolve ||= {};
+  webpackConfig.resolve.alias = {
+    ...webpackConfig.resolve.alias,
+    'jquery$': path.join(__dirname, 'test-support', 'jquery-global.mjs')
+  };
 
   const resolvedSpecEntryPoint = searchSpecEntryPoint(specEntryPoint);
   webpackConfig.entry = {[scoutBuildConstants.testBundleName]: resolvedSpecEntryPoint};

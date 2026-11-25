@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -84,7 +84,7 @@ describe('SpeedoChartRenderer', () => {
         event = event0;
       });
       let $svg = session.desktop.$container.find('svg');
-      $svg.click();
+      $svg[0]?.dispatchEvent(new MouseEvent('click', {bubbles: true}));
       expect(event.data).toEqual({
         xIndex: null,
         dataIndex: null,
