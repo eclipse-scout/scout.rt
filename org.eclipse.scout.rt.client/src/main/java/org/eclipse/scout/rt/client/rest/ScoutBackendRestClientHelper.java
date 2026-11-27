@@ -95,7 +95,6 @@ public class ScoutBackendRestClientHelper extends AbstractRestClientHelper {
     // FIXME PBZ deps: Pages mit DataModel Lookups  -> smartcolum via DatenModell  -> UID/Keys auflösen
     // Raw-DOs mit untypisierten Ids   -> lesen der response noch roh
     // Kacheln & Prozesse @TunnelToServer(idSignature = true)
-
     protected void addServiceTunnelIdSignatureHeader(ClientRequestContext requestContext) {
       if (Optional.ofNullable(RunContext.CURRENT.get())
           .map(rc -> rc.getPropertyOrDefault(ServiceTunnelOptions.ID_SIGNATURE_PROP, false))
