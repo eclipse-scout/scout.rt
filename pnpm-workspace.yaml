@@ -34,10 +34,11 @@ overrides:
   "@cyclonedx/webpack-plugin>packageurl-js@2.0.1": 2.0.1
   "@cyclonedx/webpack-plugin>spdx-expression-parse@4.0.0": 4.0.0
   "@cyclonedx/webpack-plugin>xmlbuilder2@4.0.3": 4.0.3
+  "@eclipse-scout/releng@27.1.0": 27.1.0
   "@eslint-community/eslint-utils@4.10.1": 4.10.1
   "@eslint-community/eslint-utils>eslint-visitor-keys@3.4.3": 3.4.3
-  "@eslint-community/regexpp@4.12.3": 4.12.3
-  "@eslint/config-array@0.23.6": 0.23.6
+  "@eslint-community/regexpp@4.12.4": 4.12.4
+  "@eslint/config-array@0.23.7": 0.23.7
   "@eslint/config-helpers@0.7.0": 0.7.0
   "@eslint/core@1.2.1": 1.2.1
   "@eslint/object-schema@3.0.5": 3.0.5
@@ -91,18 +92,18 @@ overrides:
   argparse@2.0.1: 2.0.1
   balanced-match@1.0.2: 1.0.2
   base64-js@1.5.1: 1.5.1
-  baseline-browser-mapping@2.11.39: 2.11.39
+  baseline-browser-mapping@2.11.41: 2.11.41
   bindings@1.5.0: 1.5.0
   bl@4.1.0: 4.1.0
-  brace-expansion@5.1.0: 5.1.0
-  brace-expansion@5.1.0>balanced-match@4.0.4: 4.0.4
+  brace-expansion@5.1.2: 5.1.2
+  brace-expansion@5.1.2>balanced-match@4.0.4: 4.0.4
   buffer-from@1.1.2: 1.1.2
   buffer@5.7.1: 5.7.1
   cacache@19.0.1: 19.0.1
   cacheable@2.5.0: 2.5.0
   cacheable>keyv@5.6.0: 5.6.0
   callsites@3.1.0: 3.1.0
-  caniuse-lite@1.0.30001828: 1.0.30001828
+  caniuse-lite@1.0.30001829: 1.0.30001829
   chalk@4.1.2: 4.1.2
   chalk>supports-color@7.2.0: 7.2.0
   chokidar@4.0.3: 4.0.3
@@ -115,8 +116,7 @@ overrides:
   copy-anything@3.0.5: 3.0.5
   core-util-is@1.0.3: 1.0.3
   cosmiconfig@9.0.2: 9.0.2
-  cross-spawn@7.0.6: 7.0.6
-  debug@3.2.7>supports-color@10.2.2: 10.2.2
+  cross-spawn@7.1.2: 7.1.2
   debug@4.4.3: 4.4.3
   decompress-response@6.0.0: 6.0.0
   deep-extend@0.6.0: 0.6.0
@@ -126,7 +126,7 @@ overrides:
   detect-libc@2.1.2: 2.1.2
   eastasianwidth@0.2.0: 0.2.0
   ejs@6.0.1: 6.0.1
-  electron-to-chromium@1.5.494: 1.5.494
+  electron-to-chromium@1.5.495: 1.5.495
   emoji-regex@8.0.0: 8.0.0
   encodeurl@2.0.3: 2.0.3
   encoding@0.1.14: 0.1.14
@@ -164,7 +164,7 @@ overrides:
   file-entry-cache@11.1.5: 11.1.5
   find-up@5.0.0: 5.0.0
   flat-cache@6.1.23: 6.1.23
-  flatted@3.4.4: 3.4.4
+  flatted@3.5.0: 3.5.0
   foreground-child@3.3.1: 3.3.1
   fork-ts-checker-webpack-plugin>minimatch@9.0.9: 9.0.9
   fresh@2.0.0: 2.0.0
@@ -182,7 +182,7 @@ overrides:
   hashery@1.5.1: 1.5.1
   hookified@1.15.1: 1.15.1
   hosted-git-info@9.0.3: 9.0.3
-  hosted-git-info>lru-cache@11.5.3: 11.5.3
+  hosted-git-info>lru-cache@11.5.4: 11.5.4
   http-cache-semantics@4.3.0: 4.3.0
   http-errors@2.0.1: 2.0.1
   http-proxy-agent@7.0.2: 7.0.2
@@ -195,7 +195,7 @@ overrides:
   imurmurhash@0.1.4: 0.1.4
   inherits@2.0.4: 2.0.4
   ini@1.3.8: 1.3.8
-  ip-address@10.7.6: 10.7.6
+  ip-address@10.7.7: 10.7.7
   is-arrayish@0.2.1: 0.2.1
   is-extglob@2.1.1: 2.1.1
   is-fullwidth-code-point@3.0.0: 3.0.0
@@ -259,7 +259,7 @@ overrides:
   node-abort-controller@3.1.0: 3.1.0
   node-gyp@11.5.0: 11.5.0
   node-gyp>which@5.0.0: 5.0.0
-  node-releases@2.0.65: 2.0.65
+  node-releases@2.0.66: 2.0.66
   nopt@8.1.0: 8.1.0
   normalize-package-data@8.0.0: 8.0.0
   on-finished@2.4.2: 2.4.2
@@ -277,7 +277,7 @@ overrides:
   path-exists@4.0.0: 4.0.0
   path-key@3.1.1: 3.1.1
   path-scurry@1.11.1: 1.11.1
-  path-scurry@2.0.2>lru-cache@11.5.3: 11.5.3
+  path-scurry@2.0.2>lru-cache@11.5.4: 11.5.4
   picocolors@1.1.1: 1.1.1
   prebuild-install@7.1.3: 7.1.3
   prelude-ls@1.2.1: 1.2.1
@@ -294,7 +294,7 @@ overrides:
   range-parser@1.3.0: 1.3.0
   rc@1.2.8: 1.2.8
   readable-stream@3.6.2: 3.6.2
-  readable-stream@3.6.2>string_decoder@1.3.0: 1.3.0
+  readable-stream@3.6.2>string_decoder@1.4.0: 1.4.0
   readdirp@4.1.2: 4.1.2
   require-from-string@2.0.2: 2.0.2
   resolve-from@4.0.0: 4.0.0
@@ -331,7 +331,7 @@ overrides:
   ssri@12.0.0: 12.0.0
   statuses@2.0.2: 2.0.2
   string_decoder@1.1.1: 1.1.1
-  string_decoder@1.3.0>safe-buffer@5.2.1: 5.2.1
+  string_decoder@1.4.0>safe-buffer@5.2.1: 5.2.1
   string-width-cjs: npm:string-width@4.2.3
   string-width@4.2.3>strip-ansi@6.0.1: 6.0.1
   string-width@5.1.2: 5.1.2
@@ -343,7 +343,7 @@ overrides:
   tapable@2.3.4: 2.3.4
   tar-fs@2.1.6: 2.1.6
   tar-stream@2.2.0: 2.2.0
-  tar@7.5.23: 7.5.23
+  tar@7.5.24: 7.5.24
   tar>chownr@3.0.0: 3.0.0
   tar>yallist@5.0.0: 5.0.0
   terser@5.51.4: 5.51.4
@@ -379,7 +379,7 @@ overrides:
   wrap-ansi@8.1.0: 8.1.0
   wrap-ansi@8.1.0>ansi-styles@6.2.3: 6.2.3
   wrappy@1.0.2: 1.0.2
-  ws@8.23.0: 8.23.0
+  ws@8.23.1: 8.23.1
   yallist@4.0.0: 4.0.0
   yocto-queue@0.1.0: 0.1.0
   # <<< end of generated overrides
