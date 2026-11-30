@@ -271,6 +271,10 @@ export class App extends EventEmitter {
     // Additionally, requests may fail due to other various reasons, e.g. Chrome may report ERR_NETWORK_CHANGED or ERR_CERT_VERIFER_CHANGED.
     // Since a page reload normally solves these issues as well, the reload is done on any error not just session timeouts.
     let {url, message} = this._analyzeBootstrapError(vararg, textStatus, errorThrown, requestOptions);
+    if (!url && !message) {
+      // If there is no url and no message it is not an ajax call error but a regular JavaScript error -> just pass it through to ensure it can be handled by this._fail (logging stacktrace etc.)
+      throw vararg;
+    }
     $.log.isInfoEnabled() && $.log.info(`Error for resource ${url}. Reloading page...`);
     if (webstorage.getItemFromSessionStorage('scout:bootstrapErrorPageReload')) {
       // Prevent loop in case reloading did not solve the problem
