@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ~ Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+  ~ Copyright (c) 2010, 2026 BSI Business Systems Integration AG
   ~
   ~ This program and the accompanying materials are made
   ~ available under the terms of the Eclipse Public License 2.0
@@ -23,15 +23,6 @@
 
   <properties>
     <scout.script.version>5.0.0</scout.script.version>
-    <sonar.exclusions>
-      <!-- defaults from maven master -->
-      **/generated-sources/**,
-      **/generated/**,
-      **/resources/WebContent/**,
-      **/*_.java,
-      <!-- additionally exclude: -->
-      src/main/resources/org/eclipse/scout/rt/ui/html/json/defaultValues.json
-    </sonar.exclusions>
   </properties>
 
   <dependencies>
