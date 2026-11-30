@@ -259,7 +259,7 @@ export class TileAccordion<TTile extends Tile = Tile> extends Accordion implemen
     });
 
     // Distribute the tiles to the corresponding groups
-    tiles.forEach(function(tile) {
+    tiles.forEach(tile => {
       let group = this.getGroupByTile(tile);
       if (!group) {
         throw new Error('No group found for tile ' + tile.id);
@@ -268,7 +268,7 @@ export class TileAccordion<TTile extends Tile = Tile> extends Accordion implemen
         tilesPerGroup[group.id] = [];
       }
       tilesPerGroup[group.id].push(tile);
-    }, this);
+    });
 
     return tilesPerGroup;
   }

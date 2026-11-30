@@ -113,6 +113,7 @@ public class Bookmark implements Serializable, IOrdered {
   public void setKind(int kind) {
     switch (kind) {
       case USER_BOOKMARK, GLOBAL_BOOKMARK -> {
+        // nop
       }
       default -> throw new IllegalArgumentException("invalid kind: " + kind);
     }

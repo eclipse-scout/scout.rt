@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -135,7 +135,7 @@ public class HandlerDelegate<CONTEXT extends MessageContext> implements Handler<
   }
 
   protected Map<String, String> toInitParamMap(final InitParam[] initParams) {
-    final Map<String, String> map = new HashMap<>(initParams.length);
+    final Map<String, String> map = HashMap.newHashMap(initParams.length);
     for (final InitParam initParam : initParams) {
       map.put(initParam.key(), initParam.value());
     }

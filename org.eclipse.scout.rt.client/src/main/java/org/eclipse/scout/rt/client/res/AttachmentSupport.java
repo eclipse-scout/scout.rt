@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -25,7 +25,7 @@ public class AttachmentSupport {
   private Map<String, Attachment> m_attachments;
 
   public AttachmentSupport() {
-    m_attachments = new HashMap<>(0);
+    m_attachments = HashMap.newHashMap(0);
   }
 
   public Set<BinaryResource> getAttachments() {
@@ -50,10 +50,10 @@ public class AttachmentSupport {
 
   public void setAttachments(Collection<? extends BinaryResource> attachments) {
     if (attachments == null) {
-      m_attachments = new HashMap<>(0);
+      m_attachments = HashMap.newHashMap(0);
       return;
     }
-    Map<String, Attachment> newMap = new HashMap<>(attachments.size());
+    Map<String, Attachment> newMap = HashMap.newHashMap(attachments.size());
     for (BinaryResource attachment : attachments) {
       if (attachment != null) {
         newMap.put(attachment.getFilename(), new Attachment(attachment));

@@ -189,7 +189,7 @@ export class TableTileGridMediator extends Widget implements TableTileGridMediat
       return;
     }
     tableRowTileMappings.forEach(mapping => mapping.on('propertyChange:tile', this._tableRowTileMappingTileChangeHandler));
-    let tiles = tableRowTileMappings.map(this.resolveMapping, this);
+    let tiles = tableRowTileMappings.map(this.resolveMapping.bind(this));
     this._setTiles(tiles);
   }
 
@@ -715,7 +715,7 @@ export class TableTileGridMediator extends Widget implements TableTileGridMediat
         return;
       }
       const rowOrder = new Map(this.table.rows.map((row, index) => [row.id, index]));
-      const tiles = this.tileMappings.map(this.resolveMapping, this)
+      const tiles = this.tileMappings.map(this.resolveMapping.bind(this))
         .sort((a, b) => (rowOrder.get(a.rowId) ?? this.table.rows.length) - (rowOrder.get(b.rowId) ?? this.table.rows.length));
       this.setTiles(tiles);
       this._updateTilesFromMappingsTimeoutId = null;

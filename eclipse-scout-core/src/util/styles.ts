@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -360,8 +360,8 @@ export const styles = {
     let fontSpec: FontSpec = {};
     if (strings.hasText(pattern)) {
       let tokens = pattern.split(/[-_,/.;]/);
-      for (let i = 0; i < tokens.length; i++) {
-        let token = tokens[i].toUpperCase();
+      for (const rawToken of tokens) {
+        let token = rawToken.toUpperCase();
         // styles
         if (token === 'NULL' || token === '0') {
           // nop (undefined values)
@@ -376,7 +376,7 @@ export const styles = {
           if (/^\d+$/.test(token)) {
             fontSpec.size = parseInt(token);
           } else if (token !== 'NULL') {
-            fontSpec.name = tokens[i];
+            fontSpec.name = rawToken;
           }
         }
       }

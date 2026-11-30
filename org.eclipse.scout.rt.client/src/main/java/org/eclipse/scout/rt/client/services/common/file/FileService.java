@@ -45,7 +45,7 @@ public class FileService implements IFileService {
     File f = null;
     if (locale != null && simpleName != null && simpleName.lastIndexOf('.') != -1) {
       String filename = simpleName;
-      String language = locale.toString().replaceAll("__", "_");
+      String language = locale.toString().replace("__", "_");
       String prefix = filename.substring(0, filename.lastIndexOf('.')) + "_";
       String suffix = filename.substring(filename.lastIndexOf('.'));
       filename = prefix + language + suffix;

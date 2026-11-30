@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -122,7 +122,7 @@ public abstract class AbstractPlannerField<P extends IPlanner<RI, AI>, RI, AI> e
       throw new IllegalStateException("No planner found.");
     }
     if (m_planner instanceof AbstractPlanner) {
-      ((AbstractPlanner) m_planner).setParentInternal(this);
+      m_planner.setParentInternal(this);
     }
   }
 

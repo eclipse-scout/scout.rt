@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -251,8 +251,7 @@ export class NumberColumn extends Column<number> implements NumberColumnModel {
     let calcMinValue: number, calcMaxValue: number,
       rows = this.table.rows;
 
-    for (let i = 0; i < rows.length; i++) {
-      let row = rows[i];
+    for (let row of rows) {
       let value = this.cellValueOrTextForCalculation(row) as number;
 
       if (value < calcMinValue || calcMinValue === undefined) {

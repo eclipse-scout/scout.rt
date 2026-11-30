@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -25,7 +25,7 @@ public final class BinaryResourceUtility {
 
   public static final String URL_PREFIX = "binaryResource:";
 
-  private static final Pattern REGEX_FINGERPRINT_PATTERN = Pattern.compile("^(([0-9]+)\\/)?(.*)$");
+  private static final Pattern REGEX_FINGERPRINT_PATTERN = Pattern.compile("^((\\d+)\\/)?(.*)$");
   private static final Pattern REGEX_URL_FILENAME_PATTERN = Pattern.compile(".*\\/(.*)$");
 
   private BinaryResourceUtility() {

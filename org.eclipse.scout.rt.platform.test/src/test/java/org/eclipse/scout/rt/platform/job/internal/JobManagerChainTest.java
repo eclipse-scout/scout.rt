@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -53,7 +53,7 @@ public class JobManagerChainTest {
     assertSame(RunMonitor.CURRENT, ((ThreadLocalProcessor) c).getThreadLocal());
 
     // 4. ThreadNameDecorator
-    c = (IChainable) chainIterator.next();
+    c = chainIterator.next();
     if (Platform.get().inDevelopmentMode()) {
       assertEquals(DevelopmentThreadNameDecorator.class, c.getClass());
     }
@@ -62,16 +62,16 @@ public class JobManagerChainTest {
     }
 
     // 5. JobNameContextValueProvider (MDC)
-    c = (IChainable) chainIterator.next();
+    c = chainIterator.next();
     assertEquals(DiagnosticContextValueProcessor.class, c.getClass());
     assertEquals("scout.job.name", ((DiagnosticContextValueProcessor) c).getMdcKey());
 
     // 6. RunContextRunner
-    c = (IChainable) chainIterator.next();
+    c = chainIterator.next();
     assertEquals(RunContextRunner.class, c.getClass());
 
     // 7. ExceptionProcessor
-    c = (IChainable) chainIterator.next();
+    c = chainIterator.next();
     assertEquals(ExceptionProcessor.class, c.getClass());
 
     assertFalse(chainIterator.hasNext());

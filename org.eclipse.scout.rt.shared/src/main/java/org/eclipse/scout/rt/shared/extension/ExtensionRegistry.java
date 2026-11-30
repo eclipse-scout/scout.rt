@@ -615,7 +615,7 @@ public class ExtensionRegistry implements IInternalExtensionRegistry {
       throw new IllegalArgumentException("container must not be null.");
     }
     Set<ExtensionRegistryItem> contributionItems = getModelContributionItemsFor(container);
-    Set<Class<?>> result = new LinkedHashSet<>(contributionItems.size());
+    Set<Class<?>> result = LinkedHashSet.newLinkedHashSet(contributionItems.size());
     for (ExtensionRegistryItem item : contributionItems) {
       result.add(item.getExtensionClass());
     }
@@ -656,7 +656,7 @@ public class ExtensionRegistry implements IInternalExtensionRegistry {
   }
 
   protected <T extends AbstractExtensionRegistryItem> ExtensionScope<T> createGlobalScope(Map<ClassIdentifier, List<T>> registryItems, boolean topDownStrategy) {
-    Map<ClassIdentifier, List<T>> clonedRegistryItems = new HashMap<>(registryItems.size());
+    Map<ClassIdentifier, List<T>> clonedRegistryItems = HashMap.newHashMap(registryItems.size());
     for (Entry<ClassIdentifier, List<T>> entry : registryItems.entrySet()) {
       clonedRegistryItems.put(entry.getKey(), new LinkedList<>(entry.getValue()));
     }

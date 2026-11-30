@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -42,6 +42,7 @@ public class BatchLookupNormalizer {
    *
    * @return the reduced array only containing distinct calls with respect to {@link LookupCall#equals(Object)}
    */
+  @SuppressWarnings("java:S1854")
   public List<ILookupCall<?>> normalizeCalls(List<ILookupCall<?>> calls) {
     m_originalLength = 0;
     m_forwardMapping = null;

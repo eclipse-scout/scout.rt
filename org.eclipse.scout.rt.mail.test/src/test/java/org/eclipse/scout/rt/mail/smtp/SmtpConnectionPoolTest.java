@@ -232,7 +232,7 @@ public class SmtpConnectionPoolTest {
     IBlockingCondition connectionRequestedBlockingCondition = Jobs.newBlockingCondition(true);
     IBlockingCondition connectionRequestWaitBlockingCondition = Jobs.newBlockingCondition(true);
 
-    doAnswer((inv) -> {
+    doAnswer(inv -> {
       connectionRequestedBlockingCondition.setBlocking(false);
       connectionRequestWaitBlockingCondition.waitFor();
       return mock(Session.class, withSettings().mockMaker(MockMakers.INLINE));

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -60,7 +60,7 @@ export const locales = {
     tags.some(tag => {
       locale = locales._get(tag);
       return !!locale;
-    }, this);
+    });
 
     if (!locale) {
       return null;

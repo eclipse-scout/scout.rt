@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -66,7 +66,7 @@ public class ClientNotificationCoalescer {
       return CollectionUtility.arrayList(new ClientNotificationMessage(address, message.getNotification(), message.isDistributeOverCluster(), message.getCorrelationId()));
     }
     else {
-      final Map<Serializable, String> messageMap = new LinkedHashMap<>(messages.size()); // respect insertion order
+      final Map<Serializable, String> messageMap = LinkedHashMap.newLinkedHashMap(messages.size()); // respect insertion order
       for (final ClientNotificationMessage message : messages) {
         messageMap.put(message.getNotification(), message.getCorrelationId());
       }

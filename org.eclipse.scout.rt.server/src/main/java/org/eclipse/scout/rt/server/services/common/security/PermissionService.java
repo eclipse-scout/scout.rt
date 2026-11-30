@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -49,7 +49,7 @@ public class PermissionService implements IPermissionService {
       // null-check with lock (valid check)
       if (m_permissionClasses == null) {
         Set<IClassInfo> allKnownPermissions = getPermissionsFromInventory();
-        Set<Class<? extends Permission>> discoveredPermissions = new HashSet<>(allKnownPermissions.size());
+        Set<Class<? extends Permission>> discoveredPermissions = HashSet.newHashSet(allKnownPermissions.size());
         for (IClassInfo permInfo : allKnownPermissions) {
           if (acceptClass(permInfo)) {
             try {

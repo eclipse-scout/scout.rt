@@ -63,8 +63,7 @@ export class SequenceBox extends CompositeField implements SequenceBoxModel {
   protected _initDateFields() {
     let dateFields = this._getDateFields();
     let newAutoDate: Date = null;
-    for (let i = 0; i < dateFields.length; i++) {
-      let currField = dateFields[i];
+    for (let currField of dateFields) {
       if (currField.autoDate) {
         // is the autoDate already set by the field's model remember to not change this value.
         currField.hasModelAutoDateSet = true;
@@ -84,8 +83,7 @@ export class SequenceBox extends CompositeField implements SequenceBoxModel {
     this._handleStatus();
     this.htmlBody = HtmlComponent.install(this.$field, this.session);
     this.htmlBody.setLayout(this._createBodyLayout());
-    for (let i = 0; i < this.fields.length; i++) {
-      let field = this.fields[i];
+    for (let field of this.fields) {
       field.labelUseUiWidth = true;
       field.on('propertyChange', this._fieldPropertyChangeHandler);
       field.render(this.$field);

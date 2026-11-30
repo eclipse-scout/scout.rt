@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -29,8 +29,8 @@ export const files = {
 
   fileListToArray(fileList: FileList): File[] {
     let files = [];
-    for (let i = 0; i < fileList.length; i++) {
-      files.push(fileList[i]);
+    for (const file of fileList) {
+      files.push(file);
     }
     return files;
   },

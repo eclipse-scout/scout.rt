@@ -206,7 +206,7 @@ export class OverridesComputer {
     convergenceLogLevel = convergenceLogLevel || DEFAULT_CONVERGENCE_LOG_LEVEL;
 
     // check if at least one declaration comes from an external package
-    const isOutsideWorkspace = (declarations: Map<string, DependencyDeclaration>) => [...declarations.values()].some(declarations => declarations.parent.path.indexOf('.pnpm') >= 0);
+    const isOutsideWorkspace = (declarations: Map<string, DependencyDeclaration>) => [...declarations.values()].some(declarations => declarations.parent.path.includes('.pnpm'));
 
     for (const [depAlias, versionsMap] of this._dependencyDeclarationsByVersion.entries()) {
       // version occurs only once -> nothing to log

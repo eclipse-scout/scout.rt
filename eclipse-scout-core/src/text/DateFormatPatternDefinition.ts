@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -155,9 +155,9 @@ export class DateFormatPatternDefinition implements DateFormatPatternDefinitionO
   accept(term: string): string {
     if (term) {
       // Check if one of the terms matches
-      for (let i = 0; i < this.terms.length; i++) {
-        if (term === this.terms[i]) {
-          return this.terms[i];
+      for (const t of this.terms) {
+        if (term === t) {
+          return t;
         }
       }
     }

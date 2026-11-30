@@ -97,7 +97,7 @@ public class JandexClassInventory implements IClassInventory {
   }
 
   protected Set<IClassInfo> convertClassInfos(Collection<ClassInfo> classInfos1, Collection<ClassInfo> optionalClassInfos2) {
-    Set<IClassInfo> result = new HashSet<>(classInfos1.size() + (optionalClassInfos2 != null ? optionalClassInfos2.size() : 0));
+    Set<IClassInfo> result = HashSet.newHashSet(classInfos1.size() + (optionalClassInfos2 != null ? optionalClassInfos2.size() : 0));
     for (ClassInfo classInfo : classInfos1) {
       result.add(new JandexClassInfo(classInfo));
     }
@@ -110,7 +110,7 @@ public class JandexClassInventory implements IClassInventory {
   }
 
   protected Set<IClassInfo> convertAnnotationInstance(Collection<AnnotationInstance> annotationInstances) {
-    Set<IClassInfo> result = new HashSet<>(annotationInstances.size());
+    Set<IClassInfo> result = HashSet.newHashSet(annotationInstances.size());
     for (AnnotationInstance annotationInstance : annotationInstances) {
       AnnotationTarget target = annotationInstance.target();
       if (target instanceof ClassInfo) {

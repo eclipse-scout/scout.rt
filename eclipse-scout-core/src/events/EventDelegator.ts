@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -72,16 +72,16 @@ export class EventDelegator {
   protected _onSourceEvent(event: Event) {
     if (event.type === 'propertyChange') {
       this._onSourcePropertyChange(event as PropertyChangeEvent<any>);
-    } else if (this.delegateAllEvents || this.delegateEvents.indexOf(event.type) > -1) {
+    } else if (this.delegateAllEvents || this.delegateEvents.includes(event.type)) {
       this.target.trigger(event.type, event);
     }
   }
 
   protected _onSourcePropertyChange(event: PropertyChangeEvent<any>) {
-    if (this.excludeProperties.indexOf(event.propertyName) > -1) {
+    if (this.excludeProperties.includes(event.propertyName)) {
       return;
     }
-    if (this.delegateAllProperties || this.delegateProperties.indexOf(event.propertyName) > -1) {
+    if (this.delegateAllProperties || this.delegateProperties.includes(event.propertyName)) {
       let newValue = event.newValue;
       if (this.source instanceof PropertyEventEmitter && this.source.isMultiDimensionalProperty(event.propertyName)) {
         // Delegate the dimension object instead of the computed value

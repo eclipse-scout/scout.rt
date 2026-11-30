@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -55,8 +55,7 @@ export class ResponseQueue {
       // Insert at correct position (ascending order)
       let newQueue = [];
       let responseToInsert = response;
-      for (let i = 0; i < this.queue.length; i++) {
-        let el = this.queue[i];
+      for (let el of this.queue) {
         if (el['#']) {
           if (responseToInsert && el['#'] > sequenceNo) {
             // insert at position
@@ -87,8 +86,7 @@ export class ResponseQueue {
     let responseSuccess = true;
     let missingResponse = false;
     let nonProcessedResponses = [];
-    for (let i = 0; i < this.queue.length; i++) {
-      let el = this.queue[i];
+    for (let el of this.queue) {
       let sequenceNo = el['#'];
 
       // For elements with a sequence number, check if they are in the expected order

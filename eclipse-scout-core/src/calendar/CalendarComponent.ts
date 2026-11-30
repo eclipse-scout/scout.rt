@@ -429,8 +429,8 @@ export class CalendarComponent extends Widget implements CalendarComponentModel 
 
       if (this.item.descriptionElements) {
         let descriptionIconExists = false;
-        for (let i = 0; i < this.item.descriptionElements.length; i++) {
-          if (this.item.descriptionElements[i].iconId) {
+        for (const element of this.item.descriptionElements) {
+          if (element.iconId) {
             descriptionIconExists = true;
             break;
           }

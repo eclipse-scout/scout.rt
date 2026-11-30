@@ -991,7 +991,6 @@ public class StatementProcessor implements IStatementProcessor {
       try {
         Method m = table.getRowType().getMethod("get" + Character.toUpperCase(path[0].charAt(0)) + path[0].substring(1));
         if (m != null) {
-          found = true;
           return new TableBeanHolderInput(table, null, path[0], bindToken);
         }
       }
@@ -1006,7 +1005,6 @@ public class StatementProcessor implements IStatementProcessor {
       try {
         Method m = table.getRowType().getMethod("get" + Character.toUpperCase(path[0].charAt(0)) + path[0].substring(1));
         if (m != null) {
-          found = true;
           return new TableBeanHolderInput(table, filter.getFilteredRows(), path[0], bindToken);
         }
       }
@@ -1029,7 +1027,6 @@ public class StatementProcessor implements IStatementProcessor {
         try {
           Method m = holder.getHolderType().getMethod("is" + Character.toUpperCase(path[0].charAt(0)) + path[0].substring(1));
           if (m != null) {
-            found = true;
             return new BeanArrayHolderInput(holder, null, path[0], bindToken);
           }
         }
@@ -1053,7 +1050,6 @@ public class StatementProcessor implements IStatementProcessor {
         try {
           Method m = holder.getHolderType().getMethod("is" + Character.toUpperCase(path[0].charAt(0)) + path[0].substring(1));
           if (m != null) {
-            found = true;
             return new BeanArrayHolderInput(holder, null, path[0], bindToken);
           }
         }
@@ -1239,7 +1235,6 @@ public class StatementProcessor implements IStatementProcessor {
       try {
         Method m = table.getRowType().getMethod("get" + Character.toUpperCase(path[0].charAt(0)) + path[0].substring(1));
         if (m != null) {
-          found = true;
           return new TableBeanHolderOutput(table, path[0], bindToken);
         }
       }
@@ -1261,7 +1256,6 @@ public class StatementProcessor implements IStatementProcessor {
         try {
           Method m = holder.getHolderType().getMethod("is" + Character.toUpperCase(path[0].charAt(0)) + path[0].substring(1));
           if (m != null) {
-            found = true;
             return new BeanArrayHolderOutput(holder, path[0], bindToken);
           }
         }
@@ -1278,7 +1272,6 @@ public class StatementProcessor implements IStatementProcessor {
         if (terminal) {
           Method setter = pd != null ? pd.getWriteMethod() : null;
           if (setter != null) {
-            found = true;
             return new AbstractBeanPropertyOutput(bindBase.getClass(), path[0], bindToken) {
               @Override
               protected Object[] getFinalBeanArray() {

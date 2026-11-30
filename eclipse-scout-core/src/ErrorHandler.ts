@@ -196,7 +196,7 @@ export class ErrorHandler implements ErrorHandlerModel, ObjectWithType {
     // The error does not affect the application and cannot be prevented by the app either since we don't know what script it is and what it does.
     // In that case the error must not be shown to the user, instead just log it silently.
     // https://developer.mozilla.org/en-US/docs/Web/API/GlobalEventHandlers/onerror
-    return message && message.toLowerCase().indexOf('script error') > -1 && !fileName && !lineNumber && !columnNumber && !error;
+    return message && message.toLowerCase().includes('script error') && !fileName && !lineNumber && !columnNumber && !error;
   }
 
   /**
@@ -318,7 +318,7 @@ export class ErrorHandler implements ErrorHandlerModel, ObjectWithType {
     }
     let stack = errorInfo.mappedStack || errorInfo.stack;
     let log = [];
-    if (!stack || stack.indexOf(errorInfo.message) === -1) {
+    if (!stack || !stack.includes(errorInfo.message)) {
       // Only log message if not already included in stack
       log.push(errorInfo.message);
     }

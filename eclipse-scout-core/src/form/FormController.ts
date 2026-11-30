@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -292,7 +292,7 @@ export class FormController extends DisplayChildController {
     // Now the approach is to move all eligible siblings that are in the DOM after the given dialog.
     // It is important not to move the given dialog itself, because this would interfere with the further handling of the
     // mousedown-DOM-event that triggered this function.
-    let movableSiblings = siblings.filter(function(sibling) {
+    let movableSiblings = siblings.filter(sibling => {
       // siblings of a dialog are movable if they meet the following criteria:
       // - they are forms (sibling forms of a dialog are always dialogs)
       // - they are either
@@ -304,7 +304,7 @@ export class FormController extends DisplayChildController {
       return siblingWidget instanceof Form &&
         (!siblingWidget.modal ||
           (!dialog.has(siblingWidget) && siblingWidget.displayParent !== this.session.desktop));
-    }, this);
+    });
 
     // All descendants of the so far determined movableSiblings are movable as well. (E.g. MessageBox, FileChooser)
     let movableSiblingsDescendants = siblings.filter(sibling => {

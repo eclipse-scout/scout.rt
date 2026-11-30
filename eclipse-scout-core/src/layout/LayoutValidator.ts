@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -52,7 +52,7 @@ export class LayoutValidator {
     // Don't insert if already inserted...
     // Info: when component is already in list but no one triggers validation,
     // validation is never scheduled that's why we call scheduleValidation here.
-    if (this._invalidComponents.indexOf(htmlComp) >= 0) {
+    if (this._invalidComponents.includes(htmlComp)) {
       this._scheduleValidation(); // ... but schedule validation
       return;
     }
@@ -64,7 +64,7 @@ export class LayoutValidator {
         return;
       }
       position++;
-    }, this);
+    });
 
     // Add validate root to list of invalid components. These are the starting point for a subsequent call to validate().
     arrays.insert(this._invalidComponents, htmlComp, position);

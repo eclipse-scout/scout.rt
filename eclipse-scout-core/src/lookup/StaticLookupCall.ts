@@ -87,8 +87,8 @@ export class StaticLookupCall<TKey> extends LookupCall<TKey> implements StaticLo
 
   protected _mapAndFilterData(datas: any[]): LookupRow<TKey>[] {
     return datas
-      .map(this._dataToLookupRow, this)
-      .filter(this._filterActiveLookupRow, this);
+      .map(this._dataToLookupRow.bind(this))
+      .filter(this._filterActiveLookupRow.bind(this));
   }
 
   protected _filterActiveLookupRow(dataRow: LookupRow<TKey>): boolean {

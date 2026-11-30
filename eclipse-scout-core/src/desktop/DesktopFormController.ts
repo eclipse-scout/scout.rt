@@ -109,8 +109,8 @@ export class DesktopFormController extends FormController implements DesktopForm
       // reload (existing popup window)
       let formId = data.formId;
       $.log.isDebugEnabled() && $.log.debug('Popup window for form ID ' + formId + ' has been reloaded');
-      for (let i = 0; i < this.popupWindows.length; i++) {
-        popupWindow = this.popupWindows[i];
+      for (const popup of this.popupWindows) {
+        popupWindow = popup;
         if (popupWindow.form.id === formId) {
           break;
         }

@@ -94,7 +94,7 @@ public class JsonStartupRequest extends JsonRequest {
     if (params == null) {
       return Collections.emptyMap();
     }
-    Map<String, String> map = new HashMap<>(params.length());
+    Map<String, String> map = HashMap.newHashMap(params.length());
     JSONArray names = params.names();
     if (names != null) {
       for (int i = 0; i < names.length(); i++) {

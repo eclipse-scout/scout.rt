@@ -282,7 +282,7 @@ public class TableTest {
     assertRowEquals(1, "A Total", 2, table, rows, i++);
     assertRowEquals(30, "Ipsum", 1, table, rows, i++);
     assertRowEquals(25, "Lorem", 1, table, rows, i++);
-    assertRowEquals(20, "Ipsum", 1, table, rows, i++);
+    assertRowEquals(20, "Ipsum", 1, table, rows, i);
   }
 
   /**
@@ -323,7 +323,7 @@ public class TableTest {
     assertRowEquals(25, "Lorem", 1, table, rows, i++);
     assertRowEquals(20, "Ipsum", 1, table, rows, i++);
     assertRowEquals(10, "Lorem", 1, table, rows, i++);
-    assertRowEquals(1, "A Total", 2, table, rows, i++);
+    assertRowEquals(1, "A Total", 2, table, rows, i);
   }
 
   /**
@@ -363,7 +363,7 @@ public class TableTest {
     assertRowEquals(25, "Lorem", 1, table, rows, i++);
     assertRowEquals(20, "Ipsum", 1, table, rows, i++);
     assertRowEquals(30, "Ipsum", 1, table, rows, i++);
-    assertRowEquals(1, "A Total", 2, table, rows, i++);
+    assertRowEquals(1, "A Total", 2, table, rows, i);
   }
 
   @Test
@@ -412,7 +412,7 @@ public class TableTest {
     assertRowEquals(20, "Ipsum", 1, table, rows, i++);
     assertRowEquals(25, "Lorem", 1, table, rows, i++);
     assertRowEquals(30, "Ipsum", 1, table, rows, i++);
-    assertRowEquals(1, "A Total", 2, table, rows, i++);
+    assertRowEquals(1, "A Total", 2, table, rows, i);
 
     // remove third column from sorting
     table.getColumnSet().getColumnByClass(P_Table.ThirdColumn.class).setInitialAlwaysIncludeSortAtBegin(false);
@@ -435,7 +435,7 @@ public class TableTest {
     assertRowEquals(20, "Ipsum", 1, table, rows, i++);
     assertRowEquals(30, "Ipsum", 1, table, rows, i++);
     assertRowEquals(10, "Lorem", 1, table, rows, i++);
-    assertRowEquals(25, "Lorem", 1, table, rows, i++);
+    assertRowEquals(25, "Lorem", 1, table, rows, i);
   }
 
   @Test

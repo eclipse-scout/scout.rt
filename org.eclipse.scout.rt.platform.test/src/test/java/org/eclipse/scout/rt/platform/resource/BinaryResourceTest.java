@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -26,9 +26,9 @@ public class BinaryResourceTest {
     byte[] emptyContent = new byte[0];
     byte[] content = new byte[]{'a', 'b', 'c'};
 
-    new BinaryResource((String) null, null);
-    new BinaryResource((String) null, content);
-    new BinaryResource((String) null, emptyContent);
+    new BinaryResource(null, null);
+    new BinaryResource(null, content);
+    new BinaryResource(null, emptyContent);
     new BinaryResource(filename, null);
     new BinaryResource(filename, content);
     new BinaryResource(filename, emptyContent);

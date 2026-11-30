@@ -124,7 +124,7 @@ export class KeyStrokeManager extends EventEmitter implements KeyStrokeManagerMo
         keys.forEach(key => {
           let virtualKeyStrokeEvent = new VirtualKeyStrokeEvent(key.which, key.ctrl, key.alt, key.shift, key.keyStrokeMode, event);
 
-          if (immediatePropagationStoppedKeys.indexOf(key.toKeyStrokeString()) < 0 && keyStrokeContext.accept(virtualKeyStrokeEvent) &&
+          if (!immediatePropagationStoppedKeys.includes(key.toKeyStrokeString()) && keyStrokeContext.accept(virtualKeyStrokeEvent) &&
             keyStroke.accept(virtualKeyStrokeEvent) && !this._isPreventedByDescendantContext(key, event, descendantContexts)) {
             if (key.render($drawingArea, virtualKeyStrokeEvent)) {
               this._renderedKeys.push(key);
@@ -210,8 +210,8 @@ export class KeyStrokeManager extends EventEmitter implements KeyStrokeManagerMo
   }
 
   protected _filter(keyStroke: KeyStroke): boolean {
-    for (let i = 0; i < this.filters.length; i++) {
-      if (!this.filters[i].filter(keyStroke)) {
+    for (const keyStrokeFilter of this.filters) {
+      if (!keyStrokeFilter.filter(keyStroke)) {
         return false;
       }
     }

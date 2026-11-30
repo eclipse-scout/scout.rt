@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -252,8 +252,7 @@ export class WizardProgressField extends FormField implements WizardProgressFiel
   protected _resolveStep(stepIndex: number): WizardStep {
     // Because "step index" does not necessarily correspond to the array indices
     // (invisible model steps produce "holes"), we have to loop over the array.
-    for (let i = 0; i < this.steps.length; i++) {
-      let step = this.steps[i];
+    for (let step of this.steps) {
       if (step.index === stepIndex) {
         return step;
       }

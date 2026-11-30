@@ -25,7 +25,6 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -188,7 +187,7 @@ public class JSONObjectTest extends TestCase {
   public void testPutNullRemoves() throws JSONException {
     JSONObject object = new JSONObject();
     object.put("foo", "bar");
-    object.put("foo", (Collection) null);
+    object.put("foo", null);
     assertEquals(0, object.length());
     assertFalse(object.has("foo"));
     try {
@@ -896,7 +895,7 @@ public class JSONObjectTest extends TestCase {
   public void testNullValue() throws JSONException {
     JSONObject object = new JSONObject();
     object.put("foo", JSONObject.NULL);
-    object.put("bar", (Collection) null);
+    object.put("bar", null);
 
     // there are two ways to represent null; each behaves differently!
     assertTrue(object.has("foo"));
@@ -989,7 +988,7 @@ public class JSONObjectTest extends TestCase {
     object.put("bar", 6);
     object.put("foo", 7);
 
-    Iterator<String> keys = (Iterator<String>) object.keys();
+    Iterator<String> keys = object.keys();
     Set<String> result = new HashSet<>();
     assertTrue(keys.hasNext());
     result.add(keys.next());

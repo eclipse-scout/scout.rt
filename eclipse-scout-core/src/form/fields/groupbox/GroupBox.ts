@@ -505,8 +505,7 @@ export class GroupBox extends CompositeField implements GroupBoxModel {
     this.processButtons = [];
     this.processMenus = [];
 
-    for (let i = 0; i < this.fields.length; i++) {
-      let field = this.fields[i];
+    for (let field of this.fields) {
       if (field instanceof Button) {
         if (field.processButton) {
           this.processButtons.push(field);
@@ -521,9 +520,9 @@ export class GroupBox extends CompositeField implements GroupBoxModel {
         }
       } else if (field instanceof TabBox) {
         this.controls.push(field);
-        for (let k = 0; k < field.tabItems.length; k++) {
-          if (field.tabItems[k].selectionKeystroke) {
-            this.keyStrokeContext.registerKeyStroke(new TabItemKeyStroke(field.tabItems[k].selectionKeystroke, field.tabItems[k]));
+        for (const tabItem of field.tabItems) {
+          if (tabItem.selectionKeystroke) {
+            this.keyStrokeContext.registerKeyStroke(new TabItemKeyStroke(tabItem.selectionKeystroke, tabItem));
           }
         }
       } else {

@@ -116,7 +116,7 @@ export class TableMatrix {
 
     // add a key to the axis
     keyAxis.add = k => {
-      if (keyAxis.indexOf(k) === -1) {
+      if (!keyAxis.includes(k)) {
         keyAxis.push(k);
       }
     };
@@ -387,20 +387,19 @@ export class TableMatrix {
     let length = 0;
 
     // collect data from table
-    for (let r = 0; r < this._rows.length; r++) {
-      let row = this._rows[r];
+    for (let row of this._rows) {
       // collect keys of x- and y-axis from row
       let keys: number[] = [];
-      for (let k = 0; k < this._allAxis.length; k++) {
-        let column = this._allAxis[k].column;
+      for (const axis of this._allAxis) {
+        let column = axis.column;
         let key = column.cellValueOrTextForCalculation(row);
-        let normKey = this._allAxis[k].norm(key);
+        let normKey = axis.norm(key);
 
         if (normKey !== undefined) {
-          this._allAxis[k].add(normKey);
+          axis.add(normKey);
           let cell = column.cell(row);
           if (cell.sortCode !== null) {
-            this._allAxis[k].sortCodeMap[normKey] = cell.sortCode;
+            axis.sortCodeMap[normKey] = cell.sortCode;
           }
           keys.push(normKey);
         }
@@ -409,9 +408,9 @@ export class TableMatrix {
 
       // collect values of data axis from row
       let values: number[] = [];
-      for (let v = 0; v < this._allData.length; v++) {
-        let data = this._table.cellValue(this._allData[v].column, row);
-        let normData = this._allData[v].norm(data);
+      for (const dataAxis of this._allData) {
+        let data = this._table.cellValue(dataAxis.column, row);
+        let normData = dataAxis.norm(data);
         if (normData !== undefined) {
           values.push(normData);
         }
@@ -439,8 +438,8 @@ export class TableMatrix {
           let allCell = cube[k],
             subCell: number[] = [];
 
-          for (let i = 0; i < allCell.length; i++) {
-            subCell.push(allCell[i][v]);
+          for (const cellValues of allCell) {
+            subCell.push(cellValues[v]);
           }
 
           let newValue = this._allData[v].group(subCell);
@@ -472,14 +471,12 @@ export class TableMatrix {
     }
 
     // find dimensions and sort for x, y axis
-    for (let k = 0; k < this._allAxis.length; k++) {
-      let key = this._allAxis[k];
-
+    for (let key of this._allAxis) {
       key.min = arrays.min(key);
       key.max = arrays.max(key);
 
       // null value should be handled as first value (in charts)
-      if (key.indexOf(null) !== -1) {
+      if (key.includes(null)) {
         key.max = key.max + 1;
       }
 
@@ -507,15 +504,13 @@ export class TableMatrix {
       colCount: Array<Array<Column<any> | any[] | number>> = [],
       count = 0;
 
-    for (let c = 0; c < columns.length; c++) {
-      let column = columns[c];
+    for (let column of columns) {
       colCount.push([column, []]);
 
       let values = colCount[count][1] as any[];
-      for (let r = 0; r < this._rows.length; r++) {
-        let row = this._rows[r];
+      for (let row of this._rows) {
         let cellValue = column.cellValueOrTextForCalculation(row);
-        if (values.indexOf(cellValue) === -1) {
+        if (!values.includes(cellValue)) {
           values.push(cellValue);
         }
       }

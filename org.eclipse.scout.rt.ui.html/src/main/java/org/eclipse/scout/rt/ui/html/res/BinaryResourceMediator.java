@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -28,7 +28,7 @@ import org.eclipse.scout.rt.ui.html.json.JsonBean;
 public class BinaryResourceMediator {
 
   private final IJsonAdapter<?> m_jsonAdapter;
-  private final Map<String, BinaryResource> m_binaryResources = new HashMap<>(0);
+  private final Map<String, BinaryResource> m_binaryResources = HashMap.newHashMap(0);
 
   public BinaryResourceMediator(IJsonAdapter<?> jsonAdapter) {
     m_jsonAdapter = jsonAdapter;

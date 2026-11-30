@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -113,7 +113,7 @@ public abstract class AbstractProposalField<VALUE> extends AbstractSmartField<VA
         // omit leading and trailing newlines
         stringValue = StringUtility.trimNewLines(stringValue);
         // replace newlines by spaces
-        stringValue = stringValue.replaceAll("\r\n", " ").replaceAll("[\r\n]", " ");
+        stringValue = stringValue.replace("\r\n", " ").replaceAll("[\r\n]", " ");
       }
       validValue = (VALUE) StringUtility.nullIfEmpty(stringValue);
     }

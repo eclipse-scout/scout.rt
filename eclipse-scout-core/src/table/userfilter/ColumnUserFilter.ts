@@ -126,7 +126,7 @@ export class ColumnUserFilter extends TableUserFilter implements ColumnUserFilte
       deterministicKey = this.xAxis.normDeterministic(value);
 
     if (this.tableFilterActive()) {
-      acceptByTable = this.selectedValues.indexOf(deterministicKey) > -1;
+      acceptByTable = this.selectedValues.includes(deterministicKey);
     }
     if (this.fieldsFilterActive()) {
       acceptByFields = this.acceptByFields(value, deterministicKey, row);

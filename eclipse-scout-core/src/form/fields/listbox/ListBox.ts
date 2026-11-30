@@ -112,7 +112,7 @@ export class ListBox<TValue> extends LookupBox<TValue> implements ListBoxModel<T
           if (arrays.containsAny(newValue, row.lookupRow.key)) {
             rowsToCheck.push(row);
           }
-        }, this);
+        });
         this.table.checkRows(rowsToCheck, opts);
       }
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -124,7 +124,6 @@ public abstract class AbstractTableRowBuilder<T> {
         refData[r] = Array.get(dataMatrix, r);
       }
       //clear the atomic reference
-      dataMatrix = null;
       ((AtomicReference<?>) dataMatrixOrReference).set(null);
       dataMatrix = null;
       for (int r = 0; r < rowCount; r++) {

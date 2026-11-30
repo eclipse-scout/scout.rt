@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -31,7 +31,7 @@ public class ToStringBuilderTest {
     builder.attr("long", 2L);
     builder.attr("short", (short) 3);
     builder.attr("float", (float) 4);
-    builder.attr("double", (double) 5.0);
+    builder.attr("double", 5.0);
     builder.ref("ref", REF);
     builder.attr("obj", REF);
 
@@ -48,7 +48,7 @@ public class ToStringBuilderTest {
     builder.attr("long", 2L);
     builder.attr("short", (short) 3);
     builder.attr("float", (float) 4);
-    builder.attr("double", (double) 5.0);
+    builder.attr("double", 5.0);
     builder.ref("ref", REF);
     builder.attr("obj", REF);
 
@@ -154,7 +154,7 @@ public class ToStringBuilderTest {
     builder.attr("long", 2L);
     builder.attr("short", (short) 3);
     builder.attr("float", (float) 4);
-    builder.attr("double", (double) 5.0);
+    builder.attr("double", 5.0);
     builder.ref("ref", REF);
     builder.attr("obj", REF);
 
@@ -178,7 +178,7 @@ public class ToStringBuilderTest {
     builder.attr("long", 2L);
     builder.attr("short", (short) 3);
     builder.attr("float", (float) 4);
-    builder.attr("double", (double) 5.0);
+    builder.attr("double", 5.0);
     builder.ref("ref", REF);
     builder.attr("obj", REF);
 

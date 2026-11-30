@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -177,7 +177,7 @@ export const numbers = {
 
     number = Math.abs(number);
     let s = strings.asString(number);
-    if (s.indexOf('e') !== -1) {
+    if (s.includes('e')) {
       s = number.toFixed(20);
     }
     let a;

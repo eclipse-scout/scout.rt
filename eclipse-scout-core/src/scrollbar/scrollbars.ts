@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -162,7 +162,7 @@ export const scrollbars = {
   pushScrollable(session: Session, $container: JQuery) {
     let key = session + '';
     if (scrollbars._$scrollables[key]) {
-      if (scrollbars._$scrollables[key].indexOf($container) > -1) {
+      if (scrollbars._$scrollables[key].includes($container)) {
         // already pushed
         return;
       }
@@ -265,8 +265,8 @@ export const scrollbars = {
       return;
     }
     let $shadow = $container.afterDiv('scroll-shadow');
-    $shadow.toggleClass('large', scrollShadowStyle.indexOf('large') > -1);
-    $shadow.toggleClass('gradient', scrollShadowStyle.indexOf('gradient') > -1);
+    $shadow.toggleClass('large', scrollShadowStyle.includes('large'));
+    $shadow.toggleClass('gradient', scrollShadowStyle.includes('gradient'));
     $shadow.data('scroll-shadow-parent', $container);
     $container.data('scroll-shadow', $shadow);
     $container.data('scroll-shadow-style', scrollShadowStyle);
@@ -334,7 +334,7 @@ export const scrollbars = {
       scrollShadow = scrollShadow.split(' ');
     }
     scrollShadow = scrollShadow.slice(); // copy to don't modify parameter
-    if (scrollShadow.indexOf('none') > -1) {
+    if (scrollShadow.includes('none')) {
       return [];
     }
     if (!arrays.containsAny(scrollShadow, ['y', 'x', 'top', 'right', 'bottom', 'left'])) {
@@ -346,11 +346,11 @@ export const scrollbars = {
         scrollShadow.push('x');
       }
     }
-    if (scrollShadow.indexOf('y') > -1) {
+    if (scrollShadow.includes('y')) {
       scrollShadow.push('top');
       scrollShadow.push('bottom');
     }
-    if (scrollShadow.indexOf('x') > -1) {
+    if (scrollShadow.includes('x')) {
       scrollShadow.push('left');
       scrollShadow.push('right');
     }
@@ -381,10 +381,10 @@ export const scrollbars = {
     let atLeft = atStart(scrollLeft);
     let atRight = atEnd(scrollLeft, $container[0].scrollWidth, $container[0].offsetWidth);
     let style = $container.data('scroll-shadow-style');
-    $shadow.toggleClass('top', !atTop && style.indexOf('top') > -1);
-    $shadow.toggleClass('bottom', !atBottom && style.indexOf('bottom') > -1);
-    $shadow.toggleClass('left', !atLeft && style.indexOf('left') > -1);
-    $shadow.toggleClass('right', !atRight && style.indexOf('right') > -1);
+    $shadow.toggleClass('top', !atTop && style.includes('top'));
+    $shadow.toggleClass('bottom', !atBottom && style.includes('bottom'));
+    $shadow.toggleClass('left', !atLeft && style.includes('left'));
+    $shadow.toggleClass('right', !atRight && style.includes('right'));
     graphics.setBounds($shadow, graphics.bounds($container, {exact: true}).subtract(insets($shadow)));
     graphics.setMargins($shadow, graphics.margins($container));
     $shadow.css('border-radius', $container.css('border-radius'));
@@ -434,8 +434,7 @@ export const scrollbars = {
   /** @internal */
   _processDomMutation(mutation: MutationRecord) {
     // addedNodes if of type NodeList and therefore does not support array functions
-    for (let i = 0; i < mutation.addedNodes.length; i++) {
-      let elem = mutation.addedNodes[i];
+    for (let elem of mutation.addedNodes) {
       let $elem = $(elem);
       if ($elem.data('scrollable')) {
         // Move scroll shadow after scrollable when scrollable was moved (=inserted again)
@@ -954,8 +953,7 @@ export const scrollbars = {
     if (!$scrollParents) {
       throw new Error('$scrollParents are not defined');
     }
-    for (let i = 0; i < $scrollParents.length; i++) {
-      let $elem = $scrollParents[i];
+    for (let $elem of $scrollParents) {
       $elem.off('scroll', handler);
     }
   },

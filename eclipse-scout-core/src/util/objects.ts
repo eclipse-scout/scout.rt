@@ -39,7 +39,7 @@ export const objects = {
     let propertyName;
     filter = arrays.ensure(filter);
     for (propertyName in source) {
-      if (filter.length === 0 || filter.indexOf(propertyName) !== -1) {
+      if (filter.length === 0 || filter.includes(propertyName)) {
         dest[propertyName] = source[propertyName];
       }
     }
@@ -64,7 +64,7 @@ export const objects = {
           }
           if (!ObjectFactory.get()?.initialized) {
             // only allow singleton creation after ObjectFactory has been set up. Otherwise, the class cannot be customized/replaced.
-            throw Error('Singleton cannot be created yet as the ObjectFactory is not initialized.');
+            throw new Error('Singleton cannot be created yet as the ObjectFactory is not initialized.');
           }
           target.instance = scout.create(constr);
         }
@@ -91,7 +91,7 @@ export const objects = {
     let propertyName;
     filter = arrays.ensure(filter);
     for (propertyName in source) {
-      if (Object.prototype.hasOwnProperty.call(source, propertyName) && (filter.length === 0 || filter.indexOf(propertyName) !== -1)) {
+      if (Object.prototype.hasOwnProperty.call(source, propertyName) && (filter.length === 0 || filter.includes(propertyName))) {
         dest[propertyName] = source[propertyName];
       }
     }
@@ -261,8 +261,8 @@ export const objects = {
     }
     let child;
     if (Array.isArray(parentObj)) {
-      for (let i = 0; i < parentObj.length; i++) {
-        child = objects.findChildObjectByKey(parentObj[i], property, propertyValue);
+      for (const element of parentObj) {
+        child = objects.findChildObjectByKey(element, property, propertyValue);
         if (child) {
           return child;
         }
@@ -674,8 +674,8 @@ export const objects = {
       // go down the object hierarchy starting on the given constType-object or on 'window'
       let objectHierarchy = result[1].split('.');
       let obj = constType || window;
-      for (let i = 0; i < objectHierarchy.length; i++) {
-        obj = obj[objectHierarchy[i]];
+      for (const propertyName of objectHierarchy) {
+        obj = obj[propertyName];
         if (obj === undefined) {
           window.console.log('Failed to resolve constant \'' + result[1] + '\', object is undefined');
           return value;

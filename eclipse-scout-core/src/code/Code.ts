@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -74,8 +74,7 @@ export class Code<TCodeId> implements ObjectWithType, ObjectWithId<TCodeId> {
     }
 
     if (model.children) {
-      for (let i = 0; i < model.children.length; i++) {
-        let childCodeModel = model.children[i];
+      for (let childCodeModel of model.children) {
         childCodeModel.codeType = this.codeType;
         let code = Code.ensure(childCodeModel);
         if (code) {
@@ -122,8 +121,7 @@ export class Code<TCodeId> implements ObjectWithType, ObjectWithId<TCodeId> {
    */
   visitChildren(visitor: TreeVisitor<Code<TCodeId>>, activeOnly = true): boolean | TreeVisitResult {
     let children = activeOnly ? this.children.filter(child => child.active) : this.children;
-    for (let i = 0; i < children.length; i++) {
-      let child = children[i];
+    for (let child of children) {
       let visitResult = visitor(child);
       if (visitResult === true || visitResult === TreeVisitResult.TERMINATE) {
         return TreeVisitResult.TERMINATE;

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -961,7 +961,7 @@ public class HttpClientInfoTest {
     HttpSession session = Mockito.mock(HttpSession.class);
     Mockito.when(request.getSession(false)).thenReturn(session);
     Mockito.when(request.getHeader("User-Agent")).thenReturn(TEST_USER_AGENT);
-    Mockito.when(session.getAttribute(Mockito.eq(HttpClientInfo.HTTP_CLIENT_INFO_ATTRIBUTE_NAME))).thenReturn(null, httpClientInfoOnSession);
+    Mockito.when(session.getAttribute(HttpClientInfo.HTTP_CLIENT_INFO_ATTRIBUTE_NAME)).thenReturn(null, httpClientInfoOnSession);
 
     HttpClientInfo httpClientInfo = HttpClientInfo.get(request);
     assertHttpClientInfo(httpClientInfo);

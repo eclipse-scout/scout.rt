@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -69,7 +69,7 @@ public class ResultSetMock extends VerboseMock implements InvocationHandler /*, 
     m_wasNull = (o == null);
     if (o == null && type.isPrimitive()) {
       if (type == int.class) {
-        return (int) 0;
+        return 0;
       }
       if (type == long.class) {
         return (long) 0;
@@ -81,7 +81,7 @@ public class ResultSetMock extends VerboseMock implements InvocationHandler /*, 
         return (double) 0;
       }
       if (type == boolean.class) {
-        return (boolean) false;
+        return false;
       }
       if (type == byte.class) {
         return (byte) 0;
