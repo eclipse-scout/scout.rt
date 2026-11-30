@@ -19,7 +19,41 @@ import {join} from 'node:path';
 import {describe, it} from 'node:test';
 import pnpm from '../../scripts/util/pnpm.ts';
 
+const NESTED_WORKSPACE_WARNING = 'The settings in scout.docs/pnpm-workspace.yaml do not apply, because scout.docs is a project of this workspace. '
+  + 'pnpm reads settings only from the pnpm-workspace.yaml at the workspace root. Move the settings there, or add "!scout.docs" to the root\'s "packages" '
+  + 'to keep that project a separate workspace.';
+
 describe('pnpm', () => {
+
+  describe('isIgnoredLine', () => {
+
+    it('returns true for the warning about a nested pnpm-workspace.yaml', () => {
+      assert.equal(pnpm.isIgnoredLine(NESTED_WORKSPACE_WARNING), true);
+      assert.equal(pnpm.isIgnoredLine(` WARN  ${NESTED_WORKSPACE_WARNING}`), true);
+    });
+
+    it('returns true for the warning about a nested pnpm-workspace.yaml with ANSI escape codes', () => {
+      assert.equal(pnpm.isIgnoredLine(`\u001b[33m WARN \u001b[39m ${NESTED_WORKSPACE_WARNING.replace('scout.docs/pnpm-workspace.yaml', '\u001b[1mscout.docs/pnpm-workspace.yaml\u001b[22m')}`), true);
+    });
+
+    it('returns false for other lines', () => {
+      assert.equal(pnpm.isIgnoredLine(''), false);
+      assert.equal(pnpm.isIgnoredLine(' WARN  3 deprecated subdependencies found: glob@10.5.0, memfs@3.6.0, prebuild-install@7.1.3'), false);
+      assert.equal(pnpm.isIgnoredLine('The settings in pnpm-workspace.yaml are invalid.'), false);
+    });
+  });
+
+  describe('removeIgnoredLines', () => {
+
+    it('removes the ignored lines and keeps all other lines', () => {
+      const output = ` WARN  first\n WARN  ${NESTED_WORKSPACE_WARNING}\r\n WARN  second\n`;
+      assert.equal(pnpm.removeIgnoredLines(output), ' WARN  first\n WARN  second\n');
+    });
+
+    it('returns an empty string for an empty output', () => {
+      assert.equal(pnpm.removeIgnoredLines(''), '');
+    });
+  });
 
   describe('findPnpm', () => {
 

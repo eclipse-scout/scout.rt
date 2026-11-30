@@ -42,7 +42,7 @@ describe('releng-scripts', () => {
   it('fails for an unknown option before the script name without taking the script name as value', async () => {
     await withWorkspace(async dir => {
       await assert.rejects(runRelengScripts(dir, '--dryRun', 'version:release', '--newVersion', '2.0.0'),
-        (error: Error) => error.message.includes('Unknown options for script "version:release": --dryRun.'));
+        (error: Error) => error.message.includes('Unknown options for script "version:release": --dryRun'));
       assert.equal((await readPackageJson(dir)).version, '1.0.0-snapshot');
     });
   });

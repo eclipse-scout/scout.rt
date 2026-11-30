@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -110,17 +110,17 @@ try {
     const unknownOptions = getUnknownOptions(values, command.options);
     if (!unknownOptions.length) {
       await command.run({...getDefaultValues(command.options), ...values});
-      console.log(`${script} done.`);
+      console.log(`${script} done`);
     } else {
-      console.error(`Unknown options for script "${script}": ${unknownOptions.map(name => `--${name}`).join(', ')}.`);
+      console.error(`Unknown options for script "${script}": ${unknownOptions.map(name => `--${name}`).join(', ')}`);
       process.exitCode = 3;
     }
   } else {
-    console.error(`Unknown script: "${script}".`);
+    console.error(`Unknown script: "${script}"`);
     process.exitCode = 2;
   }
 } catch (e) {
-  console.error(`${script} failed.`);
+  console.error(`${script} failed`);
   console.error(e);
   process.exitCode = 1;
 }

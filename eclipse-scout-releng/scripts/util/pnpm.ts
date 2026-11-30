@@ -12,19 +12,36 @@ import {execFile, fork as forkNode} from 'node:child_process';
 import {once} from 'node:events';
 import path from 'node:path';
 import process from 'node:process';
-import {promisify} from 'node:util';
+import {createInterface} from 'node:readline';
+import type {Readable, Writable} from 'node:stream';
+import {promisify, stripVTControlCharacters} from 'node:util';
 import files from './files.ts';
 
 /**
- * Forks a pnpm process in the given directory with the given arguments.
+ * Warnings of pnpm that are not written to the console.
+ */
+const IGNORED_WARNINGS: readonly RegExp[] = [
+  // pnpm-workspace.yaml of a project of the workspace
+  /The settings in .*pnpm-workspace\.yaml do not apply, because .* is a project of this workspace\./
+];
+
+/**
+ * Forks a pnpm process in the given directory with the given arguments. The stdout and stderr output of pnpm is written to the console without the {@link IGNORED_WARNINGS}.
+ * If the console supports colors, the output of pnpm is colored too.
  * @returns A promise to wait for the forked process to finish.
  */
 async function fork(workingDir: string, ...args: readonly string[]): Promise<void> {
-  const childProcess = forkNode(await findPnpm(), args, {
+  const colorArgs = process.stdout.isTTY && process.stdout.hasColors() ? ['--color'] : [];
+  const childProcess = forkNode(await findPnpm(), [...args, ...colorArgs], {
     cwd: workingDir,
-    stdio: 'inherit'
+    stdio: ['inherit', 'pipe', 'pipe', 'ipc']
   });
+  const outputWritten = Promise.all([
+    writeNotIgnoredLines(childProcess.stdout, process.stdout),
+    writeNotIgnoredLines(childProcess.stderr, process.stderr)
+  ]);
   const [code, signal] = await once(childProcess, 'exit') as [number, NodeJS.Signals];
+  await outputWritten;
   if (code !== 0) {
     throw new Error(`Child exited with code ${code}${signal ? `, signal ${signal}` : ''}`);
   }
@@ -73,7 +90,7 @@ export interface PnpmDependency {
 }
 
 /**
- * Runs `pnpm list --recursive --json --depth=Infinity` in the given directory. The stderr output of pnpm is written to the console.
+ * Runs `pnpm list --recursive --json --depth=Infinity` in the given directory. The stderr output of pnpm is written to the console without the {@link IGNORED_WARNINGS}.
  * @returns the parsed output.
  */
 async function list(workingDir: string): Promise<PnpmListOutput> {
@@ -81,10 +98,41 @@ async function list(workingDir: string): Promise<PnpmListOutput> {
     cwd: workingDir,
     maxBuffer: Infinity
   });
-  if (stderr) {
-    process.stderr.write(stderr);
+  const notIgnoredStderr = removeIgnoredLines(stderr);
+  if (notIgnoredStderr.trim()) {
+    process.stderr.write(notIgnoredStderr);
   }
   return JSON.parse(stdout) as PnpmListOutput;
+}
+
+/**
+ * @returns `true` if the given output line of pnpm contains one of the {@link IGNORED_WARNINGS}. ANSI escape codes are ignored.
+ */
+function isIgnoredLine(line: string): boolean {
+  const text = stripVTControlCharacters(line);
+  return IGNORED_WARNINGS.some(warning => warning.test(text));
+}
+
+/**
+ * @returns the given output of pnpm without the lines containing one of the {@link IGNORED_WARNINGS}.
+ */
+function removeIgnoredLines(output: string): string {
+  return output
+    .split('\n')
+    .filter(line => !isIgnoredLine(line))
+    .join('\n');
+}
+
+/**
+ * Writes all lines of the given input to the given output, except the lines containing one of the {@link IGNORED_WARNINGS}.
+ * @returns A promise to wait for the input to end.
+ */
+async function writeNotIgnoredLines(input: Readable, output: Writable): Promise<void> {
+  for await (const line of createInterface({input, crlfDelay: Infinity})) {
+    if (!isIgnoredLine(line)) {
+      output.write(`${line}\n`);
+    }
+  }
 }
 
 /**
@@ -108,4 +156,4 @@ async function findPnpm(): Promise<string> {
   throw new Error(`Cannot find 'pnpm.mjs' in node installation '${process.execPath}'.`);
 }
 
-export default {fork, list, findPnpm};
+export default {fork, list, findPnpm, isIgnoredLine, removeIgnoredLines};
