@@ -186,7 +186,7 @@ public final class StringUtility {
       s = s.substring(nextCindex + 1);
       nextCindex = s.indexOf(c);
     }
-    returnValue[count++] = s;
+    returnValue[count] = s;
     return returnValue;
   }
 
@@ -286,7 +286,6 @@ public final class StringUtility {
       if (ulen > 0 && unit.charAt(ulen - 1) == '\r') {
         unit = unit.substring(0, ulen - 1);
       }
-      ulen = unit.length();
       lines[index] = unit;
       // next
       pos++;
@@ -457,7 +456,7 @@ public final class StringUtility {
     if ((a = getStartTag(text, tagName, ignoreCase, 0)).begin >= 0 && (b = getEndTag(text, tagName, ignoreCase, a.end)).begin >= 0) {
       return text.substring(a.end, b.begin).trim();
     }
-    if ((a = getSingleTag(text, tagName, 0)).begin >= 0) {
+    if (getSingleTag(text, tagName, 0).begin >= 0) {
       return "";
     }
     return null;

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -202,7 +202,6 @@ public class BindParser {
     if ((attribute = parseAttribute()) == null || !parseWhitespace(0) || (op = parseOp()) == null || !parseWhitespace(0)) {
       m_pos.setIndex(index);
       attribute = null;
-      op = null;
       if ((op = parseOp()) == null || !parseWhitespace(0)) {
         m_pos.setIndex(index);
       }

@@ -250,7 +250,7 @@ public class OrganizeColumnsForm extends AbstractForm implements IOrganizeColumn
             try {
               getTable().setTableChanging(true);
               getTable().discardAllRows();
-              rowList = getTable().addRows(rowList);
+              getTable().addRows(rowList);
               for (ITableRow configRow : getTable().getRows()) {
                 configRow.getCellForUpdate(getTable().getConfigNameColumn()).setEditable(false);
               }

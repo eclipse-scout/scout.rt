@@ -138,7 +138,6 @@ public class HierarchicalTableTest {
     rows.add(table.createRow(new Object[]{5, 4}));
     rows.add(table.createRow(new Object[]{6, 5}));
     table.replaceRows(rows);
-    rows = table.getRows();
 
     table.collapseAll(null);
 
