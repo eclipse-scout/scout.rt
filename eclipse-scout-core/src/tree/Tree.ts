@@ -619,8 +619,6 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
   }
 
   protected _renderNodesInRange(range: Range) {
-    let prepend = false;
-
     let nodes = this.visibleNodesFlat;
     if (nodes.length === 0) {
       return;
@@ -630,9 +628,6 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
     range = maxRange.intersect(range);
     if (this.viewRangeRendered.size() > 0 && !range.intersect(this.viewRangeRendered).equals(new Range(0, 0))) {
       throw new Error('New range must not intersect with existing.');
-    }
-    if (range.to <= this.viewRangeRendered.from) {
-      prepend = true;
     }
     let newRange = this.viewRangeRendered.union(range);
     if (newRange.length === 2) {
@@ -676,11 +671,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
       this.$fillAfter = this.$data.appendDiv('tree-data-fill');
     }
 
-    let fillAfterDimensions = {
-      height: 0,
-      width: 0
-    };
-    fillAfterDimensions = this._calculateFillerDimension(new Range(this.viewRangeRendered.to, this.visibleNodesFlat.length));
+    let fillAfterDimensions = this._calculateFillerDimension(new Range(this.viewRangeRendered.to, this.visibleNodesFlat.length));
     this.$fillAfter.cssHeight(fillAfterDimensions.height);
     if (this.isHorizontalScrollingEnabled()) {
       this.$fillAfter.cssWidth(fillAfterDimensions.width);
@@ -2329,7 +2320,6 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
     let currNode = node;
     let parentNodes = [];
 
-    currNode = node;
     let nodesToInsert: TreeNode[] = [];
     while (currNode.parentNode) {
       parentNodes.push(currNode.parentNode);
@@ -3044,7 +3034,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
   }
 
   protected _updateItemPath(selectionChanged: boolean, ultimate?: TreeNode) {
-    let selectedNodes: TreeNode[], node: TreeNode, level: number;
+    let selectedNodes: TreeNode[], node: TreeNode;
     if (selectionChanged) {
       // first remove and select the selected
       this.groupedNodes = {};
@@ -3067,7 +3057,6 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
           });
         }
       }
-      level = node.level;
 
       // find grouping end (ultimate parent)
       while (node.parentNode) {

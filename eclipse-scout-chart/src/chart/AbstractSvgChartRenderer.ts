@@ -289,15 +289,8 @@ export class AbstractSvgChartRenderer extends AbstractChartRenderer {
     }
     let legend = {} as Legend,
       padding = 5,
-      $background,
-      backgroundWidth = 0,
       lineHeight = 17,
       backgroundHeight = lineHeight;
-
-    if (drawBackgroundBox) {
-      $background = this.$svg.appendSVG('rect', 'wire-legend-background-box')
-        .attr('opacity', '1');
-    }
 
     let positions = legendPositions;
 
@@ -305,7 +298,7 @@ export class AbstractSvgChartRenderer extends AbstractChartRenderer {
 
     let $legend,
       lengthLegend = 0,
-      horizontalSpace = 0;
+      horizontalSpace: number;
     if (positions.h === -1) {
       horizontalSpace = positions.x2 - 2 * padding;
     } else {
@@ -334,7 +327,7 @@ export class AbstractSvgChartRenderer extends AbstractChartRenderer {
       $legend.addClass(className);
       lengthLegend = $legend[0].getComputedTextLength();
     }
-    backgroundWidth = lengthLegend + 2 * padding;
+    let backgroundWidth = lengthLegend + 2 * padding;
 
     if (legendPositions.autoPosition) {
       positions = legendPositions.posFunc.call(this, backgroundWidth, backgroundHeight);

@@ -1391,7 +1391,6 @@ export class Calendar extends Widget implements CalendarModel {
     // Main grid: loop all days and set value and class
     for (w = 0; w < this.monthViewNumberOfWeeks; w++) {
       for (d = 0; d < 7; d++) {
-        cssClass = '';
         if (this.workDayIndices.indexOf(date.getDay()) === -1) {
           cssClass = date.getMonth() !== currentMonth ? ' weekend-out' : ' weekend';
         } else {
@@ -1432,7 +1431,6 @@ export class Calendar extends Widget implements CalendarModel {
       date = dates.firstDayOfWeek(exactDate, 1);
 
       for (d = 0; d < 7; d++) {
-        cssClass = '';
         if (this.workDayIndices.indexOf(date.getDay()) === -1) {
           cssClass = date.getMonth() !== currentMonth ? ' weekend-out' : ' weekend';
         } else {
@@ -1606,7 +1604,7 @@ export class Calendar extends Widget implements CalendarModel {
 
   protected _calculateContextMenuVisible(event: JQuery.ContextMenuEvent): boolean {
     let $target = $(event.currentTarget);
-    let resourceId = this.defaultResource.resourceId;
+    let resourceId: string;
     if ($target.hasClass('calendar-component') && this.selectedComponent) {
       resourceId = this.selectedComponent.getResourceId();
     } else {
@@ -1769,8 +1767,7 @@ export class Calendar extends Widget implements CalendarModel {
    * Arrange components (stack width, stack index) per day
    */
   protected _arrange(components: CalendarComponent[], day: Date) {
-    let columns: CalendarComponent[] = [],
-      key = day + '';
+    let columns: CalendarComponent[] = [];
 
     // ordered by from, to
     this._sort(components);
@@ -1787,7 +1784,7 @@ export class Calendar extends Widget implements CalendarModel {
     for (let i = 0; i < components.length; i++) {
       let c = components[i];
       let r = c.getPartDayPosition(day); // Range [from,to]
-      key = this._calculateStackKey(day, c.getResourceId());
+      let key = this._calculateStackKey(day, c.getResourceId());
 
       // reduce number of columns, if all components end before this one
       if (columns.length > 0 && this._allEndBefore(columns, r.from, day)) {
