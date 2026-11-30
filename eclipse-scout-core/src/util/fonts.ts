@@ -290,7 +290,7 @@ export const fonts = {
     let styleSheets = document.styleSheets;
     for (let i = 0; i < styleSheets.length; i++) {
       let styleSheet = styleSheets[i];
-      let cssRules;
+      let cssRules: CSSRuleList;
       try {
         cssRules = styleSheet.cssRules;
       } catch (error) {
@@ -300,8 +300,8 @@ export const fonts = {
           ' (access blocked by browser). Use the bootstrap argument "fonts" to manually list fonts to pre-load.');
         continue;
       }
-      for (let j = 0; j < styleSheet.cssRules.length; j++) {
-        let cssRule = styleSheet.cssRules[j];
+      for (let j = 0; j < cssRules.length; j++) {
+        let cssRule = cssRules[j];
         if (cssRule instanceof CSSFontFaceRule) {
           let style = cssRule.style;
           let ff = style.getPropertyValue('font-family');

@@ -3461,7 +3461,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
       this.updateBuffer.buffer(rows);
       return;
     }
-    let filterChanged: boolean, expansionChanged: boolean, autoOptimizeWidthColumnsDirty: boolean;
+    let filterChanged: boolean, expansionChanged: boolean;
     let autoOptimizeWidthColumns = this.columns.filter(column => column.autoOptimizeWidth && !column.autoOptimizeWidthRequired);
 
     let rowsToIndex: Record<string, number> = {};
@@ -3514,7 +3514,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
         filterChanged = this._applyFiltersForRow(row) || filterChanged;
       }
       // Check if cell content changed and if yes mark auto optimize width column as dirty
-      autoOptimizeWidthColumnsDirty = this._markAutoOptimizeWidthColumnsAsDirtyIfNeeded(autoOptimizeWidthColumns, oldRow, row);
+      this._markAutoOptimizeWidthColumnsAsDirtyIfNeeded(autoOptimizeWidthColumns, oldRow, row);
       return row;
     });
 

@@ -1387,7 +1387,7 @@ export class DateField extends ValueField<Date, Date | string> implements DateFi
    * - the current date/time
    */
   protected _referenceDate(): Date {
-    let referenceDate: Date = this.autoDate || dates.ceil(dates.newDate(), this.timePickerResolution);
+    let referenceDate: Date;
     if (this.autoDate) {
       referenceDate = this.autoDate;
     } else if (this.hasTime) {
