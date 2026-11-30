@@ -53,7 +53,7 @@ export class PrepopulatedLookupCall<TKey> extends LookupCall<TKey> {
 
   protected _lookupRowsByAll(): LookupRow<TKey>[] {
     return this.lookupRows
-      .filter(this._filterActiveLookupRow, this)
+      .filter(this._filterActiveLookupRow.bind(this))
       .slice(0, this.maxRowCount);
   }
 
@@ -81,7 +81,7 @@ export class PrepopulatedLookupCall<TKey> extends LookupCall<TKey> {
     let filterText = String(scout.nvl(text, '')).trim().toLowerCase();
     return this.lookupRows
       .filter(lookupRow => strings.startsWith(scout.nvl(lookupRow.text, '').toLowerCase(), filterText))
-      .filter(this._filterActiveLookupRow, this)
+      .filter(this._filterActiveLookupRow.bind(this))
       .slice(0, this.maxRowCount);
   }
 
@@ -141,7 +141,7 @@ export class PrepopulatedLookupCall<TKey> extends LookupCall<TKey> {
         }
         return aggr;
       }, [])
-      .filter(this._filterActiveLookupRow, this)
+      .filter(this._filterActiveLookupRow.bind(this))
       .slice(0, this.maxRowCount);
   }
 }

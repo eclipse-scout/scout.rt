@@ -1063,10 +1063,10 @@ export class Outline extends Tree implements DisplayParent, OutlineModel {
           if (event.type !== 'nodesSelected') {
             return;
           }
-          this.menuContainers.forEach(function(container) {
+          this.menuContainers.forEach(container => {
             container.off('propertyChange', this.outline._detailMenusChangeHandler);
             container.off('destroy', this.outline._detailMenusDestroyHandler);
-          }, this);
+          });
           this.menuContainers = [];
         }
       };

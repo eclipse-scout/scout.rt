@@ -1469,7 +1469,7 @@ export class Session extends EventEmitter implements SessionModel, ModelAdapterL
           msg += ', properties: ' + Object.keys(event.properties);
         }
         return '"' + msg + '"';
-      }, this).join(', ') + ']');
+      }).join(', ') + ']');
     }
     this.trigger('eventsProcessed');
   }
