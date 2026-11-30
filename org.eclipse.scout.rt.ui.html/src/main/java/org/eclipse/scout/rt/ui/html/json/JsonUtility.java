@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -89,7 +89,6 @@ public final class JsonUtility {
         for (i++; i < input.length(); i++) {
           previousCharacter = input.charAt(i - 1);
           currentCharacter = input.charAt(i);
-          nextCharacter = (i == (input.length() - 1) ? 0 : input.charAt(i + 1));
           result.append(currentCharacter);
           if (currentCharacter == '"' && previousCharacter != '\\') {
             break; // end of string
@@ -101,7 +100,6 @@ public final class JsonUtility {
         for (i++; i < input.length(); i++) {
           previousCharacter = input.charAt(i - 1);
           currentCharacter = input.charAt(i);
-          nextCharacter = (i == (input.length() - 1) ? 0 : input.charAt(i + 1));
           if (currentCharacter == '/' && previousCharacter == '*') {
             break; // end of multi-line comment
           }
@@ -110,8 +108,6 @@ public final class JsonUtility {
       // Handle single-line comment
       else if (currentCharacter == '/' && nextCharacter == '/') {
         for (i++; i < input.length(); i++) {
-          previousCharacter = input.charAt(i - 1);
-          currentCharacter = input.charAt(i);
           nextCharacter = (i == (input.length() - 1) ? 0 : input.charAt(i + 1));
           if (nextCharacter == '\n' || nextCharacter == '\r') {
             break; // end of single-line comment
