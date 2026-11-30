@@ -174,6 +174,7 @@ public class JsonMessageRequestHandler extends AbstractUiServletRequestHandler {
         return;
       }
       case REQUEST, STARTUP_REQUEST, POLL_REQUEST -> {
+        // nop
       }
       default -> throw new IllegalStateException("Unexpected request type: " + jsonRequest.getRequestType());
     }

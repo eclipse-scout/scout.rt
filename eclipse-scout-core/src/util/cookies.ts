@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -14,8 +14,8 @@ export const cookies = {
     doc = doc || document;
     let prefix = name + '=';
     let cookies = doc.cookie.split(';');
-    for (let i = 0; i < cookies.length; i++) {
-      let cookie = cookies[i].trim();
+    for (const rawCookie of cookies) {
+      let cookie = rawCookie.trim();
       if (cookie.indexOf(prefix) === 0) {
         return cookie.substring(prefix.length);
       }

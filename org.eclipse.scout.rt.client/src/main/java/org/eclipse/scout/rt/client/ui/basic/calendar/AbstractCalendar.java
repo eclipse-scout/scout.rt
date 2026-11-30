@@ -733,7 +733,7 @@ public abstract class AbstractCalendar extends AbstractWidget implements ICalend
         m_componentsByProvider.put(p.getClass(), components);
       }
       // filter and resolve item conflicts
-      Set<Class<? extends ICalendarItemProvider>> providerTypes = new HashSet<>(changedProviders.size());
+      Set<Class<? extends ICalendarItemProvider>> providerTypes = HashSet.newHashSet(changedProviders.size());
       for (ICalendarItemProvider provider : changedProviders) {
         providerTypes.add(provider.getClass());
       }

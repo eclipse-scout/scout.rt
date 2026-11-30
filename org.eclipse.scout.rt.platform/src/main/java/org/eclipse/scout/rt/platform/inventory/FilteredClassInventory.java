@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -36,7 +36,7 @@ public class FilteredClassInventory<T> {
    */
   public Set<Class<? extends T>> getClasses() {
     Set<IClassInfo> allClasses = findClasses();
-    Set<Class<? extends T>> filteredClasses = new HashSet<>(allClasses.size());
+    Set<Class<? extends T>> filteredClasses = HashSet.newHashSet(allClasses.size());
     for (IClassInfo ci : allClasses) {
       if (m_filter.test(ci)) {
         try {

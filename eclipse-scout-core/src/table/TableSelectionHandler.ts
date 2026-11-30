@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -58,7 +58,7 @@ export class TableSelectionHandler {
     if (this.table.multiSelect && event.shiftKey) {
       // when a selected row in the middle of a selection-block has
       // been clicked while shift is pressed -> do nothing
-      if (this.table.selectedRows.indexOf(row) > -1) {
+      if (this.table.selectedRows.includes(row)) {
         return;
       }
       if (this.table.selectedRows.length === 0) {

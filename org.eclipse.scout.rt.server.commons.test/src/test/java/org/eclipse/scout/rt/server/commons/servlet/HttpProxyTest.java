@@ -664,7 +664,7 @@ public class HttpProxyTest {
       // first request (results in an error - expected)
       m_proxy.proxy(httpReq, httpResp, mock(HttpProxyRequestOptions.class));
       verify(asyncContext, timeout(3000L).times(1)).complete();
-      verify(httpResp).setStatus(eq(500));
+      verify(httpResp).setStatus(500);
       List<Throwable> errors = BEANS.get(JUnitExceptionHandler.class).getErrors();
       assertEquals(2, errors.size());
       Stream.of(e1, e1).forEach(errors::remove);
@@ -683,7 +683,7 @@ public class HttpProxyTest {
       });
       BEANS.get(JUnitExceptionHandler.class).throwOnError(); // no errors expected for all requests
       verify(asyncContext, timeout(3000L).times(1 /* see above */ + numOfRequests)).complete();
-      verify(httpResp, times(numOfRequests)).setStatus(eq(200));
+      verify(httpResp, times(numOfRequests)).setStatus(200);
     }
     catch (Throwable t) {
       throw new RuntimeException(t);

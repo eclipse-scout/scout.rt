@@ -104,7 +104,7 @@ export class TreeBox<TValue> extends LookupBox<TValue> implements TreeBoxModel<T
           if (arrays.contains(newValue, node.lookupRow.key)) {
             this.tree.checkNode(node, true, opts);
           }
-        }, this);
+        });
       }
 
       this._updateDisplayText();

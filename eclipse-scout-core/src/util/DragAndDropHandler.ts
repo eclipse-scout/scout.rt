@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -79,7 +79,7 @@ export class DragAndDropHandler {
   }
 
   protected _onDrop(event: JQuery.DropEvent) {
-    if (this.supportedScoutTypes.indexOf(DropType.FILE_TRANSFER) >= 0 &&
+    if (this.supportedScoutTypes.includes(DropType.FILE_TRANSFER) &&
       (this.dropType() & DropType.FILE_TRANSFER) === DropType.FILE_TRANSFER && // NOSONAR
       dragAndDrop.dataTransferTypesContainsScoutTypes(event.originalEvent.dataTransfer, DropType.FILE_TRANSFER)) {
       if (!this.onDrop ||

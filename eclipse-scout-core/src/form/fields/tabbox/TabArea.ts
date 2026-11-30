@@ -259,7 +259,7 @@ export class TabArea extends Widget implements TabAreaModel {
       selectNext = $focusedElement[0] === this.ellipsis.$container[0];
     }
 
-    tabItems.forEach(function(item, index) {
+    tabItems.forEach((item, index) => {
       if (selectNext && item.visible && !item.overflown) {
         this.setSelectedTab(item);
         this._setTabbableItem(item);
@@ -272,7 +272,7 @@ export class TabArea extends Widget implements TabAreaModel {
       if ($focusedElement[0] === item.$container[0]) {
         selectNext = true;
       }
-    }, this);
+    });
 
     if (directionRight && selectNext && this.ellipsis.isTabTarget()) {
       this._setTabbableItem(this.ellipsis);

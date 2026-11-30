@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -72,8 +72,8 @@ export class MenuItemsOrder implements MenuOrder, ObjectWithType {
   protected _menuTypes(types?: string[]): string[] {
     let menuTypes: string[] = [];
     types = types || [];
-    for (let i = 0; i < types.length; i++) {
-      menuTypes.push(this.objectType + '.' + types[i]);
+    for (const type of types) {
+      menuTypes.push(this.objectType + '.' + type);
     }
     return menuTypes;
   }

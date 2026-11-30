@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -289,7 +289,7 @@ public class HttpProxy {
       pathInfo = rewriteRule.rewrite(pathInfo);
     }
     // pathInfo must be url-encoded; except for forward-slashes they should be kept
-    pathInfo = IOUtility.urlEncode(pathInfo).replaceAll("%2F", "/");
+    pathInfo = IOUtility.urlEncode(pathInfo).replace("%2F", "/");
     return StringUtility.join("?", StringUtility.join("", getRemoteBaseUrl(), pathInfo), req.getQueryString());
   }
 

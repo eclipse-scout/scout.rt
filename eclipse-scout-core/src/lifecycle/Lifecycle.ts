@@ -415,7 +415,7 @@ export abstract class Lifecycle<TValidationResult extends { errorStatus?: Status
    */
   handle(type: 'load' | 'save', func: () => Promise<void>) {
     let supportedTypes = ['load', 'save'];
-    if (supportedTypes.indexOf(type) === -1) {
+    if (!supportedTypes.includes(type)) {
       throw new Error('Cannot register handler for unsupported type \'' + type + '\'');
     }
     this.handlers[type] = func;

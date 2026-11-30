@@ -22,7 +22,7 @@ import org.eclipse.scout.rt.server.session.context.ServerSessionRunContexts;
 public class ServerSessionEntry {
 
   // must be a set. in case multiple parallel requests from the same client arrive at the same time. then the same HTTP session id may be added several times. But it is only removed once, when the session is invalidated by the container.
-  private final Set<String> m_httpSessionSet = new HashSet<>(1);
+  private final Set<String> m_httpSessionSet = HashSet.newHashSet(1);
   private final IServerSessionLifecycleHandler m_sessionLifecycleHandler;
   private final FinalValue<IServerSession> m_serverSession;
 

@@ -42,8 +42,7 @@ export class CodeType<TCodeId = string, TCode extends Code<TCodeId> = Code<TCode
     this._textKeyPlural = this._registerTexts('textsPlural', model.textsPlural);
 
     if (model.codes) {
-      for (let i = 0; i < model.codes.length; i++) {
-        let codeModel = model.codes[i];
+      for (let codeModel of model.codes) {
         codeModel.codeType = this;
         let code = Code.ensure(codeModel) as TCode;
         if (code) {
@@ -154,8 +153,7 @@ export class CodeType<TCodeId = string, TCode extends Code<TCodeId> = Code<TCode
    */
   visitChildren(visitor: TreeVisitor<TCode>, activeOnly = true): boolean | TreeVisitResult {
     let rootCodes = this.codes({rootOnly: true, activeOnly: activeOnly});
-    for (let i = 0; i < rootCodes.length; i++) {
-      let code = rootCodes[i];
+    for (let code of rootCodes) {
       let visitResult = visitor(code);
       if (visitResult === true || visitResult === TreeVisitResult.TERMINATE) {
         return TreeVisitResult.TERMINATE;

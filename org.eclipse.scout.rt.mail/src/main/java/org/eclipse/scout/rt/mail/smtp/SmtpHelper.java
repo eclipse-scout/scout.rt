@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -76,7 +76,7 @@ public class SmtpHelper {
     Assertions.assertNotNull(message, "Message must be set");
 
     if (config.getPoolSize() > 0) {
-      sendMessageInternal(message, (addresses) -> {
+      sendMessageInternal(message, addresses -> {
         try {
           BEANS.get(SmtpConnectionPool.class).sendMessage(config, message, addresses);
         }
@@ -106,7 +106,7 @@ public class SmtpHelper {
     Assertions.assertNotNull(message, "Message must be set");
     Assertions.assertNotNull(session, "Session must be set");
 
-    sendMessageInternal(message, (addresses) -> {
+    sendMessageInternal(message, addresses -> {
       try (Transport transport = session.getTransport()) {
         connect(session, transport, password);
         transport.sendMessage(message, addresses);

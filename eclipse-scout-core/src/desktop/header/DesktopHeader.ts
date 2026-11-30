@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -342,7 +342,7 @@ export class DesktopHeader extends Widget implements DesktopHeaderModel {
     }
     let hasDimmedBackground = false;
     if (outlineContent.cssClass) {
-      hasDimmedBackground = outlineContent.cssClass.indexOf('dimmed-background') > -1;
+      hasDimmedBackground = outlineContent.cssClass.includes('dimmed-background');
     }
     this.$container.toggleClass('outline-content-has-dimmed-background', hasDimmedBackground);
   }

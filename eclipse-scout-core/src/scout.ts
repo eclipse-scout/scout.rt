@@ -207,8 +207,8 @@ export const scout = {
    */
   nvl(...args: any[]): any {
     let result;
-    for (let i = 0; i < args.length; i++) {
-      result = args[i];
+    for (const arg of args) {
+      result = arg;
       if (result !== undefined && result !== null) {
         break;
       }
@@ -341,7 +341,7 @@ export const scout = {
     if (args.length === 1 && Array.isArray(args[0])) {
       argsToCheck = args[0];
     }
-    return argsToCheck.indexOf(value) !== -1;
+    return argsToCheck.includes(value);
   },
 
   create,
@@ -487,8 +487,7 @@ export const scout = {
     if (objects.isNullOrUndefined(partId)) {
       return sessions[0];
     }
-    for (let i = 0; i < sessions.length; i++) {
-      let session = sessions[i];
+    for (let session of sessions) {
       // eslint-disable-next-line eqeqeq
       if (session.partId == partId) { // <-- compare with '==' is intentional! (NOSONAR)
         return session;

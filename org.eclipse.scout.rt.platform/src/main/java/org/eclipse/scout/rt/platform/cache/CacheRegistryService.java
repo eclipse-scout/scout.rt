@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -41,7 +41,7 @@ public class CacheRegistryService implements ICacheRegistryService {
   @SuppressWarnings("unchecked")
   @Override
   public <K, V> ICache<K, V> get(String cacheId) {
-    return (ICache<K, V>) Assertions.assertNotNull(opt(cacheId));
+    return Assertions.assertNotNull(opt(cacheId));
   }
 
   @SuppressWarnings("unchecked")

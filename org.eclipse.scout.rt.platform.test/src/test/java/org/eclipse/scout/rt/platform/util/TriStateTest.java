@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -37,10 +37,10 @@ public class TriStateTest {
     assertSame(TriState.FALSE, TriState.parse("false"));
     assertSame(TriState.FALSE, TriState.parse("0"));
 
-    assertSame(TriState.UNDEFINED, TriState.parse((Boolean) null));
-    assertSame(TriState.UNDEFINED, TriState.parse((Integer) null));
+    assertSame(TriState.UNDEFINED, TriState.parse(null));
+    assertSame(TriState.UNDEFINED, TriState.parse(null));
     assertSame(TriState.UNDEFINED, TriState.parse(""));
-    assertSame(TriState.UNDEFINED, TriState.parse((String) null));
+    assertSame(TriState.UNDEFINED, TriState.parse(null));
 
     assertSame(TriState.UNDEFINED, TriState.parse(-3));
     assertSame(TriState.UNDEFINED, TriState.parse("hello"));

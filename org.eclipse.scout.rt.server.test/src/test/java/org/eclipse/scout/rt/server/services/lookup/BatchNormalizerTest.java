@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -69,7 +69,7 @@ public class BatchNormalizerTest {
     for (int i = 0; i < 1000; i++) {
       FruitLookupCall call = new FruitLookupCall();
       call.setKey(Long.valueOf((i / 100) + 1));
-      batchCall.addLookupCall((LookupCall) call);
+      batchCall.addLookupCall(call);
     }
     testInternal(batchCall, 10, 10, 0, 1000);
   }
@@ -92,7 +92,7 @@ public class BatchNormalizerTest {
       if (key == 5L || key == 6L || key == 9L) {
         call = null;
       }
-      batchCall.addLookupCall((LookupCall) call);
+      batchCall.addLookupCall(call);
     }
     testInternal(batchCall, 7, 7, 300, 700);
   }
@@ -115,7 +115,7 @@ public class BatchNormalizerTest {
       if (key == 5L || key == 6L || key == 9L) {
         call.setKey(null);
       }
-      batchCall.addLookupCall((LookupCall) call);
+      batchCall.addLookupCall(call);
     }
     testInternal(batchCall, 8, 7, 0, 700);
   }
@@ -136,7 +136,7 @@ public class BatchNormalizerTest {
       LookupCall call = (cacheable ? new FruitLookupCall() : new FruitLookupCallNonCacheable());
       long key = (i / 100) + 1;
       call.setKey(key);
-      batchCall.addLookupCall((LookupCall) call);
+      batchCall.addLookupCall(call);
     }
     testInternal(batchCall, 10 + 500, 10 + 500, 0, 1000);
   }

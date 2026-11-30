@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -46,32 +46,32 @@ export class PlannerHeader extends Widget {
     this.$commands.empty();
 
     if (this.availableDisplayModes.length > 1) {
-      if (this.availableDisplayModes.indexOf(displayMode.DAY) > -1) {
+      if (this.availableDisplayModes.includes(displayMode.DAY)) {
         this.$commands.appendDiv('planner-mode', this.session.text('ui.CalendarDay'))
           .attr('data-mode', displayMode.DAY)
           .on('click', this._onDisplayModeClick.bind(this));
       }
-      if (this.availableDisplayModes.indexOf(displayMode.WORK_WEEK) > -1) {
+      if (this.availableDisplayModes.includes(displayMode.WORK_WEEK)) {
         this.$commands.appendDiv('planner-mode', this.session.text('ui.CalendarWorkWeek'))
           .attr('data-mode', displayMode.WORK_WEEK)
           .on('click', this._onDisplayModeClick.bind(this));
       }
-      if (this.availableDisplayModes.indexOf(displayMode.WEEK) > -1) {
+      if (this.availableDisplayModes.includes(displayMode.WEEK)) {
         this.$commands.appendDiv('planner-mode', this.session.text('ui.CalendarWeek'))
           .attr('data-mode', displayMode.WEEK)
           .on('click', this._onDisplayModeClick.bind(this));
       }
-      if (this.availableDisplayModes.indexOf(displayMode.MONTH) > -1) {
+      if (this.availableDisplayModes.includes(displayMode.MONTH)) {
         this.$commands.appendDiv('planner-mode', this.session.text('ui.CalendarMonth'))
           .attr('data-mode', displayMode.MONTH)
           .on('click', this._onDisplayModeClick.bind(this));
       }
-      if (this.availableDisplayModes.indexOf(displayMode.CALENDAR_WEEK) > -1) {
+      if (this.availableDisplayModes.includes(displayMode.CALENDAR_WEEK)) {
         this.$commands.appendDiv('planner-mode', this.session.text('ui.CalendarCalendarWeek'))
           .attr('data-mode', displayMode.CALENDAR_WEEK)
           .on('click', this._onDisplayModeClick.bind(this));
       }
-      if (this.availableDisplayModes.indexOf(displayMode.YEAR) > -1) {
+      if (this.availableDisplayModes.includes(displayMode.YEAR)) {
         this.$commands.appendDiv('planner-mode', this.session.text('ui.CalendarYear'))
           .attr('data-mode', displayMode.YEAR)
           .on('click', this._onDisplayModeClick.bind(this));

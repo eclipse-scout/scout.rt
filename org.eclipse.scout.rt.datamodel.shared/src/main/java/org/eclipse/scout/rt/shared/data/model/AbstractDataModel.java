@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -129,7 +129,7 @@ public abstract class AbstractDataModel implements IDataModel, Serializable, ICo
     }
     // entities
     m_entities = createEntities();
-    Map<Class<? extends IDataModelEntity>, IDataModelEntity> instanceMap = new HashMap<>(m_entities.size());
+    Map<Class<? extends IDataModelEntity>, IDataModelEntity> instanceMap = HashMap.newHashMap(m_entities.size());
     for (IDataModelEntity e : m_entities) {
       if (e instanceof AbstractDataModelEntity) {
         ((AbstractDataModelEntity) e).setParentEntity(null);

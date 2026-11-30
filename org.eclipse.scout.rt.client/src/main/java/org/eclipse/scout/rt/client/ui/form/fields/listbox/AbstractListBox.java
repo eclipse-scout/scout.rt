@@ -702,7 +702,7 @@ public abstract class AbstractListBox<KEY> extends AbstractValueField<Set<KEY>> 
   @Override
   public Set<ILookupRow<KEY>> getCheckedLookupRows() {
     Collection<ITableRow> checkedRows = getTable().getCheckedRows();
-    Set<ILookupRow<KEY>> result = new HashSet<>(checkedRows.size());
+    Set<ILookupRow<KEY>> result = HashSet.newHashSet(checkedRows.size());
     for (ITableRow row : checkedRows) {
       ICell cell = row.getCell(1);
       result.add(new LookupRow<>((KEY) row.getCellValue(0), cell.getText())

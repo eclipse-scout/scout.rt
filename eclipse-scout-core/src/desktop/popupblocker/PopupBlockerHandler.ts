@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -39,7 +39,7 @@ export class PopupBlockerHandler implements PopupBlockerHandlerModel, ObjectWith
    * @see https://developer.mozilla.org/en-US/docs/Web/API/Window/open
    */
   openWindow(uri: string, windowName?: string, windowSpecs?: string, onWindowOpened?: (popup: Window) => void) {
-    windowName = windowName || 'scout_' + new Date().getTime();
+    windowName = windowName || 'scout_' + Date.now();
 
     let popup = window.open('', windowName, windowSpecs);
     if (popup) {

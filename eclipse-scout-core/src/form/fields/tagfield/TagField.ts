@@ -127,7 +127,7 @@ export class TagField extends ValueField<string[]> implements TagFieldModel {
     tags.forEach(tag => {
       if (!strings.empty(tag)) {
         tag = tag.toLowerCase();
-        if (result.indexOf(tag) < 0) {
+        if (!result.includes(tag)) {
           result.push(tag);
         }
       }
@@ -250,7 +250,7 @@ export class TagField extends ValueField<string[]> implements TagFieldModel {
     }
     tag = tag.toLowerCase();
     let tags = arrays.ensure(this.value);
-    if (tags.indexOf(tag) === -1) {
+    if (!tags.includes(tag)) {
       return;
     }
     tags = tags.slice();

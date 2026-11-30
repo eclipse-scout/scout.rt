@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -10,7 +10,6 @@
 package org.eclipse.scout.rt.platform.job.internal;
 
 import static org.junit.Assert.*;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.util.concurrent.atomic.AtomicReference;
@@ -75,7 +74,7 @@ public class ExceptionProcessorTest {
     }
     catch (RuntimeException e) {
       assertSame(exception, e);
-      verify(m_exceptionHandler, times(1)).handle(eq(exception));
+      verify(m_exceptionHandler, times(1)).handle(exception);
       verifyNoMoreInteractions(m_exceptionHandler);
     }
   }
@@ -91,7 +90,7 @@ public class ExceptionProcessorTest {
     chain.call(() -> {
       throw exception;
     });
-    verify(m_exceptionHandler, times(1)).handle(eq(exception));
+    verify(m_exceptionHandler, times(1)).handle(exception);
     verifyNoMoreInteractions(m_exceptionHandler);
   }
 
@@ -106,7 +105,7 @@ public class ExceptionProcessorTest {
     chain.call(() -> {
       throw exception;
     });
-    verify(m_exceptionHandler, never()).handle(eq(exception));
+    verify(m_exceptionHandler, never()).handle(exception);
   }
 
   @Test
@@ -125,7 +124,7 @@ public class ExceptionProcessorTest {
     }
     catch (RuntimeException e) {
       assertSame(exception, e);
-      verify(m_exceptionHandler, never()).handle(eq(exception));
+      verify(m_exceptionHandler, never()).handle(exception);
     }
   }
 
@@ -150,6 +149,6 @@ public class ExceptionProcessorTest {
       throw exception;
     });
     assertSame(exception, error.get());
-    verify(m_exceptionHandler, never()).handle(eq(exception));
+    verify(m_exceptionHandler, never()).handle(exception);
   }
 }

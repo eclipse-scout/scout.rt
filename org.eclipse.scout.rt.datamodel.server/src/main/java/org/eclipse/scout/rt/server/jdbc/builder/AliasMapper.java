@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -21,15 +21,15 @@ import org.eclipse.scout.rt.platform.exception.ProcessingException;
  * Alias management for form data statement builder
  */
 public class AliasMapper {
-  private static final Pattern CLEAN_ENTITY_NAME = Pattern.compile("[@]?(parent\\.)?([a-zA-Z0-9_]+)[@]?");
-  private static final Pattern ENTITY_NAME = Pattern.compile("[@](parent\\.)?([a-zA-Z0-9_]+)[@]");
+  private static final Pattern CLEAN_ENTITY_NAME = Pattern.compile("[@]?(parent\\.)?(\\w+)[@]?");
+  private static final Pattern ENTITY_NAME = Pattern.compile("[@](parent\\.)?(\\w+)[@]");
 
   /**
    * Pattern to recognize entity definitions. The pattern does not recognize an entity definition in case the string is
    * terminated after the ending @. Thus when using the entity definition, append a space to the string before applying
    * the pattern.
    */
-  private static final Pattern ENTITY_DEFINITION = Pattern.compile("[@]([a-zA-Z0-9_]+)[@]([^.])");
+  private static final Pattern ENTITY_DEFINITION = Pattern.compile("[@](\\w+)[@]([^.])");
 
   private AtomicInteger m_sequenceProvider;
   private final Map<String, String> m_rootAliases;

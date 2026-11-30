@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -58,7 +58,7 @@ public abstract class AbstractFormFieldData extends AbstractContributionComposit
   protected void initConfig() {
     // add properties
     List<Class<AbstractPropertyData>> configuredPropertyDatas = getConfiguredPropertyDatas();
-    Map<Class<? extends AbstractPropertyData>, AbstractPropertyData> propMap = new HashMap<>(configuredPropertyDatas.size());
+    Map<Class<? extends AbstractPropertyData>, AbstractPropertyData> propMap = HashMap.newHashMap(configuredPropertyDatas.size());
     for (Class<AbstractPropertyData> propertyDataClazz : configuredPropertyDatas) {
       AbstractPropertyData p = ConfigurationUtility.newInnerInstance(this, propertyDataClazz);
       propMap.put(p.getClass(), p);
@@ -66,7 +66,7 @@ public abstract class AbstractFormFieldData extends AbstractContributionComposit
 
     // add fields
     List<Class<? extends AbstractFormFieldData>> fieldDataClasses = getConfiguredFieldDatas();
-    Map<Class<? extends AbstractFormFieldData>, AbstractFormFieldData> map = new HashMap<>(fieldDataClasses.size());
+    Map<Class<? extends AbstractFormFieldData>, AbstractFormFieldData> map = HashMap.newHashMap(fieldDataClasses.size());
     for (Class<? extends AbstractFormFieldData> formFieldDataClazz : fieldDataClasses) {
       AbstractFormFieldData f = ConfigurationUtility.newInnerInstance(this, formFieldDataClazz);
       map.put(f.getClass(), f);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -48,7 +48,7 @@ public class NlsResourceBundleCache {
     // Attach a file watcher in development mode to clear the cache if files have been edited.
     if (Platform.get().inDevelopmentMode() && CONFIG.getPropertyValue(DevelopmentTextsFileWatcherEnabledProperty.class)) {
       try {
-        BEANS.get(NlsFileWatcher.class).watch(m_resourceBundleName, (path) -> {
+        BEANS.get(NlsFileWatcher.class).watch(m_resourceBundleName, path -> {
           m_resourceBundles.clear();
           LOG.info("Cleared bundle cache for nls resource bundle {}", m_resourceBundleName);
         }, m_wrapperClass.getClassLoader());

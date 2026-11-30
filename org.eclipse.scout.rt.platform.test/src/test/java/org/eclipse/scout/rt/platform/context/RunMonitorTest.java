@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -10,7 +10,7 @@
 package org.eclipse.scout.rt.platform.context;
 
 import static org.junit.Assert.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.*;
 
 import org.eclipse.scout.rt.platform.util.concurrent.ICancellable;
@@ -43,7 +43,7 @@ public class RunMonitorTest {
     monitor.cancel(false);
 
     assertTrue(monitor.isCancelled());
-    verify(m_cancellable1).cancel(eq(false));
+    verify(m_cancellable1).cancel(false);
   }
 
   @Test
@@ -54,7 +54,7 @@ public class RunMonitorTest {
     monitor.registerCancellable(m_cancellable1);
 
     assertTrue(monitor.isCancelled());
-    verify(m_cancellable1).cancel(eq(true));
+    verify(m_cancellable1).cancel(true);
   }
 
   @Test
@@ -68,8 +68,8 @@ public class RunMonitorTest {
 
     assertTrue(monitor.cancel(false));
 
-    verify(m_cancellable1).cancel(eq(false));
-    verify(m_cancellable2).cancel(eq(false));
+    verify(m_cancellable1).cancel(false);
+    verify(m_cancellable2).cancel(false);
 
     assertFalse(monitor.cancel(false)); // already cancelled
   }
@@ -86,7 +86,7 @@ public class RunMonitorTest {
     boolean success = monitor.cancel(false);
     assertFalse(success);
 
-    verify(m_cancellable1).cancel(eq(false));
-    verify(m_cancellable2).cancel(eq(false));
+    verify(m_cancellable1).cancel(false);
+    verify(m_cancellable2).cancel(false);
   }
 }

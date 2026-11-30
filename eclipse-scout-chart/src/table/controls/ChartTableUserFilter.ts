@@ -68,11 +68,11 @@ export class ChartTableUserFilter extends TableUserFilter implements ChartTableU
     let deterministicKeyX = this.xAxis.normDeterministic(value);
 
     if (!this.yAxis) {
-      return this.filters.filter(filter => filter.deterministicKey === deterministicKeyX).length > 0;
+      return this.filters.some(filter => filter.deterministicKey === deterministicKeyX);
     }
     value = this.yAxis.column.cellValueOrTextForCalculation(row);
     let deterministicKeyY = this.yAxis.normDeterministic(value);
-    return this.filters.filter(filter => arrays.equals(filter.deterministicKey as (number | string)[], [deterministicKeyX, deterministicKeyY])).length > 0;
+    return this.filters.some(filter => arrays.equals(filter.deterministicKey as (number | string)[], [deterministicKeyX, deterministicKeyY]));
   }
 }
 

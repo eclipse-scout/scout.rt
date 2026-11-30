@@ -494,8 +494,7 @@ export class Menu extends Action implements MenuModel {
    * e.g. for ellipsis menus which declare childActions as 'PreserveOnPropertyChangeProperties'. this means the childActions are not automatically added to the children list even it is a widget property!
    */
   visitChildMenus(visitor: TreeVisitor<Menu>): TreeVisitResult {
-    for (let i = 0; i < this.childActions.length; i++) {
-      let child = this.childActions[i];
+    for (let child of this.childActions) {
       if (child instanceof Menu) {
         let treeVisitResult = visitor(child);
         if (treeVisitResult === true || treeVisitResult === TreeVisitResult.TERMINATE) {

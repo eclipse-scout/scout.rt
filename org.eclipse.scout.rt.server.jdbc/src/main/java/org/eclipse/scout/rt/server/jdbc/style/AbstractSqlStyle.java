@@ -78,18 +78,18 @@ public abstract class AbstractSqlStyle implements ISqlStyle {
       if (s.length() > MAX_SQL_STRING_LENGTH) {
         s = s.substring(0, MAX_SQL_STRING_LENGTH);
         LOG.warn("toPlainText of a String with more than {} characters failed; truncated to '{}'", MAX_SQL_STRING_LENGTH, s);
-        return "'" + s.replaceAll("'", "''") + "'";
+        return "'" + s.replace("'", "''") + "'";
       }
-      return "'" + s.replaceAll("'", "''") + "'";
+      return "'" + s.replace("'", "''") + "'";
     }
     else if (value instanceof char[]) {
       if (((char[]) value).length > MAX_SQL_STRING_LENGTH) {
         String s = new String((char[]) value, 0, MAX_SQL_STRING_LENGTH);
         LOG.warn("toPlainText of a CLOB with more than {} characters failed; truncated to '{}'", MAX_SQL_STRING_LENGTH, s);
-        return "'" + s.replaceAll("'", "''") + "'";
+        return "'" + s.replace("'", "''") + "'";
       }
       String s = new String((char[]) value);
-      return "'" + s.replaceAll("'", "''") + "'";
+      return "'" + s.replace("'", "''") + "'";
     }
     else if (value instanceof byte[]) {
       LOG.warn("toPlainText of a BLOB failed; using NULL");

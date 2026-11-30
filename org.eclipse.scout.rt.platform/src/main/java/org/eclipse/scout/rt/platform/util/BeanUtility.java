@@ -427,7 +427,7 @@ public final class BeanUtility {
   @SuppressWarnings("unchecked")
   public static <T> List<Class<? extends T>> getInterfacesHierarchy(Class<?> type, Class<T> filterClass) {
     Set<Class<?>> resultSet = new HashSet<>();
-    List<Class<?>> workList = new ArrayList<>();
+    List<Class<?>> workList;
     List<Class<?>> lookAheadList = new ArrayList<>();
     if (type.isInterface()) {
       lookAheadList.add(type);

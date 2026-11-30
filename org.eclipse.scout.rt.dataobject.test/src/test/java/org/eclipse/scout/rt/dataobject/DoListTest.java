@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -463,7 +463,7 @@ public class DoListTest {
   @Test
   public void testFind() {
     assertEquals(Arrays.asList("bar"), m_testDoList.find("bar"::equals));
-    assertEquals(Arrays.asList("bar", "baz"), m_testDoList.find((input) -> "bar".equals(input) || "baz".equals(input)));
+    assertEquals(Arrays.asList("bar", "baz"), m_testDoList.find(input -> "bar".equals(input) || "baz".equals(input)));
   }
 
   /**

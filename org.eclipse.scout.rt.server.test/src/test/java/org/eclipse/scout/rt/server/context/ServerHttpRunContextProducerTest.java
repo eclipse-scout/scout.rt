@@ -135,9 +135,9 @@ public class ServerHttpRunContextProducerTest {
 
   protected HttpServletRequest createRequestMock(String sessionId, String userAgent, String clientNodeName) {
     HttpServletRequest req = mock(HttpServletRequest.class);
-    when(req.getHeader(eq(SessionId.HTTP_HEADER_NAME))).thenReturn(sessionId);
-    when(req.getHeader(eq(NodeId.HTTP_HEADER_NAME))).thenReturn(clientNodeName);
-    when(req.getHeader(eq("User-Agent"))).thenReturn(userAgent);
+    when(req.getHeader(SessionId.HTTP_HEADER_NAME)).thenReturn(sessionId);
+    when(req.getHeader(NodeId.HTTP_HEADER_NAME)).thenReturn(clientNodeName);
+    when(req.getHeader("User-Agent")).thenReturn(userAgent);
     return req;
   }
 

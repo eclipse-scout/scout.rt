@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -110,7 +110,7 @@ public class JsonTagField extends JsonValueField<ITagField> {
   protected Set<String> jsonToValue(Object jsonValue0) {
     JSONArray jsonValue = (JSONArray) jsonValue0;
     int numTags = jsonValue.length();
-    Set<String> tags = new LinkedHashSet<>(numTags);
+    Set<String> tags = LinkedHashSet.newLinkedHashSet(numTags);
     for (int i = 0; i < numTags; i++) {
       tags.add(jsonValue.getString(i));
     }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -60,7 +60,7 @@ public class AlphanumericComparator implements Comparator<String>, Serializable 
     return m_ignoreCase;
   }
 
-  private static final Pattern NUM_OR_TEXT_PATTERN = Pattern.compile("(?:([0-9]+)|([^0-9]+))", Pattern.DOTALL);
+  private static final Pattern NUM_OR_TEXT_PATTERN = Pattern.compile("(?:(\\d+)|(\\D+))", Pattern.DOTALL);
 
   @Override
   public int compare(String s1, String s2) {

@@ -10,7 +10,6 @@
 package org.eclipse.scout.rt.server.commons.context;
 
 import static org.junit.Assert.*;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.util.Locale;
@@ -81,7 +80,7 @@ public class HttpRunContextProducerTest {
 
   protected HttpServletRequest createRequestMock(String cid) {
     HttpServletRequest req = mock(HttpServletRequest.class);
-    when(req.getHeader(eq(CorrelationId.HTTP_HEADER_NAME))).thenReturn(cid);
+    when(req.getHeader(CorrelationId.HTTP_HEADER_NAME)).thenReturn(cid);
     when(req.getLocale()).thenReturn(TEST_LOCALE);
     return req;
   }

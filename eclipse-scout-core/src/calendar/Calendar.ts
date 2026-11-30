@@ -1207,12 +1207,11 @@ export class Calendar extends Widget implements CalendarModel {
       .map(comp => comp.item)
       .map(item => item ? item.resourceId : this.defaultResource.resourceId)
       .map(resourceId => this.isLeafResource(resourceId) ? resourceId : this.defaultResource.resourceId)
-      .filter(resourceId => resourceId === this.defaultResource.resourceId)
-      .length > 0;
+      .some(resourceId => resourceId === this.defaultResource.resourceId);
   }
 
   isLeafResource(resourceId: string) {
-    return !!this._leafResources.find(res => res.resourceId === resourceId);
+    return this._leafResources.some(res => res.resourceId === resourceId);
   }
 
   findResourceForComponent(component: CalendarComponent): CalendarResourceDo {
@@ -1391,8 +1390,7 @@ export class Calendar extends Widget implements CalendarModel {
     // Main grid: loop all days and set value and class
     for (w = 0; w < this.monthViewNumberOfWeeks; w++) {
       for (d = 0; d < 7; d++) {
-        cssClass = '';
-        if (this.workDayIndices.indexOf(date.getDay()) === -1) {
+        if (!this.workDayIndices.includes(date.getDay())) {
           cssClass = date.getMonth() !== currentMonth ? ' weekend-out' : ' weekend';
         } else {
           cssClass = date.getMonth() !== currentMonth ? ' out' : '';
@@ -1432,8 +1430,7 @@ export class Calendar extends Widget implements CalendarModel {
       date = dates.firstDayOfWeek(exactDate, 1);
 
       for (d = 0; d < 7; d++) {
-        cssClass = '';
-        if (this.workDayIndices.indexOf(date.getDay()) === -1) {
+        if (!this.workDayIndices.includes(date.getDay())) {
           cssClass = date.getMonth() !== currentMonth ? ' weekend-out' : ' weekend';
         } else {
           cssClass = date.getMonth() !== currentMonth ? ' out' : '';
@@ -1606,7 +1603,7 @@ export class Calendar extends Widget implements CalendarModel {
 
   protected _calculateContextMenuVisible(event: JQuery.ContextMenuEvent): boolean {
     let $target = $(event.currentTarget);
-    let resourceId = this.defaultResource.resourceId;
+    let resourceId: string;
     if ($target.hasClass('calendar-component') && this.selectedComponent) {
       resourceId = this.selectedComponent.getResourceId();
     } else {
@@ -1769,25 +1766,22 @@ export class Calendar extends Widget implements CalendarModel {
    * Arrange components (stack width, stack index) per day
    */
   protected _arrange(components: CalendarComponent[], day: Date) {
-    let columns: CalendarComponent[] = [],
-      key = day + '';
+    let columns: CalendarComponent[] = [];
 
     // ordered by from, to
     this._sort(components);
 
     // clear existing placement
-    for (let i = 0; i < components.length; i++) {
-      let c = components[i];
+    for (let c of components) {
       if (!c.stack) {
         c.stack = {};
       }
       c.stack[this._calculateStackKey(day, c.getResourceId())] = {};
     }
 
-    for (let i = 0; i < components.length; i++) {
-      let c = components[i];
+    for (let c of components) {
       let r = c.getPartDayPosition(day); // Range [from,to]
-      key = this._calculateStackKey(day, c.getResourceId());
+      let key = this._calculateStackKey(day, c.getResourceId());
 
       // reduce number of columns, if all components end before this one
       if (columns.length > 0 && this._allEndBefore(columns, r.from, day)) {
@@ -1807,8 +1801,8 @@ export class Calendar extends Widget implements CalendarModel {
       }
 
       // update stackW
-      for (let j = 0; j < columns.length; j++) {
-        columns[j].stack[key].w = columns.length;
+      for (const col of columns) {
+        col.stack[key].w = columns.length;
       }
     }
   }
@@ -2143,7 +2137,7 @@ export class Calendar extends Widget implements CalendarModel {
   protected _updateLeafResources(): void {
     this._leafResources = this.resources
       .filter(resource => !this.resources
-        .find(res => res.parentId === resource.resourceId));
+        .some(res => res.parentId === resource.resourceId));
   }
 
   protected _newMoveData(event: JQuery.MouseDownEvent): CalendarMoveData {

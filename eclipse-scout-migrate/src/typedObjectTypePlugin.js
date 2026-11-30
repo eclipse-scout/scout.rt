@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -53,7 +53,7 @@ function getTypeForStringObjectType(objectType) {
   // noinspection DuplicatedCode
   let module = 'scout';
   let name = objectType;
-  if (objectType.indexOf('.') > -1) {
+  if (objectType.includes('.')) {
     [module, name] = objectType.split('.');
   }
   let type = mapType(j, module + '.' + name);

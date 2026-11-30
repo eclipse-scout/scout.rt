@@ -86,7 +86,7 @@ public class EnumResolver {
 
     Map<String, IEnum> values = m_enumCache.computeIfAbsent(enumClass, c -> {
       final ENUM[] enumConstants = enumClass.getEnumConstants();
-      final Map<String, IEnum> mappings = new HashMap<>(enumConstants.length);
+      final Map<String, IEnum> mappings = HashMap.newHashMap(enumConstants.length);
       for (ENUM e : enumConstants) {
         mappings.put(e.stringValue(), e);
       }

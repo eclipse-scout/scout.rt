@@ -2041,7 +2041,7 @@ public abstract class AbstractFormField extends AbstractWidget implements IFormF
     List<Class<? extends IKeyStroke>> configuredKeyStrokes = getConfiguredKeyStrokes();
     List<IKeyStroke> contributedKeyStrokes = m_contributionHolder.getContributionsByClass(IKeyStroke.class);
 
-    Map<String, IKeyStroke> ksMap = new HashMap<>(configuredKeyStrokes.size() + contributedKeyStrokes.size());
+    Map<String, IKeyStroke> ksMap = HashMap.newHashMap(configuredKeyStrokes.size() + contributedKeyStrokes.size());
     for (Class<? extends IKeyStroke> keystrokeClazz : configuredKeyStrokes) {
       IKeyStroke ks = ConfigurationUtility.newInnerInstance(this, keystrokeClazz);
       ks.init();
