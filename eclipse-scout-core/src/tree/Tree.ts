@@ -1223,7 +1223,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
       this.prevSelectedNode.$node.removeClass('animate-prev-selected');
     }
 
-    this.selectedNodes.forEach(this._removeNodeSelection, this);
+    this.selectedNodes.forEach(this._removeNodeSelection.bind(this));
   }
 
   protected _removeNodeSelection(node: TreeNode) {

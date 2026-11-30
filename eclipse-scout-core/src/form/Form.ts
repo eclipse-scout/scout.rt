@@ -1687,9 +1687,9 @@ export class Form extends Widget implements FormModel, DisplayParent {
         child.visitDisplayChildren(visitor, filter);
       }
     };
-    this.dialogs.filter(filter).forEach(visitorFunc, this);
-    this.messageBoxes.filter(filter).forEach(visitorFunc, this);
-    this.fileChoosers.filter(filter).forEach(visitorFunc, this);
+    this.dialogs.filter(filter).forEach(visitorFunc.bind(this));
+    this.messageBoxes.filter(filter).forEach(visitorFunc.bind(this));
+    this.fileChoosers.filter(filter).forEach(visitorFunc.bind(this));
   }
 
   storeCacheBounds(bounds: Rectangle) {
