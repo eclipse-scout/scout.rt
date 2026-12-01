@@ -26,6 +26,7 @@ export type ParsedArguments = { positionals: string[]; values: Record<string, an
  *   They take the following argument as value, if there is one, `true` otherwise.
  * - Options not contained in the given definitions take a value given as `--name=value`, `true` otherwise. The following argument is no value but a positional.
  * - Default values of the given definitions are not applied.
+ * - Option names containing the segments `__proto__`, `constructor` or `prototype` fail.
  *
  * @param args the arguments without the node executable and script, e.g. `process.argv.slice(2)`.
  */
@@ -47,7 +48,7 @@ export function parseArguments(args: string[], definitions: OptionDefinitions): 
       continue;
     }
 
-    const type = definitions[token.name]?.type;
+    const type = getDefinition(definitions, token.name)?.type;
     const next = tokens[i + 1];
     let value: unknown = token.value;
     if (type === 'boolean') {
@@ -63,7 +64,7 @@ export function parseArguments(args: string[], definitions: OptionDefinitions): 
       }
     } else if (type === 'string') {
       value ??= '';
-    } else if (value === undefined && next?.kind === 'positional' && definitions[token.name.split('.')[0]]?.type === 'object') {
+    } else if (value === undefined && next?.kind === 'positional' && getDefinition(definitions, token.name.split('.')[0])?.type === 'object') {
       value = next.value;
       i++;
     } else {
@@ -78,7 +79,7 @@ export function parseArguments(args: string[], definitions: OptionDefinitions): 
  * @returns the names of the given values (see {@link parseArguments}) that are not contained in the given definitions.
  */
 export function getUnknownOptions(values: Record<string, unknown>, definitions: OptionDefinitions): string[] {
-  return Object.keys(values).filter(name => !(name in definitions));
+  return Object.keys(values).filter(name => !Object.hasOwn(definitions, name));
 }
 
 /**
@@ -91,14 +92,26 @@ export function getDefaultValues(definitions: OptionDefinitions): Record<string,
 }
 
 /**
+ * @returns the definition of the given option name, `undefined` for a name not defined (including names of inherited members like `toString`).
+ */
+function getDefinition(definitions: OptionDefinitions, name: string) {
+  return Object.hasOwn(definitions, name) ? definitions[name] : undefined;
+}
+
+const FORBIDDEN_NAME_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
  * Sets the given value in the given object. A name containing dots (e.g. `mapping.0.regex`) creates nested objects.
  */
 function setValue(values: Record<string, any>, name: string, value: unknown) {
   const path = name.split('.');
+  if (path.some(segment => FORBIDDEN_NAME_SEGMENTS.has(segment))) {
+    throw new Error(`Invalid option name --${name}.`);
+  }
   const last = path.pop();
   let target = values;
   for (const key of path) {
-    if (typeof target[key] !== 'object' || target[key] === null) {
+    if (!Object.hasOwn(target, key) || typeof target[key] !== 'object' || target[key] === null) {
       target[key] = {};
     }
     target = target[key];

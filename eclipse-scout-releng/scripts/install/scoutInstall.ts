@@ -24,13 +24,13 @@ export async function scoutInstall(dir: string, {updateMode: mode = DEFAULT_UPDA
     throw new Error(`Unknown updateMode '${mode}'.`);
   }
   if (!Object.values(dependencyConvergenceLogLevel).includes(convergenceLogLevel)) {
-    console.warn(`Unknown convergenceLogLevel '${convergenceLogLevel}'. Using default level '${DEFAULT_CONVERGENCE_LOG_LEVEL}' instead.`);
+    console.warn(`⚠️ Unknown convergenceLogLevel '${convergenceLogLevel}'. Using default level '${DEFAULT_CONVERGENCE_LOG_LEVEL}' instead.`);
     convergenceLogLevel = DEFAULT_CONVERGENCE_LOG_LEVEL;
   }
 
   console.log();
-  console.log(`Run scout install in '${dir}' (updateMode: '${mode}', convergenceLogLevel: '${convergenceLogLevel}')\n`);
-  console.time('Scout install');
+  console.log(`📦 Run scout install in '${dir}' (updateMode: '${mode}', convergenceLogLevel: '${convergenceLogLevel}')\n`);
+  console.time('⏱️ Scout install');
 
   // 'pnpm update' updates all non overridden dependencies to the newest version available that fulfills the existing specifiers
   // if scout overrides are present, 'pnpm update' will only update dependencies that are not part of the scout overrides, i.e. snapshot dependencies
@@ -53,26 +53,26 @@ export async function scoutInstall(dir: string, {updateMode: mode = DEFAULT_UPDA
       const peerDependencyOverrideRemoved = await updateAllScoutOverrides(dir, convergenceLogLevel);
       if (peerDependencyOverrideRemoved) {
         // a removed override replaced the range of a peer dependency in the update above: install once more to resolve it without (see isPeerDependencyOverrideRemoved)
-        console.log('An override of a peer dependency was removed: repeat \'pnpm update\' and the update of the scout overrides\n');
+        console.log('🔁 An override of a peer dependency was removed: repeat \'pnpm update\' and the update of the scout overrides\n');
         await pnpmUpdate(dir, mode);
         if (await updateAllScoutOverrides(dir, convergenceLogLevel)) {
-          console.warn('An override of a peer dependency was removed again: the next scout install may change the installed dependencies.\n');
+          console.warn('⚠️ An override of a peer dependency was removed again: the next scout install may change the installed dependencies.\n');
         }
       }
     }
   } catch (error) {
     if (disableOverrides) {
       await setScoutOverridesEnabled(dir, true)
-        .catch(restoreError => console.error(`Restoring the scout overrides in '${dir}' failed:`, restoreError)); // a failing restore must not hide the original error
+        .catch(restoreError => console.error(`❌ Restoring the scout overrides in '${dir}' failed:`, restoreError)); // a failing restore must not hide the original error
     }
     throw error;
   }
 
-  console.timeEnd('Scout install');
+  console.timeEnd('⏱️ Scout install');
 }
 
 async function pnpmUpdate(dir: string, mode: UpdateMode): Promise<void> {
-  console.log('Perform \'pnpm update\'\n');
+  console.log('⬆️ Perform \'pnpm update\'\n');
   const args = ['update', '--no-save', '--recursive', '--no-lockfile', '--ignore-scripts', '--config.link-workspace-packages=true', '--config.prefer-workspace-packages=true'];
   if (mode === updateMode.SNAPSHOTS) {
     // make just published snapshots visible
@@ -87,15 +87,18 @@ async function pnpmUpdate(dir: string, mode: UpdateMode): Promise<void> {
  */
 async function migrateLegacyScoutOverrides(dir: string): Promise<void> {
   if (await files.exists(path.join(dir, WORKSPACE_MANIFEST_FILENAME)) && await changeWorkspaceYaml(dir, wsYaml => wsYaml.migrateLegacyScoutOverrides())) {
-    console.log(`Migrated the legacy scout overrides in '${dir}'\n`);
+    console.log(`🛠️ Migrated the legacy scout overrides in '${dir}'\n`);
   }
 }
 
 /**
- * Enables or disables the scout overrides of the `pnpm-workspace.yaml` in the given directory (see {@link PnpmWorkspaceYaml.enableScoutOverrides}).
+ * Enables or disables the scout overrides of the `pnpm-workspace.yaml` in the given directory, if there is one (see {@link PnpmWorkspaceYaml.enableScoutOverrides}).
  */
 async function setScoutOverridesEnabled(dir: string, enabled: boolean): Promise<void> {
-  console.log(`${enabled ? 'Enable' : 'Disable'} scout overrides in '${dir}'\n`);
+  if (!await files.exists(path.join(dir, WORKSPACE_MANIFEST_FILENAME))) {
+    return;
+  }
+  console.log(`${enabled ? '▶️ Enable' : '⏸️ Disable'} scout overrides in '${dir}'\n`);
   await changeWorkspaceYaml(dir, wsYaml => {
     if (enabled) {
       wsYaml.enableScoutOverrides();

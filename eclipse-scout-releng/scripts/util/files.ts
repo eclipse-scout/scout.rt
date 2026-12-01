@@ -9,13 +9,29 @@
  */
 
 import {promises as fs} from 'node:fs';
+import path from 'node:path';
 
 /**
  * Checks whether a file exists for the given path.
  * @returns true if it exists and can be read, false otherwise.
  */
-async function exists(path: string): Promise<boolean> {
-  return await fs.access(path, fs.constants.R_OK).then(() => true).catch(() => false);
+async function exists(filePath: string): Promise<boolean> {
+  return await fs.access(filePath, fs.constants.R_OK).then(() => true).catch(() => false);
 }
 
-export default {exists};
+/**
+ * Resolves symbolic links and junctions of the given path. On Windows, the casing of the file system is used.
+ * @returns the real path, or the given path resolved to an absolute path if it does not exist.
+ */
+async function realPath(filePath: string): Promise<string> {
+  try {
+    return await fs.realpath(filePath);
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return path.resolve(filePath);
+    }
+    throw error;
+  }
+}
+
+export default {exists, realPath};

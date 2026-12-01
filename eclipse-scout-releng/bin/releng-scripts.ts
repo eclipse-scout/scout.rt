@@ -29,7 +29,7 @@ const verboseOption: OptionDefinitions = {
 };
 
 const mappingOption: OptionDefinitions = {
-  // e.g. --mapping.0.regex @your-dep --mapping.0.version 1.2.3
+  // e.g. --mapping.0.regex @your-dep --mapping.0.version 1.2.3. The regex is matched at the start of the module name (`^<regex>`).
   mapping: {type: 'object'}
 };
 
@@ -64,15 +64,10 @@ const commands: Record<string, { options: OptionDefinitions; run: (args: Record<
       // true if the modules in the workspace have different versions. The regex-version mapping is used to set the version.
       useRegexMap: {type: 'boolean', default: false}
     },
-    run: args => {
-      if (!args.newVersion && !args.mapping) {
-        throw new Error('Please provide arguments for --newVersion or --mapping');
-      }
-      return release({mapping: args.mapping, newVersion: args.newVersion, useRegexMap: args.useRegexMap, verbose: args.verbose, dryrun: args.dryrun, workspaceRoot: args.workspaceRoot});
-    }
+    run: args => release({mapping: args.mapping, newVersion: args.newVersion, useRegexMap: args.useRegexMap, verbose: args.verbose, dryrun: args.dryrun, workspaceRoot: args.workspaceRoot})
   },
 
-  // Cleans up old modules on the Artifactory repository.
+  // Cleans up old modules on the Artifactory repository. Credentials not given as arguments are read from the environment variables (see snapshot-cleanup.ts).
   'cleanup:snapshots': {
     options: {
       ...dryrunOption,
@@ -110,17 +105,17 @@ try {
     const unknownOptions = getUnknownOptions(values, command.options);
     if (!unknownOptions.length) {
       await command.run({...getDefaultValues(command.options), ...values});
-      console.log(`${script} done`);
+      console.log(`✅ ${script} done`);
     } else {
-      console.error(`Unknown options for script "${script}": ${unknownOptions.map(name => `--${name}`).join(', ')}`);
+      console.error(`❌ Unknown options for script "${script}": ${unknownOptions.map(name => `--${name}`).join(', ')}`);
       process.exitCode = 3;
     }
   } else {
-    console.error(`Unknown script: "${script}"`);
+    console.error(`❌ Unknown script: "${script}"`);
     process.exitCode = 2;
   }
 } catch (e) {
-  console.error(`${script} failed`);
+  console.error(`❌ ${script} failed`);
   console.error(e);
   process.exitCode = 1;
 }

@@ -14,6 +14,8 @@
 
 import {afterEach, before, beforeEach, describe, it} from 'node:test';
 import assert from 'node:assert/strict';
+import {promises as fs} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {join, sep} from 'node:path';
 import {DependencyMetaData} from '../../../scripts/install/overrides/DependencyMetaData.ts';
 import {type DeclaredDependencies, PnpmDependencyGraph} from '../../../scripts/install/overrides/PnpmDependencyGraph.ts';
@@ -175,6 +177,46 @@ describe('OverridesComputer', () => {
       assert.deepEqual(await overridesComputer.compute(), {'x@2.0.0': '2.0.0'});
       assert.deepEqual(collectDeclarations(overridesComputer), [`x@1.0.0 <- ${nameless}`, 'x@2.0.0 <- app-a@1.0.0', 'x@2.0.0 <- app-b']);
       assert.deepEqual(overridesComputer._versionsByName.get('app-b'), undefined);
+    });
+
+    it('compares the paths of projects and linked projects by their real path', async () => {
+      const dir = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'overrides-computer-test-')));
+      try {
+        const realRepo = join(dir, 'repos', 'repo');
+        await fs.mkdir(join(realRepo, 'app-a'), {recursive: true});
+        await fs.mkdir(join(realRepo, 'app-b'), {recursive: true});
+        await fs.mkdir(join(realRepo, 'lib'), {recursive: true});
+        await fs.mkdir(join(dir, 'ws'));
+        await fs.symlink(realRepo, join(dir, 'ws', 'repo'), 'junction');
+        const listedAppA = join(dir, 'ws', 'repo', 'app-a');
+        const listedAppB = join(dir, 'ws', 'repo', 'app-b');
+        const listedLib = join(dir, 'ws', 'repo', 'lib');
+        const overridesComputer = createOverridesComputer({
+          pnpmList: [
+            {
+              name: 'app-a', version: '1.0.0', path: listedAppA, private: false, dependencies: {
+                'app-b': {from: 'app-b', version: 'link:../app-b', path: listedAppB, dependencies: {y: dependency('y', '1.0.0')}},
+                // a linked project outside the workspace packages, listed by its real path and expanded including its devDependencies
+                'lib': {from: 'lib', version: 'link:../lib', path: join(realRepo, 'lib'), dependencies: {z: dependency('z', '1.0.0'), karma: dependency('karma', '6.4.4')}},
+                x: dependency('x', '1.0.0')
+              }
+            },
+            {name: 'app-b', version: '1.0.0', path: listedAppB, private: false, dependencies: {y: dependency('y', '1.0.0')}},
+            {name: 'lib', version: '1.0.0', path: listedLib, private: false, dependencies: {z: dependency('z', '1.0.0')}, devDependencies: {karma: dependency('karma', '6.4.4')}}
+          ]
+        });
+
+        await overridesComputer._visitProjects(new Set([join(realRepo, 'app-a'), join(realRepo, 'app-b')]));
+
+        assert.deepEqual(collectDeclarations(overridesComputer), [
+          'lib@link:../lib <- app-a@1.0.0',
+          'x@1.0.0 <- app-a@1.0.0',
+          'y@1.0.0 <- app-b@1.0.0',
+          'z@1.0.0 <- lib@link:../lib'
+        ]);
+      } finally {
+        await fs.rm(dir, {recursive: true});
+      }
     });
 
     it('ignores projects that are not part of the workspace packages', async () => {
@@ -912,10 +954,10 @@ describe('OverridesComputer', () => {
     it('logs only non-unique dependencies from workspace packages when OWN is passed', () => {
       overridesComputer.logNonUniqueDependencyVersions();
       assert.deepEqual(warnings, [
-        'Dependency \'app-c\' does not converge:\n' +
+        '⚠️ Dependency \'app-c\' does not converge:\n' +
         '1.0.0: [\n  app-a@1.0.0\n]\n' +
         '2.0.0: [\n  app-b@1.0.0\n]\n',
-        'Dependency \'external-d\' does not converge:\n' +
+        '⚠️ Dependency \'external-d\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n'
       ]);
@@ -924,10 +966,10 @@ describe('OverridesComputer', () => {
     it('logs only non-unique dependencies from workspace packages when nothing is passed', () => {
       overridesComputer.logNonUniqueDependencyVersions();
       assert.deepEqual(warnings, [
-        'Dependency \'app-c\' does not converge:\n' +
+        '⚠️ Dependency \'app-c\' does not converge:\n' +
         '1.0.0: [\n  app-a@1.0.0\n]\n' +
         '2.0.0: [\n  app-b@1.0.0\n]\n',
-        'Dependency \'external-d\' does not converge:\n' +
+        '⚠️ Dependency \'external-d\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n'
       ]);
@@ -936,13 +978,13 @@ describe('OverridesComputer', () => {
     it('logs non-unique dependencies with up to one version coming from a external package when SINGLE_EXTERNAL is passed', () => {
       overridesComputer.logNonUniqueDependencyVersions(dependencyConvergenceLogLevel.SINGLE_EXTERNAL);
       assert.deepEqual(warnings, [
-        'Dependency \'app-c\' does not converge:\n' +
+        '⚠️ Dependency \'app-c\' does not converge:\n' +
         '1.0.0: [\n  app-a@1.0.0\n]\n' +
         '2.0.0: [\n  app-b@1.0.0\n]\n',
-        'Dependency \'external-d\' does not converge:\n' +
+        '⚠️ Dependency \'external-d\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n',
-        'Dependency \'external-e\' does not converge:\n' +
+        '⚠️ Dependency \'external-e\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0,\n  external-d@1.0.0,\n  external-d@2.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n'
       ]);
@@ -951,19 +993,19 @@ describe('OverridesComputer', () => {
     it('logs all non-unique dependencies when ALL is passed', () => {
       overridesComputer.logNonUniqueDependencyVersions(dependencyConvergenceLogLevel.ALL);
       assert.deepEqual(warnings, [
-        'Dependency \'app-c\' does not converge:\n' +
+        '⚠️ Dependency \'app-c\' does not converge:\n' +
         '1.0.0: [\n  app-a@1.0.0\n]\n' +
         '2.0.0: [\n  app-b@1.0.0\n]\n',
-        'Dependency \'external-d\' does not converge:\n' +
+        '⚠️ Dependency \'external-d\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n',
-        'Dependency \'external-e\' does not converge:\n' +
+        '⚠️ Dependency \'external-e\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0,\n  external-d@1.0.0,\n  external-d@2.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n',
-        'Dependency \'external-f\' does not converge:\n' +
+        '⚠️ Dependency \'external-f\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0,\n  external-d@1.0.0,\n  external-e@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0,\n  external-d@2.0.0,\n  external-e@2.0.0\n]\n',
-        'Dependency \'external-g\' does not converge:\n' +
+        '⚠️ Dependency \'external-g\' does not converge:\n' +
         '1.0.0: [\n  external-d@1.0.0,\n  external-e@1.0.0\n]\n' +
         '2.0.0: [\n  external-d@2.0.0,\n  external-e@2.0.0\n]\n'
       ]);
