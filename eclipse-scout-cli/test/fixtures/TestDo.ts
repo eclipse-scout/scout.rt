@@ -15,7 +15,7 @@
 /* eslint-disable */
 
 import {BaseDoEntity, typeName} from '../../../eclipse-scout-core/src';
-import {ImportedDoAlias, ImportedLiteralUnion, ImportedStringEnum, ImportedStringEnum as RenamedEnum, Test2Do, Test2Do as RenamedTest2Do} from './Test2Do'; // reference to class in own module
+import {IMPORTED_TYPE_NAME, ImportedDoAlias, ImportedLiteralUnion, ImportedStringEnum, ImportedStringEnum as RenamedEnum, Test2Do, Test2Do as RenamedTest2Do, TYPE_NAMES} from './Test2Do'; // reference to class in own module
 import {BuiltColor, BuiltDo, BuiltDoAlias, BuiltEnum, BuiltIdTypeName, BuiltPermissionLevel} from 'libbuilt'; // reference to a built module (declaration files only)
 import {LibDo as RenamedLibDo} from 'lib';
 
@@ -61,6 +61,7 @@ export class TestDo extends BaseDoEntity {
 }
 
 export const SECOND_TYPE_NAME = 'test.SecondInSameFile';
+export const UNRELATED_CONSTANT = 'test.Unrelated'; // declared between the type name constant and its usage
 
 @typeName(SECOND_TYPE_NAME)
 export class SecondInSameFileDo<T> extends BaseDoEntity {
@@ -76,6 +77,22 @@ export class ThirdInSameFileDo extends BaseDoEntity {
 @typeName('test.WithGenericDoProperty')
 export class WithGenericDoPropertyDo<T extends ThirdInSameFileDo> extends BaseDoEntity {
   items: T[];
+}
+
+@typeName(IMPORTED_TYPE_NAME)
+export class ImportedTypeNameDo extends BaseDoEntity {
+}
+
+@typeName(TYPE_NAMES.NESTED)
+export class NestedTypeNameDo extends BaseDoEntity {
+}
+
+enum TypeNameEnum {
+  ENUM = 'test.EnumTypeName'
+}
+
+@typeName(TypeNameEnum.ENUM)
+export class EnumTypeNameDo extends BaseDoEntity {
 }
 
 export interface DoInterface {

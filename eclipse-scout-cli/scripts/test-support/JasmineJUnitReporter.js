@@ -25,7 +25,7 @@ module.exports = class JasmineJUnitReporter {
     this.file = path.join(reportDir, browserName.replace(/\s+/g, '_'), 'test-results.xml');
     this.cases = [];
     this.start = Date.now();
-    this.stats = {total: 0, failed: 0, skipped: 0};
+    this.stats = {total: 0, failed: 0, skipped: 0, specs: 0};
   }
 
   specDone(result) {
@@ -34,19 +34,20 @@ module.exports = class JasmineJUnitReporter {
 
   suiteDone(result) {
     if (result.failedExpectations?.length) {
-      this.cases.push({...result, description: '(suite error)', fullName: `${result.fullName} (suite error)`, status: 'failed'});
+      this.cases.push({...result, description: '(suite error)', fullName: `${result.fullName} (suite error)`, status: 'failed', error: true});
     }
   }
 
   jasmineDone(result) {
     if (result.failedExpectations?.length) {
-      this.cases.push({...result, description: '(global error)', fullName: '(global error)', status: 'failed', duration: 0});
+      this.cases.push({...result, description: '(global error)', fullName: '(global error)', status: 'failed', duration: 0, error: true});
     }
     const executed = this.cases.filter(c => c.status !== 'excluded');
     this.stats = {
       total: executed.length,
       failed: executed.filter(c => c.status === 'failed').length,
-      skipped: executed.filter(c => c.status !== 'passed' && c.status !== 'failed').length
+      skipped: executed.filter(c => c.status !== 'passed' && c.status !== 'failed').length,
+      specs: executed.filter(c => !c.error).length
     };
     const testCases = executed.map(c => {
       const suite = c.fullName.substring(0, c.fullName.length - c.description.length).trim();

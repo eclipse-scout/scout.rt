@@ -47,16 +47,17 @@ module.exports = (config, specEntryPoint) => {
   const webpackConfigFilePath = path.resolve('webpack.config.js');
   if (!fs.existsSync(webpackConfigFilePath)) {
     const message = 'Tests require a webpack config file at location "' + webpackConfigFilePath + '" but it could not be found.';
-    console.error(message);
+    console.error(`❌ ${message}`);
     throw new Error(message);
   }
-  const webpackConfigProvider = require(webpackConfigFilePath);
 
   const webpackArgs = Object.assign({
     mode: scoutBuildConstants.mode.development,
     watch: false
   }, config.webpackArgs);
-  let webpackConfig = webpackConfigProvider(null, webpackArgs);
+  const webpackConfigProvider = require(webpackConfigFilePath);
+  // the config file exports a function returning the config, a config object or an array of configs
+  let webpackConfig = typeof webpackConfigProvider === 'function' ? webpackConfigProvider(null, webpackArgs) : webpackConfigProvider;
   if (Array.isArray(webpackConfig)) {
     webpackConfig = webpackConfig[0];
   }
@@ -105,6 +106,7 @@ module.exports = (config, specEntryPoint) => {
   webpackConfig.output.clean = true;
   webpackConfig.watch = !!webpackArgs.watch;
 
+  webpackConfig.plugins ||= [];
   const sourceMapPlugin = webpackConfig.plugins.find(plugin => plugin instanceof SourceMapDevToolPlugin);
   if (sourceMapPlugin) {
     // inline source maps, used by stackTraceMapper.js
@@ -163,8 +165,8 @@ function findScoutExternals() {
   const jsFileExtension = '.js';
 
   // check whether scout browser build exists
-  const scoutEsmPath = require.resolve('@eclipse-scout/core');
-  if (!scoutEsmPath.endsWith(esmJsFileExtension)) {
+  const scoutEsmPath = resolveFromModule('@eclipse-scout/core');
+  if (!scoutEsmPath?.endsWith(esmJsFileExtension)) {
     return [];
   }
   const scoutExternalPath = scoutEsmPath.substring(0, scoutEsmPath.length - esmJsFileExtension.length) + jsFileExtension;
@@ -173,8 +175,8 @@ function findScoutExternals() {
   }
 
   // check whether testing browser build exists
-  const testingEsmPath = require.resolve('@eclipse-scout/core/testing');
-  if (!testingEsmPath.endsWith(esmJsFileExtension)) {
+  const testingEsmPath = resolveFromModule('@eclipse-scout/core/testing');
+  if (!testingEsmPath?.endsWith(esmJsFileExtension)) {
     return [];
   }
   const testingExternalPath = testingEsmPath.substring(0, testingEsmPath.length - esmJsFileExtension.length) + jsFileExtension;
@@ -186,4 +188,18 @@ function findScoutExternals() {
     {path: scoutExternalPath, moduleName: '@eclipse-scout/core'},
     {path: testingExternalPath, moduleName: '@eclipse-scout/core/testing'}
   ];
+}
+
+/**
+ * @returns {string|null} the path of the given dependency of the module in the current working directory, null if it is not available
+ */
+function resolveFromModule(request) {
+  try {
+    return require.resolve(request, {paths: [process.cwd()]});
+  } catch (err) {
+    if (err.code === 'MODULE_NOT_FOUND' || err.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED') {
+      return null;
+    }
+    throw err;
+  }
 }
