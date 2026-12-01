@@ -28,7 +28,8 @@ public class HttpMethodAntiCsrfFilterExclusion implements IAntiCsrfFilterExclusi
 
   @Override
   public boolean isIgnored(String method, String path) {
-    return ignoreMethod(method);
+    return ignoreMethod(method)
+        || ignorePath(path);
   }
 
   /**
@@ -47,5 +48,9 @@ public class HttpMethodAntiCsrfFilterExclusion implements IAntiCsrfFilterExclusi
 
   protected boolean ignoreMethod(String method) {
     return m_methodsToIgnore.contains(method.toUpperCase());
+  }
+
+  protected boolean ignorePath(String path) {
+    return path != null && ("/callback".equals(path) || path.startsWith("/callback/"));
   }
 }
