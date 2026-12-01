@@ -1207,12 +1207,11 @@ export class Calendar extends Widget implements CalendarModel {
       .map(comp => comp.item)
       .map(item => item ? item.resourceId : this.defaultResource.resourceId)
       .map(resourceId => this.isLeafResource(resourceId) ? resourceId : this.defaultResource.resourceId)
-      .filter(resourceId => resourceId === this.defaultResource.resourceId)
-      .length > 0;
+      .some(resourceId => resourceId === this.defaultResource.resourceId);
   }
 
   isLeafResource(resourceId: string) {
-    return !!this._leafResources.find(res => res.resourceId === resourceId);
+    return this._leafResources.some(res => res.resourceId === resourceId);
   }
 
   findResourceForComponent(component: CalendarComponent): CalendarResourceDo {
@@ -2138,7 +2137,7 @@ export class Calendar extends Widget implements CalendarModel {
   protected _updateLeafResources(): void {
     this._leafResources = this.resources
       .filter(resource => !this.resources
-        .find(res => res.parentId === resource.resourceId));
+        .some(res => res.parentId === resource.resourceId));
   }
 
   protected _newMoveData(event: JQuery.MouseDownEvent): CalendarMoveData {

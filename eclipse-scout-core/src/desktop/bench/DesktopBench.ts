@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -610,13 +610,13 @@ export class DesktopBench extends Widget implements DesktopBenchModel {
         let componentsBefore = this.components.slice(0, i).reverse() as BenchColumn[];
         let componentsAfter = this.components.slice(i + 1) as BenchColumn[];
         // shrink
-        if (componentsBefore.filter(col => col.getLayoutData().shrink > 0).length > 0 && componentsAfter.filter(c => c.getLayoutData().grow > 0).length > 0) {
+        if (componentsBefore.some(col => col.getLayoutData().shrink > 0) && componentsAfter.some(c => c.getLayoutData().grow > 0)) {
           c.setEnabled(true);
           c.on('move', this._onSplitterMove.bind(this));
           return;
         }
         // grow
-        if (componentsBefore.filter(c => c.getLayoutData().grow > 0).length > 0 && componentsAfter.filter(c => c.getLayoutData().shrink > 0).length > 0) {
+        if (componentsBefore.some(c => c.getLayoutData().grow > 0) && componentsAfter.some(c => c.getLayoutData().shrink > 0)) {
           c.setEnabled(true);
           c.on('move', this._onSplitterMove.bind(this));
           return;
@@ -765,8 +765,7 @@ export class DesktopBench extends Widget implements DesktopBenchModel {
 
   hasView(view: OutlineContent): boolean {
     return this.columns
-      .filter(column => column.hasView(view))
-      .length > 0;
+      .some(column => column.hasView(view));
   }
 
   getViews(displayViewId?: string): OutlineContent[] {

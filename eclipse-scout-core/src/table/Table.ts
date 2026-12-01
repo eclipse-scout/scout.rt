@@ -4518,8 +4518,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
 
   hasUserFilter(): boolean {
     return this.filters
-      .filter(filter => filter instanceof TableUserFilter)
-      .length > 0;
+      .some(filter => filter instanceof TableUserFilter);
   }
 
   /**

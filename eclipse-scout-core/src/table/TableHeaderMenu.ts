@@ -609,7 +609,7 @@ export class TableHeaderMenu extends Popup implements TableHeaderMenuModel {
       parent: this.hierarchyGroup,
       text: '${textKey:ui.CollapseAll}',
       cssClass: 'hierarchy-collapse-all',
-      enabled: !!arrays.find(table.rows, row => row.expanded && !arrays.empty(row.childRows))
+      enabled: table.rows.some(row => row.expanded && !arrays.empty(row.childRows))
     });
     this.collapseAllButton.on('action', () => {
       menuPopup.close();
@@ -620,7 +620,7 @@ export class TableHeaderMenu extends Popup implements TableHeaderMenuModel {
       parent: this.hierarchyGroup,
       text: '${textKey:ui.ExpandAll}',
       cssClass: 'hierarchy-expand-all',
-      enabled: !!arrays.find(table.rows, row => !row.expanded && !arrays.empty(row.childRows))
+      enabled: table.rows.some(row => !row.expanded && !arrays.empty(row.childRows))
     });
     this.expandAllButton.on('action', () => {
       menuPopup.close();

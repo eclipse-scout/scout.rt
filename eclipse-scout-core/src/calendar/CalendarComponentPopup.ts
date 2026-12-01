@@ -52,7 +52,7 @@ export class CalendarComponentPopup extends WidgetPopup<Label> {
   protected override _onMouseDownOutside(event: MouseEvent) {
     let $target = $(event.target);
     let yPosChanged = Math.abs(this.anchorBounds.y - event.y) > 10; // Close popup when mose is moved more than 10px
-    if (!yPosChanged && this.parent._$parts.find($element => $element.isOrHas($target as JQuery<HTMLElement>))) {
+    if (!yPosChanged && this.parent._$parts.some($element => $element.isOrHas($target as JQuery<HTMLElement>))) {
       // Do not close popup when mouse is not moved and clicked on the same component
       return;
     }

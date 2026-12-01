@@ -1444,7 +1444,7 @@ export class Desktop extends Widget implements DesktopModel, DisplayParent {
 
   protected _cancelViews(forms: Form[]): Promise<void> {
     // do not cancel forms when the form child hierarchy does not get canceled.
-    forms = forms.filter((form: Form) => !arrays.find(form.views, view => view.modal));
+    forms = forms.filter((form: Form) => !form.views?.some(view => view.modal));
 
     // if there's only one form simply cancel it directly
     if (forms.length === 1) {
