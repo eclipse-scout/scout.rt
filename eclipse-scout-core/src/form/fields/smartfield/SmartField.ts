@@ -829,7 +829,7 @@ export class SmartField<TValue> extends ValueField<TValue> implements SmartField
     // collect codes from the status hierarchy
     let statusList = Status.asFlatList(status);
     let foundCodes = statusList.reduce((list, status) => {
-      if (status.code && list.indexOf(status.code) === -1) {
+      if (status.code && !list.includes(status.code)) {
         list.push(status.code);
       }
       return list;
@@ -837,7 +837,7 @@ export class SmartField<TValue> extends ValueField<TValue> implements SmartField
 
     // if one of the requested codes exist in the list of found codes
     return codes.some(code => {
-      return foundCodes.indexOf(code) > -1;
+      return foundCodes.includes(code);
     });
   }
 

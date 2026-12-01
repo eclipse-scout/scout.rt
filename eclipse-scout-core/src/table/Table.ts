@@ -3922,12 +3922,12 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
         continue;
       }
 
-      let thisRowSelected = this.selectedRows.indexOf(row) !== -1,
+      let thisRowSelected = this.selectedRows.includes(row),
         visibleRows = this.visibleRows,
         previousIndex = visibleRows.indexOf(row) - 1,
-        previousRowSelected = previousIndex >= 0 && this.selectedRows.indexOf(visibleRows[previousIndex]) !== -1,
+        previousRowSelected = previousIndex >= 0 && this.selectedRows.includes(visibleRows[previousIndex]),
         followingIndex = visibleRows.indexOf(row) + 1,
-        followingRowSelected = followingIndex < visibleRows.length && this.selectedRows.indexOf(visibleRows[followingIndex]) !== -1;
+        followingRowSelected = followingIndex < visibleRows.length && this.selectedRows.includes(visibleRows[followingIndex]);
 
       // Don't collapse selection borders if two consecutively selected (real) rows are separated by an aggregation row
       if (thisRowSelected && previousRowSelected && row.aggregateRowBefore) {
@@ -3948,16 +3948,16 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
         addOrRemoveClassIfNeededFunc(row.$row, thisRowSelected && !previousRowSelected && !followingRowSelected, 'select-single') +
         addOrRemoveClassIfNeededFunc(row.$row, thisRowSelected && previousRowSelected && followingRowSelected, 'select-middle');
 
-      if (classChanged > 0 && previousRowSelected && rows.indexOf(visibleRows[previousIndex]) === -1) {
+      if (classChanged > 0 && previousRowSelected && !rows.includes(visibleRows[previousIndex])) {
         rows.push(visibleRows[previousIndex]);
       }
-      if (classChanged > 0 && followingRowSelected && rows.indexOf(visibleRows[followingIndex]) === -1) {
+      if (classChanged > 0 && followingRowSelected && !rows.includes(visibleRows[followingIndex])) {
         rows.push(visibleRows[followingIndex]);
       }
     }
 
     // Make sure the cell editor popup is correctly layouted because selection changes the cell bounds
-    if (this.cellEditorPopup && this.cellEditorPopup.rendered && this.selectedRows.indexOf(this.cellEditorPopup.row) > -1) {
+    if (this.cellEditorPopup && this.cellEditorPopup.rendered && this.selectedRows.includes(this.cellEditorPopup.row)) {
       this.cellEditorPopup.position();
       this.cellEditorPopup.pack();
     }
@@ -3984,7 +3984,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
   }
 
   addRowToSelection(row: TableRow, ongoingSelection?: boolean) {
-    if (this.selectedRows.indexOf(row) > -1) {
+    if (this.selectedRows.includes(row)) {
       return;
     }
     ongoingSelection = ongoingSelection !== undefined ? ongoingSelection : true;
@@ -4073,7 +4073,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
   }
 
   isRowSelected(row: TableRow): boolean {
-    return this.selectedRows.indexOf(row) > -1;
+    return this.selectedRows.includes(row);
   }
 
   /**
@@ -4418,7 +4418,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
     this.$rows().each((i, elem) => {
       let $row = $(elem);
       let row = $row.data('row') as TableRow;
-      if (this.visibleRows.indexOf(row) < 0) {
+      if (!this.visibleRows.includes(row)) {
         // remember for remove animated
         row.$row.detach();
         rowsToHide.push(row);
@@ -4452,7 +4452,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
         // row.$row may already point to a new row -> don't call removeRow to not accidentally remove the new row
         return;
       }
-      if (renderedRows.indexOf(row) < 0) {
+      if (!renderedRows.includes(row)) {
         this._showRow(row);
       }
     });

@@ -30,10 +30,10 @@ export const menus = {
       allowedTypes = [prefix + '.Header'];
     }
 
-    if (allowedTypes.indexOf(prefix + '.SingleSelection') > -1 && selectionLength !== 1) {
+    if (allowedTypes.includes(prefix + '.SingleSelection') && selectionLength !== 1) {
       arrays.remove(allowedTypes, prefix + '.SingleSelection');
     }
-    if (allowedTypes.indexOf(prefix + '.MultiSelection') > -1 && selectionLength <= 1) {
+    if (allowedTypes.includes(prefix + '.MultiSelection') && selectionLength <= 1) {
       arrays.remove(allowedTypes, prefix + '.MultiSelection');
     }
     notAllowedTypes = arrays.ensure(notAllowedTypes);
@@ -164,7 +164,7 @@ export const menus = {
       menuTypes = defaultMenuTypes;
     }
     for (const type of types) {
-      if (menuTypes.indexOf(type) > -1) {
+      if (menuTypes.includes(type)) {
         return true;
       }
     }

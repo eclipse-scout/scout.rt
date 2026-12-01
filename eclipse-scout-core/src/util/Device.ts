@@ -240,7 +240,7 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
   }
 
   isIphone(): boolean {
-    return this.userAgent.indexOf('iPhone') > -1;
+    return this.userAgent.includes('iPhone');
   }
 
   isInternetExplorer(): boolean {
@@ -356,12 +356,12 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
    */
   protected _detectType(userAgent: string): DeviceType {
     if (Device.System.ANDROID === this.system) {
-      if (userAgent.indexOf('Mobile') > -1) {
+      if (userAgent.includes('Mobile')) {
         return Device.Type.MOBILE;
       }
       return Device.Type.TABLET;
     } else if (Device.System.IOS === this.system) {
-      if (userAgent.indexOf('iPad') > -1) {
+      if (userAgent.includes('iPad')) {
         return Device.Type.TABLET;
       }
       return Device.Type.MOBILE;
@@ -373,11 +373,11 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
 
   protected _parseSystem() {
     let userAgent = this.userAgent;
-    if (userAgent.indexOf('iPhone') > -1 || userAgent.indexOf('iPad') > -1) {
+    if (userAgent.includes('iPhone') || userAgent.includes('iPad')) {
       this.system = Device.System.IOS;
-    } else if (userAgent.indexOf('Android') > -1) {
+    } else if (userAgent.includes('Android')) {
       this.system = Device.System.ANDROID;
-    } else if (userAgent.indexOf('Windows') > -1) {
+    } else if (userAgent.includes('Windows')) {
       this.system = Device.System.WINDOWS;
     }
   }
@@ -406,17 +406,17 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
   protected _parseBrowser() {
     let userAgent = this.userAgent;
 
-    if (userAgent.indexOf('Firefox') > -1) {
+    if (userAgent.includes('Firefox')) {
       this.browser = Device.Browser.FIREFOX;
-    } else if (userAgent.indexOf('MSIE') > -1 || userAgent.indexOf('Trident') > -1) {
+    } else if (userAgent.includes('MSIE') || userAgent.includes('Trident')) {
       this.browser = Device.Browser.INTERNET_EXPLORER;
-    } else if (userAgent.indexOf('Edge') > -1) {
+    } else if (userAgent.includes('Edge')) {
       // must check for Edge before we do other checks, because the Edge user-agent string
       // also contains matches for Chrome and Webkit.
       this.browser = Device.Browser.EDGE;
-    } else if (userAgent.indexOf('Chrome') > -1) {
+    } else if (userAgent.includes('Chrome')) {
       this.browser = Device.Browser.CHROME;
-    } else if (userAgent.indexOf('Safari') > -1) {
+    } else if (userAgent.includes('Safari')) {
       this.browser = Device.Browser.SAFARI;
     }
   }
@@ -437,7 +437,7 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
       // with Internet Explorer 11 user agent string does not contain the 'MSIE' string anymore
       // additionally in new version the version-number after Trident/ is not the browser-version
       // but the engine-version.
-      if (userAgent.indexOf('MSIE') > -1) {
+      if (userAgent.includes('MSIE')) {
         versionRegex = /MSIE ([0-9]+\.?[0-9]*)/;
       } else {
         versionRegex = /rv:([0-9]+\.?[0-9]*)/;
@@ -445,7 +445,7 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
     } else if (this.browser === browsers.EDGE) {
       versionRegex = /Edge\/([0-9]+\.?[0-9]*)/;
     } else if (this.browser === browsers.SAFARI) {
-      if (this.isIos() && userAgent.indexOf('Version/') < 0) {
+      if (this.isIos() && !userAgent.includes('Version/')) {
         this.browserVersion = this.systemVersion;
         return;
       }

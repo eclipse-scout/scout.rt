@@ -123,7 +123,7 @@ export class KeyStrokeContext implements KeyStrokeContextOptions {
   registerKeyStrokes(keyStrokes: KeyStroke | KeyStroke[] | Action | Action[]) {
     arrays.ensure(keyStrokes)
       .map(this._resolveKeyStroke.bind(this))
-      .filter(ks => this.keyStrokes.indexOf(ks) === -1) // must not be registered yet
+      .filter(ks => !this.keyStrokes.includes(ks)) // must not be registered yet
       .forEach(keystroke => {
         this.keyStrokes.push(keystroke);
         let ks: KeyStroke & { destroyListener?: EventHandler };

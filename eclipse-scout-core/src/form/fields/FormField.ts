@@ -973,8 +973,8 @@ export class FormField extends Widget implements FormFieldModel {
         return false;
       }
       // Show the menus which are mapped to the status code and severity (if set)
-      return (mapping.codes.length === 0 || mapping.codes.indexOf(status.code) > -1)
-        && (mapping.severities.length === 0 || mapping.severities.indexOf(status.severity) > -1);
+      return (mapping.codes.length === 0 || mapping.codes.includes(status.code))
+        && (mapping.severities.length === 0 || mapping.severities.includes(status.severity));
     }).map(mapping => mapping.menu);
   }
 

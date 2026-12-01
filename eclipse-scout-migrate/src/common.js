@@ -144,7 +144,7 @@ export function mapType(j, name) {
       type = j.tsVoidKeyword();
       break;
     default:
-      if (name.indexOf('.') > -1) {
+      if (name.includes('.')) {
         [module, name] = name.split('.');
       }
       type = j.tsTypeReference(j.identifier(name));
@@ -193,7 +193,7 @@ export function isOneOf(value, ...args) {
   if (args.length === 1 && Array.isArray(args[0])) {
     argsToCheck = args[0];
   }
-  return argsToCheck.indexOf(value) !== -1;
+  return argsToCheck.includes(value);
 }
 
 export function findIndex(arr, predicate) {

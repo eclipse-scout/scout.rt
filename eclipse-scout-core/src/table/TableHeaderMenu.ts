@@ -685,7 +685,7 @@ export class TableHeaderMenu extends Popup implements TableHeaderMenuModel {
         text: '${textKey:ui.Aggregation}'
       }),
       allowedAggregationFunctions = arrays.ensure(column.allowedAggregationFunctions),
-      isAggregationNoneAllowed = allowedAggregationFunctions.indexOf('none') !== -1;
+      isAggregationNoneAllowed = allowedAggregationFunctions.includes('none');
 
     this.sumButton = createHeaderMenuButtonForAggregationFunction('${textKey:ui.Sum}', 'sum');
     this.averageButton = createHeaderMenuButtonForAggregationFunction('${textKey:ui.Average}', 'avg');
@@ -697,7 +697,7 @@ export class TableHeaderMenu extends Popup implements TableHeaderMenuModel {
     return group;
 
     function createHeaderMenuButtonForAggregationFunction(text: string, aggregation: NumberColumnAggregationFunction): TableHeaderMenuButton {
-      if (allowedAggregationFunctions.indexOf(aggregation) !== -1) {
+      if (allowedAggregationFunctions.includes(aggregation)) {
         let aggrButton = scout.create(TableHeaderMenuButton, {
           parent: group,
           text: text,

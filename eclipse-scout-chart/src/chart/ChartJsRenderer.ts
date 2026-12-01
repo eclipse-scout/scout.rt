@@ -2387,7 +2387,7 @@ export class ChartJsRenderer extends AbstractChartRenderer {
       index = legendItem.index;
     }
 
-    if (this.legendHoverDatasets.indexOf(index) > -1) {
+    if (this.legendHoverDatasets.includes(index)) {
       return;
     }
 
@@ -2419,7 +2419,7 @@ export class ChartJsRenderer extends AbstractChartRenderer {
       index = legendItem.index;
     }
 
-    if (this.legendHoverDatasets.indexOf(index) < 0) {
+    if (!this.legendHoverDatasets.includes(index)) {
       return;
     }
 

@@ -1054,7 +1054,7 @@ export class Outline extends Tree implements DisplayParent, OutlineModel {
         outline: this,
         menuContainers: [],
         addMenuContainer: function(container: CompositeField) {
-          if (this.menuContainers.indexOf(container) > -1) {
+          if (this.menuContainers.includes(container)) {
             return;
           }
           this.menuContainers.push(container);

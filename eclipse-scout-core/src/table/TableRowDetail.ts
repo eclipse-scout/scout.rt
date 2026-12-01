@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -127,7 +127,7 @@ export class TableRowDetail extends Widget implements TableRowDetailModel {
       return;
     }
 
-    if (event.source.rows.indexOf(this.page.row) < 0) {
+    if (!event.source.rows.includes(this.page.row)) {
       return;
     }
 

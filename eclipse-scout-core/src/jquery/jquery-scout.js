@@ -1088,7 +1088,7 @@ $.fn.cssWidth = function(width) {
 $.fn.cssMinWidth = function(minWidth) {
   if (minWidth === undefined) {
     let value = this.css('min-width');
-    if (value === 'auto' || value.indexOf('%') !== -1) {
+    if (value === 'auto' || value.includes('%')) {
       return 0;
     }
     return $.pxToNumber(value);
@@ -1099,7 +1099,7 @@ $.fn.cssMinWidth = function(minWidth) {
 $.fn.cssMaxWidth = function(maxWidth) {
   if (maxWidth === undefined) {
     let value = this.css('max-width');
-    if (value === 'none' || value.indexOf('%') !== -1) {
+    if (value === 'none' || value.includes('%')) {
       return Number.MAX_VALUE;
     }
     return $.pxToNumber(value);
@@ -1115,7 +1115,7 @@ $.fn.cssHeight = function(height) {
 $.fn.cssMinHeight = function(minHeight) {
   if (minHeight === undefined) {
     let value = this.css('min-height');
-    if (value === 'auto' || value.indexOf('%') !== -1) {
+    if (value === 'auto' || value.includes('%')) {
       return 0;
     }
     return $.pxToNumber(value);
@@ -1126,7 +1126,7 @@ $.fn.cssMinHeight = function(minHeight) {
 $.fn.cssMaxHeight = function(maxHeight) {
   if (maxHeight === undefined) {
     let value = this.css('max-height');
-    if (value === 'none' || value.indexOf('%') !== -1) {
+    if (value === 'none' || value.includes('%')) {
       return Number.MAX_VALUE;
     }
     return $.pxToNumber(value);
