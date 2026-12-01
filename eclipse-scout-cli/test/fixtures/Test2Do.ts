@@ -46,3 +46,9 @@ export enum ImportedStringEnum {
 export type ImportedLiteralUnion = 'x' | 'y';
 
 export type ImportedDoAlias = Test2Do;
+
+export const IMPORTED_TYPE_NAME = 'test.ImportedTypeName';
+
+export const TYPE_NAMES = {
+  NESTED: 'test.NestedTypeName'
+} as const;

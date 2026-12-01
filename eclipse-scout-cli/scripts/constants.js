@@ -65,10 +65,10 @@ function getConstantsForMode(buildMode) {
   };
 }
 
-function getOutputDir(mode) {
-  const outSubDir = getConstantsForMode(mode).outSubDir;
+function getOutputDir(buildMode) {
+  const modeOutSubDir = getConstantsForMode(buildMode).outSubDir;
   if (isMavenModule()) {
-    return path.resolve(outDir.target, outDir.dist, outSubDir);
+    return path.resolve(outDir.target, outDir.dist, modeOutSubDir);
   }
   return path.resolve(outDir.dist);
 }

@@ -21,6 +21,7 @@ const WRAPPER_TYPES = new Set(['NonNullable', 'Partial', 'Readonly', 'Required']
 const PRIMITIVE_KEYWORDS = new Map([[ts.SyntaxKind.StringKeyword, 'String'], [ts.SyntaxKind.NumberKeyword, 'Number'], [ts.SyntaxKind.BooleanKeyword, 'Boolean']]);
 const MAX_EVALUATION_DEPTH = 10;
 const BASE_DO_ENTITY = 'BaseDoEntity';
+const PRINTER = ts.createPrinter();
 
 /**
  * TypeScript transformer for DataObject which injects @Reflect.metadata('scout.m.t', dataType) decorators to all DO attributes.
@@ -62,11 +63,8 @@ module.exports = class DataObjectTransformer {
       const typeNameDecorator = node.modifiers?.find(m => ts.isDecorator(m) && m.expression?.expression?.escapedText === 'typeName');
       if (typeNameDecorator) {
         // remember DataObjectInventory.add statement to add at the end to the source file
-        const className = node.symbol.escapedName;
-        const classConstants = node.members
-          .filter(n => ts.isPropertyDeclaration(n))
-          .filter(n => n.modifiers?.some(m => m.kind === ts.SyntaxKind.StaticKeyword));
-        const typeName = this._getTypeNameFromDecorator(typeNameDecorator, className, classConstants);
+        const className = node.name?.escapedText;
+        const typeName = this._getTypeNameFromDecorator(typeNameDecorator);
         const namespace = this._detectExportInfoFor(node).namespace; // detectExportInfoOf() will not find anything because a ClassDeclaration node is passed here. But this is fine as the namespace of the own module is required here.
         this.doInventoryAddStatements.push(this._createDoInventoryAddStatement(className, typeName, namespace));
       }
@@ -80,13 +78,6 @@ module.exports = class DataObjectTransformer {
         this.currentClassTypeParams = null; // reset for next class
       }
     }
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isVariableStatement(node) || ts.isIdentifier(node) || ts.isTypeReferenceNode(node)
-      || ts.isPropertySignature(node) || ts.isStringLiteral(node) || ts.isInterfaceDeclaration(node) || ts.isPropertyAssignment(node) || ts.isObjectLiteralExpression(node)
-      || ts.isPropertyAccessExpression(node) || ts.isTypeAliasDeclaration(node) || ts.isParameter(node) || ts.isEnumDeclaration(node)
-      || ts.isCallExpression(node) || ts.isExpressionStatement(node) || ts.isDecorator(node) || node.kind === ts.SyntaxKind.ExportKeyword) {
-      return node; // no need to step into
-    }
-
     if (ts.isPropertyDeclaration(node) && !this._isSkipProperty(node)) {
       const metaDataDecorators = this._createMetaDataDecoratorsFor(node);
       if (!metaDataDecorators?.length) {
@@ -144,39 +135,27 @@ module.exports = class DataObjectTransformer {
   }
 
   /**
-   * Reads the value passed to the typeName decorator. Supports direct string literals and references to constants
+   * Reads the value passed to the typeName decorator.
+   * Supports string literals and references to string constants (e.g. TYPE_NAME, MyDo.TYPE_NAME or CONSTANTS.TYPE_NAME), also if imported.
    * @param typeNameDecorator {ts.Decorator}
-   * @param className {string} The name of the containing class. Currently only references to the same own class are supported
-   * @param classConstants {ts.PropertyDeclaration[]} All static property declarations of the containing class.
-   * @returns {string|null}
+   * @returns {string|null} null if the value cannot be detected statically.
    */
-  _getTypeNameFromDecorator(typeNameDecorator, className, classConstants) {
-    const decoratorArgument = typeNameDecorator.expression?.arguments?.[0];
+  _getTypeNameFromDecorator(typeNameDecorator) {
+    const decoratorArgument = this._unwrapExpression(typeNameDecorator.expression?.arguments?.[0]);
     if (!decoratorArgument) {
       return null;
     }
-
-    if (ts.isStringLiteral(decoratorArgument)) {
+    if (ts.isStringLiteral(decoratorArgument) || ts.isNoSubstitutionTemplateLiteral(decoratorArgument)) {
       return decoratorArgument.text;
     }
-
-    // might be a reference to a static constant inside the current class (like @typeName(ThirdInSameFileDo.TYPE_NAME))
-    if (ts.isPropertyAccessExpression(decoratorArgument) && decoratorArgument.expression?.escapedText === className) {
-      const constantRef = classConstants.find(c => c.name?.escapedText === decoratorArgument.name?.escapedText);
-      if (constantRef) {
-        return constantRef.initializer?.text;
-      }
+    if (!ts.isIdentifier(decoratorArgument) && !ts.isPropertyAccessExpression(decoratorArgument)) {
+      return null;
     }
-
-    // might be a reference to a constant (like export const TYPE_NAME = 'my.TestDo');
-    let constant = decoratorArgument.flowNode?.node;
-    if (constant && ts.isVariableDeclaration(constant)) {
-      const initializer = constant.initializer;
-      if (initializer && ts.isStringLiteral(initializer)) {
-        return initializer.text;
-      }
+    const value = this._resolveValue(decoratorArgument);
+    const literal = value?.expression || (value?.typeNode && ts.isLiteralTypeNode(value.typeNode) ? value.typeNode.literal : null);
+    if (literal && (ts.isStringLiteral(literal) || ts.isNoSubstitutionTemplateLiteral(literal))) {
+      return literal.text;
     }
-
     return null; // rely on the auto-detection of the Scout RT.
   }
 
@@ -230,7 +209,6 @@ module.exports = class DataObjectTransformer {
    * @returns {ts.StringLiteral|ts.NullLiteral|ts.Identifier|ts.ObjectLiteralExpression} The element type if all elements have the same detectable type, a null literal otherwise.
    */
   _createArrayLiteralElementTypeNode(arrayLiteral) {
-    const printer = ts.createPrinter();
     let elementType = null;
     let elementTypeText = null;
     for (const element of arrayLiteral.elements) {
@@ -238,7 +216,7 @@ module.exports = class DataObjectTransformer {
       if (!type) {
         return ts.factory.createNull();
       }
-      const typeText = printer.printNode(ts.EmitHint.Expression, type, arrayLiteral.getSourceFile());
+      const typeText = PRINTER.printNode(ts.EmitHint.Expression, type, arrayLiteral.getSourceFile());
       if (elementTypeText !== null && elementTypeText !== typeText) {
         return ts.factory.createNull(); // mixed element types
       }
@@ -578,7 +556,7 @@ module.exports = class DataObjectTransformer {
   /**
    * Resolves the value of an expression used in typeof (e.g. typeof MY_CONSTANT, typeof MyEnum, typeof MyClass.CONSTANT or typeof MY_OBJECT.property).
    * The declared type is preferred over the initializer, as declaration files (*.d.ts) of built dependencies only contain the declared types of objects.
-   * @param entityName {ts.EntityName}
+   * @param entityName {ts.EntityName|ts.PropertyAccessExpression}
    * @returns {{declaration?: ts.Declaration, typeNode?: ts.TypeNode, expression?: ts.Expression}|null}
    *   declaration: the declaration for enums and classes.
    *   typeNode: the declared type of constants and properties.
@@ -595,11 +573,20 @@ module.exports = class DataObjectTransformer {
       }
       return {declaration};
     }
-    if (!ts.isQualifiedName(entityName)) {
+    let left, name;
+    if (ts.isQualifiedName(entityName)) {
+      left = this._resolveValue(entityName.left);
+      name = entityName.right.escapedText;
+    } else if (ts.isPropertyAccessExpression(entityName) && (ts.isIdentifier(entityName.expression) || ts.isPropertyAccessExpression(entityName.expression))) {
+      left = this._resolveValue(entityName.expression);
+      name = entityName.name.escapedText;
+    } else {
       return null;
     }
-    const left = this._resolveValue(entityName.left);
-    const name = entityName.right.escapedText;
+    if (left?.declaration && ts.isEnumDeclaration(left.declaration)) {
+      const member = left.declaration.members.find(m => m.name?.escapedText === name);
+      return member ? this._createValue(null, member.initializer) : null;
+    }
     if (left?.declaration && ts.isClassDeclaration(left.declaration)) {
       const member = left.declaration.members.find(m => ts.isPropertyDeclaration(m) && m.name?.escapedText === name
         && m.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.StaticKeyword));

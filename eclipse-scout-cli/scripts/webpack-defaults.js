@@ -47,11 +47,11 @@ module.exports = (env, args) => {
   const outDir = scoutBuildConstants.getOutputDir(buildMode);
   const resDirArray = args.resDirArray || ['res'];
   let typeCheck = computeTypeCheck(args.typeCheck, devMode, isWatchMode);
-  console.log(`Webpack mode: ${buildMode}`);
+  console.log(`📦 Webpack mode: ${buildMode}`);
   if (isWatchMode) {
-    console.log('File watching enabled');
+    console.log('👀 File watching enabled');
   }
-  console.log(`Type check: ${typeCheck}`);
+  console.log(`🔍 Type check: ${typeCheck}`);
 
   // # Copy static web-resources delivered by the modules
   const copyPluginConfig = [];
@@ -181,6 +181,8 @@ module.exports = (env, args) => {
     },
     plugins: [
       new WatchIgnorePlugin({paths: [/\.d\.ts$/]}),
+      // files read by the DataObjectTransformer are checked for changes once per compilation
+      {apply: compiler => compiler.hooks.watchRun.tap('ModuleResolver', () => moduleResolver.invalidateFiles())},
       // run post-build script hook
       new AfterEmitWebpackPlugin({outDir: outDir}),
       new SourceMapDevToolPlugin({
@@ -296,17 +298,17 @@ module.exports = (env, args) => {
 };
 
 /**
- * Creates a new object that contains the same keys as the given object. The values are replaced with the keys.
+ * Adds an entry for each dependency to dest. The dependencies are the keys of the given object or the elements of the given array.
  * So the resulting object looks like: {key1: key1, key2: key2}.
  */
 function toExternals(src, dest) {
-  if (!src) {
+  if (!src || typeof src !== 'object') {
     return;
   }
-  return Object.keys(src).reduce((obj, current) => {
-    obj[current] = current;
-    return obj;
-  }, dest);
+  const names = Array.isArray(src) ? src : Object.keys(src);
+  for (const name of names) {
+    dest[name] = name;
+  }
 }
 
 /**
@@ -319,7 +321,7 @@ function setDoTransformerOwnModuleNamespace(config, namespace) {
 }
 
 function findTsLoaderOptions(config) {
-  return config.module.rules
+  return (config.module?.rules || [])
     .flatMap(r => r.use || [])
     .find(l => l.loader?.indexOf('ts-loader') >= 0)
     ?.options;
@@ -347,7 +349,7 @@ function libraryConfig(config, options = {}) {
     toExternals(packageJson.peerDependencies, packageJsonExternals);
   }
   if (options.externalizeBundledDeps ?? true) {
-    toExternals(packageJson.bundledDependencies, packageJsonExternals);
+    toExternals(packageJson.bundledDependencies || packageJson.bundleDependencies, packageJsonExternals);
   }
   if (options.externalizeOptionalDeps ?? true) {
     toExternals(packageJson.optionalDependencies, packageJsonExternals);
@@ -399,25 +401,46 @@ function libraryConfig(config, options = {}) {
       outputModule: true
     },
     plugins,
-    externals: (context, callback) => markExternals(allExternals, context, callback)
+    externals: createExternalsHandler(allExternals)
   };
 }
 
-function markExternals(allExternals, context, callback) {
+/**
+ * @returns {function} webpack externals function externalizing the given externals and the files in their sub-folders
+ */
+function createExternalsHandler(allExternals) {
+  const prefixes = toExternalPrefixes(allExternals);
+  return (context, callback) => markExternals(allExternals, context, callback, prefixes);
+}
+
+/**
+ * @returns {[string, string][]} the entries of the given externals with a '/' appended to the keys
+ */
+function toExternalPrefixes(allExternals) {
+  return Object.entries(allExternals).map(([key, value]) => [key + '/', value]);
+}
+
+/**
+ * @param {object} allExternals
+ * @param {object} context
+ * @param {function} callback
+ * @param {[string, string][]} [prefixes] see toExternalPrefixes
+ */
+function markExternals(allExternals, context, callback, prefixes = toExternalPrefixes(allExternals)) {
   const request = context.request;
   if (request.startsWith('.')) {
     // fast check: continue without externalizing the import for relative paths
     return callback();
   }
 
-  if (allExternals[request]) {
+  if (Object.hasOwn(allExternals, request)) {
     // import matches exactly a declared dependency
     return callback(null, allExternals[request]);
   }
 
   // check for files in sub-folders of an external
-  for (const [key, value] of Object.entries(allExternals)) {
-    if (request.startsWith(key + '/')) {
+  for (const [prefix, value] of prefixes) {
+    if (request.startsWith(prefix)) {
       let result = request;
       let spacePos = value.indexOf(' ');
       if (spacePos > 0) {
@@ -441,20 +464,24 @@ function addThemes(entry, options = {}) {
   let themes = ensureArray(nvl(options.themes, 'all'));
   let availableThemes = options.availableThemes;
   if (!availableThemes) {
-    throw 'Please specify the availableThemes';
+    throw new Error('Please specify the availableThemes');
   }
   let generator = options.generator;
   if (!generator) {
-    throw 'Please specify a theme entry generator (themeEntryGen) that returns and array containing the key and value of the entry to generate for each theme.';
+    throw new Error('Please specify a theme entry generator that returns an array containing the key and value of the entry to generate for each theme.');
   }
   if (themes.includes('all')) {
     themes = availableThemes;
+  }
+  const unknownThemes = themes.filter(theme => theme !== 'none' && !availableThemes.includes(theme));
+  if (unknownThemes.length) {
+    console.warn(`⚠️ Unknown themes: ${unknownThemes.join(', ')}. Available themes: ${availableThemes.join(', ')}`);
   }
   themes = themes.filter(theme => availableThemes.includes(theme));
   if (themes.length === 0) {
     return;
   }
-  console.log(`Themes: ${themes}`);
+  console.log(`🎨 Themes: ${themes}`);
   themes.forEach(theme => {
     let name = theme === 'default' ? '' : `-${theme}`;
     let [key, value] = generator(name);
@@ -488,11 +515,11 @@ function computeChunkName(module, chunks, cacheGroupKey) {
 function computeModuleId(module) {
   const nodeModules = 'node_modules';
   // noinspection JSUnresolvedVariable
-  let id = module.userRequest;
+  let id = module.userRequest || module.nameForCondition?.() || module.identifier();
   const nodeModulesPos = id.lastIndexOf(nodeModules);
   if (nodeModulesPos < 0) {
     // use file name
-    id = path.basename(id, '.js');
+    id = path.basename(id, path.extname(id));
   } else {
     // use js-module name
     id = id.substring(nodeModulesPos + nodeModules.length + path.sep.length);
@@ -537,19 +564,19 @@ function nvl(arg, defaultValue) {
  * @param info.resourcePath
  */
 function prodDevtoolModuleFilenameTemplate(info) {
-  let path = info.resourcePath || '';
+  let resourcePath = (info.resourcePath || '').replaceAll('\\', '/');
   // Search for the last /src/ in the path and return the fragment starting from its parent
-  let result = path.match(/.*\/(.*\/src\/.*)/);
+  let result = resourcePath.match(/.*\/(.*\/src\/.*)/);
   if (result) {
     return result[1];
   }
   // Match everything after the /last node_modules/ in the path
-  result = path.match(/.*\/node_modules\/(.*)/);
+  result = resourcePath.match(/.*\/node_modules\/(.*)/);
   if (result) {
     return result[1];
   }
   // Return only the file name (the part after the last /)
-  result = path.match(/([^/\\]*)$/);
+  result = resourcePath.match(/([^/]*)$/);
   if (result) {
     return result[1];
   }
@@ -563,7 +590,7 @@ function prodDevtoolModuleFilenameTemplate(info) {
  * @returns a function that should be added to the webpack externals
  */
 function rewriteIndexImports(newImport, excludedFolder) {
-  // If an import ends by one of these names, it is considered an index import.
+  // If the last path segments of an import are one of these names, it is considered an index import.
   let indexImports = ['index', 'main/js'];
 
   return ({context, request, contextInfo}, callback) => {
@@ -577,9 +604,9 @@ function rewriteIndexImports(newImport, excludedFolder) {
     callback();
   };
 
-  function isIndexImport(path) {
+  function isIndexImport(request) {
     for (let imp of indexImports) {
-      if (path.endsWith(imp)) {
+      if (request === imp || request.endsWith('/' + imp)) {
         return true;
       }
     }
@@ -588,9 +615,9 @@ function rewriteIndexImports(newImport, excludedFolder) {
 }
 
 function computeTypeCheck(typeCheck, devMode, watchMode) {
-  typeCheck = '' + nvl(typeCheck, 'auto');
+  typeCheck = ('' + nvl(typeCheck, 'auto')).toLowerCase();
   if (typeCheck !== 'auto' && typeCheck !== 'fork') {
-    typeCheck = typeCheck.toLowerCase() === 'true';
+    typeCheck = typeCheck === 'true';
   }
   if (typeCheck !== 'auto') {
     return typeCheck;

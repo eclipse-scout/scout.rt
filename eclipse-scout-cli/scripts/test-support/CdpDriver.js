@@ -19,7 +19,7 @@ const path = require('path');
 module.exports = class CdpDriver {
 
   /**
-   * @returns {string} the Chrome executable: environment variable CHROME_BIN or the default installation location of Chrome, Chromium, Edge or Brave
+   * @returns {string} the Chrome executable: environment variable CHROME_BIN or the default installation location of Brave, Chromium, Chrome or Edge (in this order)
    */
   static findChromeBinary() {
     if (process.env.CHROME_BIN) {
@@ -29,18 +29,20 @@ module.exports = class CdpDriver {
     if (process.platform === 'win32') {
       const installDirs = [process.env.LOCALAPPDATA, process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)']].filter(Boolean);
       candidates = [
+        path.join('BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
+        path.join('Chromium', 'Application', 'chrome.exe'),
         path.join('Google', 'Chrome', 'Application', 'chrome.exe'),
-        path.join('Microsoft', 'Edge', 'Application', 'msedge.exe'),
-        path.join('BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe')
+        path.join('Microsoft', 'Edge', 'Application', 'msedge.exe')
       ].flatMap(executable => installDirs.map(dir => path.join(dir, executable)));
     } else if (process.platform === 'darwin') {
       candidates = [
+        'Brave Browser.app/Contents/MacOS/Brave Browser',
+        'Chromium.app/Contents/MacOS/Chromium',
         'Google Chrome.app/Contents/MacOS/Google Chrome',
-        'Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-        'Brave Browser.app/Contents/MacOS/Brave Browser'
+        'Microsoft Edge.app/Contents/MacOS/Microsoft Edge'
       ].flatMap(executable => ['/Applications', path.join(os.homedir(), 'Applications')].map(dir => path.join(dir, executable)));
     } else {
-      candidates = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'microsoft-edge-stable', 'brave-browser', 'brave-browser-stable', 'brave']
+      candidates = ['brave-browser', 'brave-browser-stable', 'brave', 'chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable', 'microsoft-edge', 'microsoft-edge-stable']
         .flatMap(name => (process.env.PATH || '').split(path.delimiter).map(dir => path.join(dir, name)));
     }
     const binary = candidates.find(file => fs.existsSync(file));
@@ -145,19 +147,28 @@ module.exports = class CdpDriver {
   }
 
   /**
-   * Creates a promise using the executor which is rejected if it is not settled within the timeout or if the connection to the browser closes.
+   * Creates a promise using the executor which is rejected if it is not settled within the timeout, if the connection to the browser closes or if the signal is aborted.
+   * @param {AbortSignal} [signal]
    */
-  _request(executor, timeoutMs, description) {
+  _request(executor, timeoutMs, description, signal) {
     if (this._connectionClosed) {
       return Promise.reject(new Error(`${description} failed: the connection to the browser is closed`));
     }
-    let onClose;
+    if (signal?.aborted) {
+      return Promise.reject(signal.reason);
+    }
+    let onClose, onAbort;
     const promise = new Promise((resolve, reject) => {
       onClose = () => reject(new Error(`${description} failed: the connection to the browser has been closed`));
+      onAbort = () => reject(signal.reason);
       this._closeHandlers.add(onClose);
+      signal?.addEventListener('abort', onAbort, {once: true});
       executor(resolve, reject);
     });
-    return withTimeout(promise, timeoutMs, description).finally(() => this._closeHandlers.delete(onClose));
+    return withTimeout(promise, timeoutMs, description).finally(() => {
+      this._closeHandlers.delete(onClose);
+      signal?.removeEventListener('abort', onAbort);
+    });
   }
 
   _send(method, params = {}, timeoutMs = 30000) {
@@ -168,7 +179,7 @@ module.exports = class CdpDriver {
     }, timeoutMs, `CDP ${method}`).finally(() => this._pending.delete(id));
   }
 
-  _waitForEvent(method, timeoutMs) {
+  _waitForEvent(method, timeoutMs, signal) {
     let listener;
     return this._request(resolve => {
       listener = msg => {
@@ -177,7 +188,7 @@ module.exports = class CdpDriver {
         }
       };
       this._eventListeners.push(listener);
-    }, timeoutMs, `CDP event ${method}`).finally(() => {
+    }, timeoutMs, `CDP event ${method}`, signal).finally(() => {
       this._eventListeners = this._eventListeners.filter(l => l !== listener);
     });
   }
@@ -186,11 +197,20 @@ module.exports = class CdpDriver {
     await this._send('Page.enable');
     // headless pages have no OS focus: emulate it so that focus and blur events are fired
     await this._send('Emulation.setFocusEmulationEnabled', {enabled: true});
-    const loaded = this._waitForEvent('Page.loadEventFired', 300000);
-    const [navigation] = await Promise.all([this._send('Page.navigate', {url}), loaded]);
-    if (navigation.errorText) {
-      throw new Error(`Unable to load ${url}: ${navigation.errorText}`);
-    }
+    // stops waiting for the load event if the navigation fails
+    const navigationFailed = new AbortController();
+    const loaded = this._waitForEvent('Page.loadEventFired', 300000, navigationFailed.signal);
+    const navigated = this._send('Page.navigate', {url})
+      .then(navigation => {
+        if (navigation.errorText) {
+          throw new Error(`Unable to load ${url}: ${navigation.errorText}`);
+        }
+      })
+      .catch(err => {
+        navigationFailed.abort(err);
+        throw err;
+      });
+    await Promise.all([navigated, loaded]);
   }
 
   /**
@@ -243,7 +263,7 @@ module.exports = class CdpDriver {
       // retries if the browser still holds file locks after exiting (Windows)
       fs.rmSync(this._userDataDir, {recursive: true, force: true, maxRetries: 5, retryDelay: 100});
     } catch (err) {
-      console.warn(`Unable to delete the browser profile ${this._userDataDir}: ${err.message}`);
+      console.warn(`⚠️ Unable to delete the browser profile ${this._userDataDir}: ${err.message}`);
     }
   }
 };

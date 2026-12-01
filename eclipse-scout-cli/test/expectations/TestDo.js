@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
 var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
@@ -19,7 +28,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
  */
 /* eslint-disable */
 import { BaseDoEntity, typeName } from '../../../eclipse-scout-core/src';
-import { Test2Do } from './Test2Do'; // reference to class in own module
+import { IMPORTED_TYPE_NAME, Test2Do, TYPE_NAMES } from './Test2Do'; // reference to class in own module
 import { BuiltDo } from 'libbuilt'; // reference to a built module (declaration files only)
 import { LibDo as RenamedLibDo } from 'lib';
 let TestDo = class TestDo extends BaseDoEntity {
@@ -140,6 +149,7 @@ TestDo = __decorate([
 ], TestDo);
 export { TestDo };
 export const SECOND_TYPE_NAME = 'test.SecondInSameFile';
+export const UNRELATED_CONSTANT = 'test.Unrelated'; // declared between the type name constant and its usage
 let SecondInSameFileDo = class SecondInSameFileDo extends BaseDoEntity {
     recordType;
 };
@@ -171,6 +181,28 @@ WithGenericDoPropertyDo = __decorate([
     typeName('test.WithGenericDoProperty')
 ], WithGenericDoPropertyDo);
 export { WithGenericDoPropertyDo };
+let ImportedTypeNameDo = class ImportedTypeNameDo extends BaseDoEntity {
+};
+ImportedTypeNameDo = __decorate([
+    typeName(IMPORTED_TYPE_NAME)
+], ImportedTypeNameDo);
+export { ImportedTypeNameDo };
+let NestedTypeNameDo = class NestedTypeNameDo extends BaseDoEntity {
+};
+NestedTypeNameDo = __decorate([
+    typeName(TYPE_NAMES.NESTED)
+], NestedTypeNameDo);
+export { NestedTypeNameDo };
+var TypeNameEnum;
+(function (TypeNameEnum) {
+    TypeNameEnum["ENUM"] = "test.EnumTypeName";
+})(TypeNameEnum || (TypeNameEnum = {}));
+let EnumTypeNameDo = class EnumTypeNameDo extends BaseDoEntity {
+};
+EnumTypeNameDo = __decorate([
+    typeName(TypeNameEnum.ENUM)
+], EnumTypeNameDo);
+export { EnumTypeNameDo };
 var StringEnum;
 (function (StringEnum) {
     StringEnum["A"] = "a";
@@ -401,4 +433,7 @@ window["scout"]["DataObjectInventory"].get().add(TestDo, "test.Test", "test.Test
 window["scout"]["DataObjectInventory"].get().add(SecondInSameFileDo, "test.SecondInSameFile", "test.SecondInSameFileDo");
 window["scout"]["DataObjectInventory"].get().add(ThirdInSameFileDo, "test.ThirdInSameFile", "test.ThirdInSameFileDo");
 window["scout"]["DataObjectInventory"].get().add(WithGenericDoPropertyDo, "test.WithGenericDoProperty", "test.WithGenericDoPropertyDo");
+window["scout"]["DataObjectInventory"].get().add(ImportedTypeNameDo, "test.ImportedTypeName", "test.ImportedTypeNameDo");
+window["scout"]["DataObjectInventory"].get().add(NestedTypeNameDo, "test.NestedTypeName", "test.NestedTypeNameDo");
+window["scout"]["DataObjectInventory"].get().add(EnumTypeNameDo, "test.EnumTypeName", "test.EnumTypeNameDo");
 window["scout"]["DataObjectInventory"].get().add(TypeResolutionDo, "test.TypeResolution", "test.TypeResolutionDo");

@@ -9,13 +9,6 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-// Makes the script crash on unhandled rejections instead of silently
-// ignoring them. In the future, promise rejections that are not handled will
-// terminate the Node.js process with a non-zero exit code.
-process.on('unhandledRejection', err => {
-  throw err;
-});
-
 // argv[0] path to node
 // argv[1] path to js file
 // argv[2] name of called script
@@ -80,7 +73,8 @@ switch (script) {
     break;
   }
   default:
-    console.log(`Unknown script "${script}"`);
+    console.log(`❓ Unknown script "${script}"`);
+    process.exitCode = 1;
     break;
 }
 
@@ -88,8 +82,15 @@ function runBuilds(args) {
   const {execFileSync} = require('child_process');
   const forwardedArgs = removeRunArgs(argv);
   for (let type of args.run) {
-    console.log(`Starting ${type} build` + (forwardedArgs.length ? ` with args ${forwardedArgs.join(' ')}` : ''));
-    execFileSync(process.execPath, [__filename, script, '--run', type, ...forwardedArgs], {stdio: 'inherit'});
+    console.log(`🚀 Starting ${type} build` + (forwardedArgs.length ? ` with args ${forwardedArgs.join(' ')}` : ''));
+    try {
+      execFileSync(process.execPath, [__filename, script, '--run', type, ...forwardedArgs], {stdio: 'inherit'});
+    } catch (err) {
+      // the output of the failed build is already printed
+      console.error(`💥 ${type} build failed` + (err.status ? ` with exit code ${err.status}` : `: ${err.message}`));
+      process.exitCode = err.status || 1;
+      return;
+    }
   }
 }
 
@@ -124,7 +125,15 @@ function runWebpack(args) {
   if (args.watch) {
     compiler.watch({}, (err, stats) => logWebpack(err, stats, statsConfig));
   } else {
-    compiler.run((err, stats) => logWebpack(err, stats, statsConfig));
+    compiler.run((err, stats) => {
+      logWebpack(err, stats, statsConfig);
+      compiler.close(closeErr => {
+        if (closeErr) {
+          console.error(closeErr);
+          process.exitCode = 2;
+        }
+      });
+    });
   }
 }
 
@@ -132,14 +141,14 @@ function readWebpackConfig() {
   let configFilePath;
   const devConfigFilePath = path.resolve(webpackCustomConfigFileName);
   if (fs.existsSync(devConfigFilePath)) {
-    console.log(`Reading config from ${webpackCustomConfigFileName}`);
+    console.log(`📄 Reading config from ${webpackCustomConfigFileName}`);
     configFilePath = devConfigFilePath;
   } else {
     configFilePath = path.resolve(webpackConfigFileName);
   }
   if (!fs.existsSync(configFilePath)) {
     // No config file found -> abort
-    console.log(`Skipping webpack build (config file ${webpackConfigFileName} not found)`);
+    console.log(`⏭️ Skipping webpack build (config file ${webpackConfigFileName} not found)`);
     return;
   }
   return configFilePath;
@@ -148,7 +157,8 @@ function readWebpackConfig() {
 function createWebpackCompiler(configFilePath, args) {
   const webpack = require('webpack');
   const conf = require(configFilePath);
-  const webpackConfig = conf(args.env, args);
+  // the config file exports a function returning the config, a config object or an array of configs
+  const webpackConfig = typeof conf === 'function' ? conf(args.env, args) : conf;
   const statsConfig = args.stats || webpackConfig.stats;
   const compiler = webpack(webpackConfig);
   return {compiler, statsConfig};
