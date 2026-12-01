@@ -64,7 +64,7 @@ export const objects = {
           }
           if (!ObjectFactory.get()?.initialized) {
             // only allow singleton creation after ObjectFactory has been set up. Otherwise, the class cannot be customized/replaced.
-            throw Error('Singleton cannot be created yet as the ObjectFactory is not initialized.');
+            throw new Error('Singleton cannot be created yet as the ObjectFactory is not initialized.');
           }
           target.instance = scout.create(constr);
         }
