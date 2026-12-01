@@ -108,10 +108,10 @@ export class TreeAdapter extends ModelAdapter {
       nodes: []
     };
 
-    for (let i = 0; i < nodes.length; i++) {
+    for (const node of nodes) {
       data.nodes.push({
-        nodeId: nodes[i].id,
-        checked: nodes[i].checked
+        nodeId: node.id,
+        checked: node.checked
       });
     }
 

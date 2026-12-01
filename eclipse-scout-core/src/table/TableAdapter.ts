@@ -239,10 +239,10 @@ export class TableAdapter extends ModelAdapter {
       rows: []
     };
 
-    for (let i = 0; i < rows.length; i++) {
+    for (const row of rows) {
       data.rows.push({
-        rowId: rows[i].id,
-        checked: rows[i].checked
+        rowId: row.id,
+        checked: row.checked
       });
     }
 

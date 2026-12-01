@@ -1126,8 +1126,8 @@ export class Session extends EventEmitter implements SessionModel, ModelAdapterL
       return;
     }
     if (message.events) {
-      for (let i = 0; i < message.events.length; i++) {
-        this._deferredEventTypes.push(message.events[i].type);
+      for (const event of message.events) {
+        this._deferredEventTypes.push(event.type);
       }
     }
     if (this.requestsPendingCounter === 0) {

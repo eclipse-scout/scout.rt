@@ -373,9 +373,7 @@ export class SalesfunnelChartRenderer extends AbstractSvgChartRenderer {
     };
     let labelClass = this._dynamicCssClass('salesfunnel-label');
 
-    for (let i = 0; i < valueGroups.length; i++) {
-
-      let valueGroup = valueGroups[i];
+    for (let valueGroup of valueGroups) {
       result.labelCount = Math.max(result.labelCount, valueGroup.values.length);
       // only first value is relevant for bar
       if (valueGroup.values.length > 0 && valueGroup.values[0]) {

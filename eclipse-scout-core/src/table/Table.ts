@@ -1295,8 +1295,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
 
   protected _sortColumns(): Column<any>[] {
     let sortColumns = [];
-    for (let c = 0; c < this.columns.length; c++) {
-      let column = this.columns[c];
+    for (let column of this.columns) {
       let sortIndex = column.sortIndex;
       if (sortIndex >= 0) {
         sortColumns[sortIndex] = column;
@@ -1307,8 +1306,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
 
   protected _sortImpl(sortColumns: Column<any>[]) {
     let sortFunction: Comparator<TableRow> = (row1, row2) => {
-      for (let s = 0; s < sortColumns.length; s++) {
-        let column = sortColumns[s];
+      for (let column of sortColumns) {
         let result = column.compare(row1, row2);
         if (column.sortActive && !column.sortAscending) {
           // only consider sortAscending flag when sort is active
@@ -1374,8 +1372,8 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
 
         // Prevent the order animation for newly inserted rows (to not confuse the user)
         if (this._insertedRows) {
-          for (let i = 0; i < this._insertedRows.length; i++) {
-            if (this._insertedRows[i].id === row.id) {
+          for (const insertedRow of this._insertedRows) {
+            if (insertedRow.id === row.id) {
               rowWasInserted = true;
               break;
             }
@@ -1824,8 +1822,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
     }
 
     let rowDiv = `<div${ariaAttributes} class="${rowClass}" style="width: ${rowWidth}px">`;
-    for (let i = 0; i < this.columns.length; i++) {
-      let column = this.columns[i];
+    for (let column of this.columns) {
       if (column.visible) {
         rowDiv += column.buildCellForRow(row);
       }
@@ -2756,8 +2753,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
       return true; // row is last row
     }
 
-    for (let i = 0; i < groupedColumns.length; i++) {
-      let col = groupedColumns[i];
+    for (let col of groupedColumns) {
       let hasCellTextForGroupingFunction = col && col.cellTextForGrouping && typeof col.cellTextForGrouping === 'function';
       newRow = newRow || hasCellTextForGroupingFunction && col.cellTextForGrouping(row) !== col.cellTextForGrouping(nextRow); // NOSONAR
       newRow = newRow || !hasCellTextForGroupingFunction && this.cellText(col, row) !== this.cellText(col, nextRow);
@@ -3058,10 +3054,10 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
         return;
       }
       if (!this.multiCheck && opts.checked) {
-        for (let i = 0; i < this.rows.length; i++) {
-          if (this.rows[i].checked) {
-            this.rows[i].checked = false;
-            checkedRows.push(this.rows[i]);
+        for (const tableRow of this.rows) {
+          if (tableRow.checked) {
+            tableRow.checked = false;
+            checkedRows.push(tableRow);
           }
         }
       }
@@ -3921,8 +3917,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
     };
     this._renderNoRowsSelectedMarker();
 
-    for (let i = 0; i < rows.length; i++) { // traditional for loop, elements might be added during loop
-      let row = rows[i];
+    for (let row of rows) { // elements might be added during loop
       if (!row.$row) {
         continue;
       }
@@ -5021,9 +5016,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
       let $row = $(this);
       let $orderedCells = $();
       let $cells = $row.children();
-      for (let i = 0; i < that.columns.length; i++) {
-        let column = that.columns[i];
-
+      for (let column of that.columns) {
         // Find $cell for given column
         for (let j = 0; j < oldColumnOrder.length; j++) {
           if (oldColumnOrder[j] === column) {
@@ -6522,24 +6515,24 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
     let oldColumnState: ColumnModel;
 
     // Update model columns
-    for (let i = 0; i < columns.length; i++) {
-      let column = this.columnById(columns[i].id);
+    for (const columnModel of columns) {
+      let column = this.columnById(columnModel.id);
       oldColumnState = $.extend(oldColumnState, column);
-      column.text = columns[i].text;
-      column.headerTooltipText = columns[i].headerTooltipText;
-      column.headerTooltipHtmlEnabled = columns[i].headerTooltipHtmlEnabled;
-      column.headerCssClass = columns[i].headerCssClass;
-      column.headerHtmlEnabled = columns[i].headerHtmlEnabled;
-      column.headerBackgroundColor = columns[i].headerBackgroundColor;
-      column.headerForegroundColor = columns[i].headerForegroundColor;
-      column.headerFont = columns[i].headerFont;
-      column.headerIconId = columns[i].headerIconId;
-      column.sortActive = columns[i].sortActive;
-      column.sortAscending = columns[i].sortAscending;
-      if (column.grouped && !columns[i].grouped) {
+      column.text = columnModel.text;
+      column.headerTooltipText = columnModel.headerTooltipText;
+      column.headerTooltipHtmlEnabled = columnModel.headerTooltipHtmlEnabled;
+      column.headerCssClass = columnModel.headerCssClass;
+      column.headerHtmlEnabled = columnModel.headerHtmlEnabled;
+      column.headerBackgroundColor = columnModel.headerBackgroundColor;
+      column.headerForegroundColor = columnModel.headerForegroundColor;
+      column.headerFont = columnModel.headerFont;
+      column.headerIconId = columnModel.headerIconId;
+      column.sortActive = columnModel.sortActive;
+      column.sortAscending = columnModel.sortAscending;
+      if (column.grouped && !columnModel.grouped) {
         this._removeGroupColumn(column);
       }
-      column.grouped = columns[i].grouped;
+      column.grouped = columnModel.grouped;
       if (!column.sortActive && column.sortIndex !== -1) {
         // Adjust indices of other sort columns (if a sort column in the middle got removed, there won't necessarily be an event for the other columns)
         this._removeSortColumn(column);
@@ -6552,7 +6545,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
         // Necessary if there is a tail sort column (there won't be an event for the tail sort column if another sort column was added before)
         this._addSortColumn(column);
       } else {
-        column.sortIndex = columns[i].sortIndex;
+        column.sortIndex = columnModel.sortIndex;
       }
 
       if (this._isDataRendered() && this.header) {

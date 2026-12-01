@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -54,10 +54,10 @@ export class TypeDescriptor {
 
     if (this.namespaces.length) {
       namespace = window;
-      for (let i = 0; i < this.namespaces.length; i++) {
-        namespace = namespace[this.namespaces[i]];
+      for (const ns of this.namespaces) {
+        namespace = namespace[ns];
         if (!namespace) {
-          throw this.error('Could not resolve namespace "' + this.namespaces[i] + '"');
+          throw this.error('Could not resolve namespace "' + ns + '"');
         }
       }
     }

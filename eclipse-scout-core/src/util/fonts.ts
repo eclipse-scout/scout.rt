@@ -288,8 +288,7 @@ export const fonts = {
     let fontArr: FontDescriptor[] = [];
     // Implementation note: "styleSheets" and "cssRules" are not arrays (they only look like arrays)
     let styleSheets = document.styleSheets;
-    for (let i = 0; i < styleSheets.length; i++) {
-      let styleSheet = styleSheets[i];
+    for (let styleSheet of styleSheets) {
       let cssRules: CSSRuleList;
       try {
         cssRules = styleSheet.cssRules;
@@ -300,8 +299,7 @@ export const fonts = {
           ' (access blocked by browser). Use the bootstrap argument "fonts" to manually list fonts to pre-load.');
         continue;
       }
-      for (let j = 0; j < cssRules.length; j++) {
-        let cssRule = cssRules[j];
+      for (let cssRule of cssRules) {
         if (cssRule instanceof CSSFontFaceRule) {
           let style = cssRule.style;
           let ff = style.getPropertyValue('font-family');

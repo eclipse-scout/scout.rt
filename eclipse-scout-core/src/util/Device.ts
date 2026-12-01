@@ -599,8 +599,8 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
       }
 
       property = property.charAt(0).toUpperCase() + property.slice(1);
-      for (let i = 0; i < Device.VENDOR_PREFIXES.length; i++) {
-        if (document.body.style[Device.VENDOR_PREFIXES[i] + property] !== undefined) {
+      for (const prefix of Device.VENDOR_PREFIXES) {
+        if (document.body.style[prefix + property] !== undefined) {
           return true;
         }
       }
@@ -657,8 +657,8 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
     }
 
     property = property.charAt(0).toUpperCase() + property.slice(1);
-    for (let i = 0; i < Device.VENDOR_PREFIXES.length; i++) {
-      let vendorProperty = Device.VENDOR_PREFIXES[i] + property;
+    for (const prefix of Device.VENDOR_PREFIXES) {
+      let vendorProperty = prefix + property;
       if (document.body.style[vendorProperty] !== undefined) {
         div.style[vendorProperty] = value;
         if (checkFunc(div.style[vendorProperty])) {

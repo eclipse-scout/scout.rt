@@ -1773,16 +1773,14 @@ export class Calendar extends Widget implements CalendarModel {
     this._sort(components);
 
     // clear existing placement
-    for (let i = 0; i < components.length; i++) {
-      let c = components[i];
+    for (let c of components) {
       if (!c.stack) {
         c.stack = {};
       }
       c.stack[this._calculateStackKey(day, c.getResourceId())] = {};
     }
 
-    for (let i = 0; i < components.length; i++) {
-      let c = components[i];
+    for (let c of components) {
       let r = c.getPartDayPosition(day); // Range [from,to]
       let key = this._calculateStackKey(day, c.getResourceId());
 
@@ -1804,8 +1802,8 @@ export class Calendar extends Widget implements CalendarModel {
       }
 
       // update stackW
-      for (let j = 0; j < columns.length; j++) {
-        columns[j].stack[key].w = columns.length;
+      for (const col of columns) {
+        col.stack[key].w = columns.length;
       }
     }
   }

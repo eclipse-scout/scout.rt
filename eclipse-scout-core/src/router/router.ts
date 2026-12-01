@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -48,8 +48,7 @@ export const router = {
       location = router.defaultLocation;
     }
 
-    for (let i = 0; i < router.routes.length; i++) {
-      let route = router.routes[i];
+    for (let route of router.routes) {
       if (route.matches(location)) {
         if (route === router.currentRoute && route.location === location) {
           $.log.isDebugEnabled() && $.log.debug('Route has not changed - do not activate route');
