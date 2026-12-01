@@ -10,6 +10,7 @@
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import YAML from 'yaml';
+import files from '../../util/files.ts';
 import {type Dependencies, type PackageJson} from '../../util/PackageJson.ts';
 import {type PnpmDependencyMap, type PnpmListOutput, type PnpmProject} from '../../util/pnpm.ts';
 
@@ -55,29 +56,36 @@ export class PnpmDependencyGraph {
 
   protected _dependenciesByPath = new Map<string /* package directory */, PnpmDependencyMap>();
   protected _versionsByName = new Map<string /* package name */, Set<string>>();
-  protected _projectsByPath: Map<string /* project directory */, PnpmProject>;
+  protected _projectsByRealPath: Promise<Map<string /* real path of the project directory */, PnpmProject>>;
   protected _declaredDependenciesByDir = new Map<string /* package directory */, Promise<DeclaredDependencies>>();
+  protected _realPathsByPath = new Map<string /* path as listed by pnpm */, Promise<string>>();
   protected _lockfilePackagesByVirtualStoreDir = new Map<string /* virtual store directory */, Promise<Map<string /* name@version */, LockfilePackagePeers>>>();
 
   constructor(projects: PnpmListOutput) {
     this.projects = projects;
     this._index(projects);
-    this._projectsByPath = new Map(projects.map(project => [project.path, project]));
   }
 
   /**
-   * @returns `true` if the given directory is a project of the workspace and not an installed package.
+   * @returns `true` if the given directory is a project of the workspace and not an installed package. The directories are compared by their real path (see {@link getRealPath}).
    */
-  isProject(packageDirectory: string): boolean {
-    return this._projectsByPath.has(packageDirectory);
+  async isProject(packageDirectory: string): Promise<boolean> {
+    return !!await this._getProject(packageDirectory);
   }
 
   /**
-   * @returns the resolved dependencies and optionalDependencies (without devDependencies) of the project in the given directory.
+   * @returns the resolved dependencies and optionalDependencies (without devDependencies) of the project in the given directory. The directories are compared by
+   *   their real path (see {@link getRealPath}).
    */
-  getProjectRuntimeDependencies(projectDirectory: string): PnpmDependencyMap {
-    const project = this._projectsByPath.get(projectDirectory);
+  async getProjectRuntimeDependencies(projectDirectory: string): Promise<PnpmDependencyMap> {
+    const project = await this._getProject(projectDirectory);
     return {...project?.dependencies, ...project?.optionalDependencies};
+  }
+
+  protected async _getProject(directory: string): Promise<PnpmProject> {
+    this._projectsByRealPath ??= Promise.all(this.projects.map(async project => [await this.getRealPath(project.path), project] as const))
+      .then(entries => new Map(entries));
+    return (await this._projectsByRealPath).get(await this.getRealPath(directory));
   }
 
   /**
@@ -95,15 +103,18 @@ export class PnpmDependencyGraph {
   }
 
   /**
+   * Gets the real path (see {@link files.realPath}) of the given path listed by pnpm. pnpm lists the projects below the workspace root as declared in the
+   * `pnpm-workspace.yaml`: symbolic links and junctions are not resolved and the casing may differ from the file system. The result is cached per path.
+   */
+  getRealPath(listedPath: string): Promise<string> {
+    return getOrCreate(this._realPathsByPath, listedPath, () => files.realPath(listedPath));
+  }
+
+  /**
    * Gets the dependencies declared in the `package.json` in the given directory (see {@link _readDeclaredDependencies}). The result is cached per directory.
    */
   getDeclaredDependencies(packageJsonDirectory: string): Promise<DeclaredDependencies> {
-    let declaredDependencies = this._declaredDependenciesByDir.get(packageJsonDirectory);
-    if (!declaredDependencies) {
-      declaredDependencies = this._readDeclaredDependencies(packageJsonDirectory);
-      this._declaredDependenciesByDir.set(packageJsonDirectory, declaredDependencies);
-    }
-    return declaredDependencies;
+    return getOrCreate(this._declaredDependenciesByDir, packageJsonDirectory, () => this._readDeclaredDependencies(packageJsonDirectory));
   }
 
   /**
@@ -180,11 +191,8 @@ export class PnpmDependencyGraph {
       return null;
     }
     const virtualStoreDir = path.dirname(path.dirname(nodeModulesDir));
-    let lockfilePackages = this._lockfilePackagesByVirtualStoreDir.get(virtualStoreDir);
-    if (!lockfilePackages) {
-      lockfilePackages = this._readLockfilePackages(path.join(virtualStoreDir, VIRTUAL_STORE_LOCKFILE_NAME));
-      this._lockfilePackagesByVirtualStoreDir.set(virtualStoreDir, lockfilePackages);
-    }
+    const lockfilePackages = getOrCreate(this._lockfilePackagesByVirtualStoreDir, virtualStoreDir,
+      () => this._readLockfilePackages(path.join(virtualStoreDir, VIRTUAL_STORE_LOCKFILE_NAME)));
     return (await lockfilePackages).get(`${packageJson.name}@${packageJson.version}`) ?? null;
   }
 
@@ -216,10 +224,17 @@ export function addVersion(versionsByName: Map<string, Set<string>>, name: strin
   if (!name || !version || version.startsWith('link:')) {
     return;
   }
-  let versions = versionsByName.get(name);
-  if (!versions) {
-    versions = new Set();
-    versionsByName.set(name, versions);
+  getOrCreate(versionsByName, name, () => new Set()).add(version);
+}
+
+/**
+ * @returns the value of the given key, created by the given factory and added to the given map if missing.
+ */
+function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
+  let value = map.get(key);
+  if (value === undefined) {
+    value = create();
+    map.set(key, value);
   }
-  versions.add(version);
+  return value;
 }

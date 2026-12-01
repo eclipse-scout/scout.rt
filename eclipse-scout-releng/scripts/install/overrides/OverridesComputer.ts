@@ -80,12 +80,12 @@ export class OverridesComputer {
 
   /**
    * Visits the dependencies of all projects in {@link dependencyGraph} that are part of the given workspacePackages.
-   * @param workspacePackages the absolute paths of the packages of {@link pnpmWorkspaceYaml}.
+   * @param workspacePackages the real paths of the packages of {@link pnpmWorkspaceYaml} (see {@link PnpmWorkspaceYaml.getPackages}).
    */
   protected async _visitProjects(workspacePackages: Set<string>): Promise<void> {
     const visitedPaths = new Set<string>();
     for (const project of this.dependencyGraph.projects) {
-      if (!workspacePackages.has(project.path)) {
+      if (!workspacePackages.has(await this.dependencyGraph.getRealPath(project.path))) {
         // pnpmList contains all dependencies of all modules. In case pnpm-workspace.yaml files are nested, only projects part of this workspace should be visited
         continue;
       }
@@ -108,7 +108,7 @@ export class OverridesComputer {
   protected async _visitDependencies(workspacePackages: Set<string>, parent: DependencyMetaData, dependencies: PnpmDependencyMap, visitedPaths: Set<string>): Promise<void> {
     for (const [alias, pnpmDependency] of Object.entries(dependencies ?? {})) {
       const dependency = new DependencyMetaData({name: pnpmDependency.from, alias, version: pnpmDependency.version, path: pnpmDependency.path});
-      if (dependency.version.startsWith('link:') && workspacePackages.has(dependency.path)) {
+      if (dependency.version.startsWith('link:') && workspacePackages.has(await this.dependencyGraph.getRealPath(dependency.path))) {
         continue;
       }
       addVersion(this._versionsByName, dependency.name, dependency.version);
@@ -117,7 +117,7 @@ export class OverridesComputer {
         continue;
       }
       visitedPaths.add(dependency.path);
-      await this._visitDependencies(workspacePackages, dependency, this._getDependenciesToVisit(dependency), visitedPaths);
+      await this._visitDependencies(workspacePackages, dependency, await this._getDependenciesToVisit(dependency), visitedPaths);
     }
   }
 
@@ -126,7 +126,7 @@ export class OverridesComputer {
    *   they are installed as regular dependencies (including devDependencies also declared as peer).
    */
   protected async _isPeerDependency(parent: DependencyMetaData, dependency: DependencyMetaData): Promise<boolean> {
-    if (this.dependencyGraph.isProject(parent.path)) {
+    if (await this.dependencyGraph.isProject(parent.path)) {
       return false;
     }
     return !!(await this.dependencyGraph.getDeclaredDependencies(parent.path))?.peerOnly.has(dependency.alias);
@@ -135,12 +135,12 @@ export class OverridesComputer {
   /**
    * @returns the dependencies of the given dependency that are visited.
    */
-  protected _getDependenciesToVisit(dependency: DependencyMetaData): PnpmDependencyMap {
+  protected async _getDependenciesToVisit(dependency: DependencyMetaData): Promise<PnpmDependencyMap> {
     // A dependency to a project of the pnpm workspace that is not part of the processed pnpm-workspace.yaml (e.g. a project of another repository) is installed
     // as package when only the processed pnpm-workspace.yaml is installed. pnpm never installs the devDependencies of a package, but `pnpm list` expands such a
     // linked project including its devDependencies. Therefore, only its dependencies and optionalDependencies are visited, as otherwise overrides would be created
     // for packages not installed and the version counts of the installed ones would be distorted.
-    if (this.dependencyGraph.isProject(dependency.path)) {
+    if (await this.dependencyGraph.isProject(dependency.path)) {
       return this.dependencyGraph.getProjectRuntimeDependencies(dependency.path);
     }
     return this.dependencyGraph.getDependencies(dependency.path);
@@ -341,7 +341,7 @@ export class OverridesComputer {
         const versionDeclarations = [...versionsMap.entries()]
           .map(([version, declarations]) => `${version}: [\n  ${[...declarations.keys()].sort().join(',\n  ')}\n]`)
           .join('\n');
-        console.warn(`Dependency '${depAlias}' does not converge:\n${versionDeclarations}\n`);
+        console.warn(`⚠️ Dependency '${depAlias}' does not converge:\n${versionDeclarations}\n`);
       }
     }
   }

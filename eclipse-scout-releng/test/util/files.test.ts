@@ -15,7 +15,7 @@
 import assert from 'node:assert/strict';
 import {promises as fs} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join, resolve} from 'node:path';
 import {describe, it} from 'node:test';
 import files from '../../scripts/util/files.ts';
 
@@ -58,6 +58,23 @@ describe('files', () => {
         exists = await files.exists(filePath);
         assert.equal(exists, false);
       });
+    });
+  });
+
+  describe('realPath', () => {
+
+    it('resolves a symbolic link', async () => {
+      await withTempDir(async dir => {
+        const realDir = await fs.realpath(dir);
+        await fs.mkdir(join(realDir, 'target'));
+        await fs.symlink(join(realDir, 'target'), join(realDir, 'link'), 'junction');
+
+        assert.equal(await files.realPath(join(dir, 'link')), join(realDir, 'target'));
+      });
+    });
+
+    it('returns the absolute path for a non-existent path', async () => {
+      assert.equal(await files.realPath(join('non', 'existent', 'path', 'xyz')), resolve('non', 'existent', 'path', 'xyz'));
     });
   });
 });

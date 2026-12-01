@@ -94,6 +94,18 @@ describe('cliArguments', () => {
       assert.deepEqual(parseArguments(['cmd', '--workspaceRoot=/a', '--workspaceRoot=/b'], definitions).values, {workspaceRoot: '/b'});
     });
 
+    it('fails for option names containing __proto__, constructor or prototype', () => {
+      for (const name of ['__proto__', 'mapping.__proto__.regex', '__proto__.polluted', 'mapping.constructor.prototype.polluted', 'mapping.0.prototype']) {
+        assert.throws(() => parseArguments(['cmd', `--${name}`, 'x'], definitions), new RegExp(`Invalid option name --${name.replaceAll('.', '\\.')}`), name);
+      }
+      assert.equal(({} as Record<string, unknown>).polluted, undefined);
+      assert.equal(({} as Record<string, unknown>).regex, undefined);
+    });
+
+    it('treats options named like inherited members as undefined options', () => {
+      assert.deepEqual(parseArguments(['cmd', '--toString', 'x'], definitions), {positionals: ['cmd', 'x'], values: {toString: true}});
+    });
+
     it('treats arguments after -- as positionals', () => {
       assert.deepEqual(parseArguments(['cmd', '--', '--dryrun'], definitions), {positionals: ['cmd', '--dryrun'], values: {}});
     });
@@ -104,6 +116,11 @@ describe('cliArguments', () => {
     it('returns the names of the values not contained in the definitions', () => {
       const {values} = parseArguments(['cmd', '--dryrun', '--dryRun', '--mapping.0.regex', 'a', '--other', 'x'], definitions);
       assert.deepEqual(getUnknownOptions(values, definitions), ['dryRun', 'other']);
+    });
+
+    it('returns the names of inherited members of the definitions', () => {
+      const {values} = parseArguments(['cmd', '--toString', '--hasOwnProperty=x', '--dryrun'], definitions);
+      assert.deepEqual(getUnknownOptions(values, definitions), ['toString', 'hasOwnProperty']);
     });
   });
 

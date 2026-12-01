@@ -173,7 +173,7 @@ export class PnpmWorkspaceYaml {
   /**
    * Expands the `packages` patterns of this `pnpm-workspace.yaml` like pnpm: a package is a directory matching a pattern and containing a `package.json`.
    * Patterns starting with `!` exclude the matching directories. Directories in `node_modules` and `bower_components` are ignored.
-   * @returns the sorted real paths (absolute, symbolic links resolved, as listed by pnpm) of all packages.
+   * @returns the sorted real paths (absolute, symbolic links resolved) of all packages.
    */
   async getPackages(): Promise<string[]> {
     const packages = this.doc.get('packages') as YAML.YAMLSeq<YAML.Scalar<string>>;

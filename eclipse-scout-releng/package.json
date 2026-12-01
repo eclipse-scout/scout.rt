@@ -27,7 +27,8 @@
   "scripts": {
     "test": "node --test --experimental-test-module-mocks",
     "test-watch": "node --test --watch --experimental-test-module-mocks",
-    "build": "tsc"
+    "clean": "node -e \"const fs = require('node:fs'); fs.globSync('{bin,scripts,test}/**/*.js').forEach(js => fs.rmSync(js))\"",
+    "build": "npm run clean && tsc"
   },
   "dependencies": {
     "yaml": "2.9.1"

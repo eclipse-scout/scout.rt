@@ -68,16 +68,30 @@ describe('PnpmDependencyGraph', () => {
 
   describe('isProject', () => {
 
-    it('returns true for the directories of the projects only', () => {
+    it('returns true for the directories of the projects only', async () => {
       const dependencyGraph = new PnpmDependencyGraph([{name: 'app', version: '1.0.0', path: join(sep, 'ws', 'app'), private: false}]);
-      assert.equal(dependencyGraph.isProject(join(sep, 'ws', 'app')), true);
-      assert.equal(dependencyGraph.isProject(join(sep, 'ws', 'node_modules', '.pnpm', 'a@1.0.0', 'node_modules', 'a')), false);
+      assert.equal(await dependencyGraph.isProject(join(sep, 'ws', 'app')), true);
+      assert.equal(await dependencyGraph.isProject(join(sep, 'ws', 'node_modules', '.pnpm', 'a@1.0.0', 'node_modules', 'a')), false);
+    });
+
+    it('compares the directories by their real path', async () => {
+      const dir = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'pnpm-dependency-graph-test-')));
+      try {
+        await fs.mkdir(join(dir, 'repo', 'app'), {recursive: true});
+        await fs.symlink(join(dir, 'repo'), join(dir, 'link'), 'junction');
+        const dependencyGraph = new PnpmDependencyGraph([{name: 'app', version: '1.0.0', path: join(dir, 'link', 'app'), private: false}]);
+
+        assert.equal(await dependencyGraph.isProject(join(dir, 'repo', 'app')), true);
+        assert.equal(await dependencyGraph.isProject(join(dir, 'link', 'app')), true);
+      } finally {
+        await fs.rm(dir, {recursive: true});
+      }
     });
   });
 
   describe('getProjectRuntimeDependencies', () => {
 
-    it('returns the dependencies and optionalDependencies of the project', () => {
+    it('returns the dependencies and optionalDependencies of the project', async () => {
       const dependencyGraph = new PnpmDependencyGraph([{
         name: 'app', version: '1.0.0', path: join(sep, 'ws', 'app'), private: false,
         dependencies: {a: {from: 'a', version: '1.0.0', path: '/a'}},
@@ -85,8 +99,8 @@ describe('PnpmDependencyGraph', () => {
         devDependencies: {c: {from: 'c', version: '1.0.0', path: '/c'}}
       }]);
 
-      assert.deepEqual(Object.keys(dependencyGraph.getProjectRuntimeDependencies(join(sep, 'ws', 'app'))), ['a', 'b']);
-      assert.deepEqual(dependencyGraph.getProjectRuntimeDependencies(join(sep, 'ws', 'other')), {});
+      assert.deepEqual(Object.keys(await dependencyGraph.getProjectRuntimeDependencies(join(sep, 'ws', 'app'))), ['a', 'b']);
+      assert.deepEqual(await dependencyGraph.getProjectRuntimeDependencies(join(sep, 'ws', 'other')), {});
     });
   });
 

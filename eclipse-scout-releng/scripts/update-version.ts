@@ -31,9 +31,9 @@ function generateSnapshotVersion(moduleVersion: string, timestamp: string, verbo
   const newVersion = `${cleanedVersion}-snapshot.${timestamp}`;
 
   if (verbose) {
-    console.log(`old version was: ${moduleVersion}`);
+    console.log(`📌 old version was: ${moduleVersion}`);
   }
-  console.log(`new Version: ${newVersion}`);
+  console.log(`🆕 new Version: ${newVersion}`);
   return newVersion;
 }
 
@@ -45,6 +45,9 @@ function createReleaseVersionConstraint(moduleName: string, mapping: Mapping, ne
   // --mapping.0.regex @eclipse-scout --mapping.0.version 10.0.2 creates an object mapping = {0: {regex: @eclipse-scout; version: 10.0.2}}
   if (updateWorkspaceDependencies && !useRegexMap) {
     // all Modules in the repository/workspace get the same version
+    if (!newModuleVersion) {
+      throw new Error(`No new version for ${moduleName}! Please provide --newVersion or use --useRegexMap with --mapping`);
+    }
     return newModuleVersion;
   }
   if (mapping) {
@@ -53,10 +56,10 @@ function createReleaseVersionConstraint(moduleName: string, mapping: Mapping, ne
         throw new Error('Please provide arguments in the form of --mapping.0.regex and --mapping.0.version');
       }
 
-      const regex = new RegExp(`^${entry.regex}`); // the module name should start with the regex
+      const regex = new RegExp(`^${entry.regex}`); // the module name must start with a match of the regex
       if (regex.test(moduleName)) {
         if (verbose) {
-          console.log(`new release constraint form: ${moduleName}: ${entry.version}`);
+          console.log(`🔗 new release constraint form: ${moduleName}: ${entry.version}`);
         }
         return entry.version;
       }
@@ -76,16 +79,16 @@ function updateDependencyConstraints(dependencies: Dependencies, workspaceModule
     if (isSnapshotRange(version)) {
       if (updateWorkspaceDependencies === workspaceModuleNames.has(moduleName)) {
         const versionConstraint = createReleaseVersionConstraint(moduleName, mapping, newVersion, useRegexMap, updateWorkspaceDependencies, verbose);
-        console.log(`dependency ${moduleName} with version ${version} needs to be updated. new constraint: ${versionConstraint}`);
+        console.log(`⬆️ dependency ${moduleName} with version ${version} needs to be updated. new constraint: ${versionConstraint}`);
         dependencies[moduleName] = versionConstraint;
       } else {
         if (verbose) {
-          console.log(`dependency ${moduleName} with version ${version} is ${updateWorkspaceDependencies ? 'not ' : ''}in the workspace. no update`);
+          console.log(`⏭️ dependency ${moduleName} with version ${version} is ${updateWorkspaceDependencies ? 'not ' : ''}in the workspace. no update`);
         }
       }
     } else {
       if (verbose) {
-        console.log(`dependency ${moduleName} with version ${version} is not a snapshot. no update`);
+        console.log(`⏭️ dependency ${moduleName} with version ${version} is not a snapshot. no update`);
       }
     }
   }
@@ -98,7 +101,7 @@ async function updateAllPackageJsons({
 }): Promise<void> {
   const workspaceModules = await collectModulesInWorkspace(process.cwd(), workspaceRoot);
   if (!workspaceModules?.length) {
-    console.log('no modules found');
+    console.log('🤷 no modules found');
     return;
   }
 
@@ -106,9 +109,13 @@ async function updateAllPackageJsons({
   for (const module of workspaceModules) {
     const packageJson = module.manifest;
     const original = JSON.stringify(packageJson);
-    console.log(`updating version/dependency for module: ${packageJson.name}`);
-    // update version of this module
-    if (isSnapshot ? timestamp : newVersion || useRegexMap) {
+    console.log(`📝 updating version/dependency for module: ${packageJson.name ?? module.rootDir}`);
+    // update version of this module, unless it has no name or version (e.g. a private workspace root)
+    if (!packageJson.name || !packageJson.version) {
+      if (verbose) {
+        console.log(`⏭️ module without name or version: ${module.rootDir}. no version update`);
+      }
+    } else if (isSnapshot ? timestamp : newVersion || useRegexMap) {
       if (isSnapshot) {
         packageJson.version = generateSnapshotVersion(packageJson.version, timestamp, verbose);
       } else if (!useRegexMap) {
@@ -117,7 +124,7 @@ async function updateAllPackageJsons({
         packageJson.version = createReleaseVersionConstraint(packageJson.name, releaseDependencyMapping, newVersion, useRegexMap, updateWorkspaceDependencies, verbose);
       }
       if (verbose) {
-        console.log(`new version for module: ${packageJson.version}`);
+        console.log(`🆕 new version for module: ${packageJson.version}`);
       }
     }
 
@@ -129,7 +136,7 @@ async function updateAllPackageJsons({
     }
 
     if (JSON.stringify(packageJson) === original) {
-      console.log(`no changes for module: ${packageJson.name}`);
+      console.log(`⏭️ no changes for module: ${packageJson.name ?? module.rootDir}`);
     } else if (!dryrun) {
       await fs.writeFile(path.join(module.rootDir, 'package.json'), JSON.stringify(packageJson, null, 2) + '\n', 'utf8');
     } else {
@@ -185,20 +192,20 @@ export async function collectModulesInWorkspace(dir: string, workspaceRoot?: str
 export async function ensureWorkspaceRoot(dir: string, workspaceRoot?: string): Promise<string> {
   // workspace root given -> simply return
   if (workspaceRoot) {
-    console.log(`use given workspace root: ${workspaceRoot}`);
+    console.log(`📂 use given workspace root: ${workspaceRoot}`);
     return workspaceRoot;
   }
 
   // no workspace root given -> try to find workspace file
   workspaceRoot = await PnpmWorkspaceYaml.findWorkspaceFileDir(dir);
   if (workspaceRoot) {
-    console.log(`use workspace root found at: ${workspaceRoot}`);
+    console.log(`📂 use workspace root found at: ${workspaceRoot}`);
     return workspaceRoot;
   }
 
   // parent folder as default if no workspace file could be found
   workspaceRoot = path.join(dir, '..');
-  console.log(`unable to find workspace file. Use parent directory as workspace root: ${workspaceRoot}`);
+  console.log(`⚠️ unable to find workspace file. Use parent directory as workspace root: ${workspaceRoot}`);
 
   return workspaceRoot;
 }
@@ -216,12 +223,15 @@ export async function releaseDependencies({mapping, verbose, dryrun, workspaceRo
 }
 
 export async function release({mapping, newVersion, verbose, dryrun, useRegexMap, workspaceRoot = null}) {
+  if (!newVersion && !(useRegexMap && mapping)) {
+    throw new Error('Please provide arguments for --newVersion or --mapping with --useRegexMap');
+  }
   await updateAllPackageJsons({isSnapshot: false, updateWorkspaceDependencies: true, releaseDependencyMapping: mapping, newVersion, useRegexMap, verbose, dryrun, workspaceRoot});
 }
 
 export type Mapping = Record<number, {
   /**
-   * the regex to test against the given moduleName
+   * Regular expression the module name must start with (it is matched as `^<regex>`). Special characters like `.` must be escaped to be matched literally.
    */
   regex: string;
 
