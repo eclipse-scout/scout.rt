@@ -9,13 +9,24 @@
  */
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
+import YAML from 'yaml';
 import {type Dependencies, type PackageJson} from '../../util/PackageJson.ts';
 import {type PnpmDependencyMap, type PnpmListOutput, type PnpmProject} from '../../util/pnpm.ts';
+
+/**
+ * Name of the lockfile pnpm writes into the virtual store (e.g. `node_modules/.pnpm/lock.yaml`), also with `--no-lockfile`.
+ */
+export const VIRTUAL_STORE_LOCKFILE_NAME = 'lock.yaml';
 
 /**
  * Dependency fields of a {@link PnpmProject} that are visited.
  */
 export const PROJECT_DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const satisfies readonly (keyof PnpmProject)[];
+
+/**
+ * Peer dependencies of an installed package as listed in the `packages` section of a pnpm lockfile.
+ */
+export type LockfilePackagePeers = Pick<PackageJson, 'peerDependencies' | 'peerDependenciesMeta'>;
 
 /**
  * Dependencies declared in a `package.json`.
@@ -46,6 +57,7 @@ export class PnpmDependencyGraph {
   protected _versionsByName = new Map<string /* package name */, Set<string>>();
   protected _projectsByPath: Map<string /* project directory */, PnpmProject>;
   protected _declaredDependenciesByDir = new Map<string /* package directory */, Promise<DeclaredDependencies>>();
+  protected _lockfilePackagesByVirtualStoreDir = new Map<string /* virtual store directory */, Promise<Map<string /* name@version */, LockfilePackagePeers>>>();
 
   constructor(projects: PnpmListOutput) {
     this.projects = projects;
@@ -121,6 +133,9 @@ export class PnpmDependencyGraph {
 
   /**
    * Reads the dependencies declared in the `package.json` in the given directory.
+   * The peer dependencies of an installed package are completed from the lockfile of its virtual store (see {@link _getLockfilePackagePeers}), as pnpm may add
+   * peer dependencies not declared in the `package.json` (packageExtensions and its built-in compatibility database, e.g. the optional peer dependency
+   * `supports-color` of `debug@<4.2.0`).
    * @returns the declared dependencies or `null` if there is no `package.json`.
    */
   protected async _readDeclaredDependencies(packageJsonDirectory: string): Promise<DeclaredDependencies> {
@@ -133,18 +148,64 @@ export class PnpmDependencyGraph {
       }
       throw error;
     }
-    const peerOnly = new Set([...Object.keys(packageJson.peerDependencies ?? {}), ...Object.keys(packageJson.peerDependenciesMeta ?? {})]
+    const lockfilePeers = await this._getLockfilePackagePeers(packageJsonDirectory, packageJson);
+    const peerDependencies = {...lockfilePeers?.peerDependencies, ...packageJson.peerDependencies};
+    const peerDependenciesMeta = {...lockfilePeers?.peerDependenciesMeta, ...packageJson.peerDependenciesMeta};
+    const peerOnly = new Set([...Object.keys(peerDependencies), ...Object.keys(peerDependenciesMeta)]
       .filter(alias => !packageJson.dependencies?.[alias] && !packageJson.optionalDependencies?.[alias]));
     return {
       // same priority as pnpm (peerDependencies < devDependencies < dependencies < optionalDependencies)
       specifiers: {
-        ...packageJson.peerDependencies,
+        ...peerDependencies,
         ...packageJson.devDependencies,
         ...packageJson.dependencies,
         ...packageJson.optionalDependencies
       },
       peerOnly
     };
+  }
+
+  /**
+   * An installed package is located at `<virtualStoreDir>/<depPath>/node_modules/<name>`. pnpm writes the resolved manifests of all packages of the virtual
+   * store into `<virtualStoreDir>/lock.yaml`.
+   * @returns the peer dependencies of the given package from the lockfile of its virtual store or `null` if the given directory is not a package in a virtual
+   *   store with a lockfile (e.g. a project) or the lockfile does not contain the package.
+   */
+  protected async _getLockfilePackagePeers(packageJsonDirectory: string, packageJson: PackageJson): Promise<LockfilePackagePeers> {
+    if (!packageJson.name || !packageJson.version) {
+      return null;
+    }
+    const nodeModulesDir = path.resolve(packageJsonDirectory, ...packageJson.name.split('/').map(() => '..'));
+    if (path.basename(nodeModulesDir) !== 'node_modules' || path.join(nodeModulesDir, packageJson.name) !== path.resolve(packageJsonDirectory)) {
+      return null;
+    }
+    const virtualStoreDir = path.dirname(path.dirname(nodeModulesDir));
+    let lockfilePackages = this._lockfilePackagesByVirtualStoreDir.get(virtualStoreDir);
+    if (!lockfilePackages) {
+      lockfilePackages = this._readLockfilePackages(path.join(virtualStoreDir, VIRTUAL_STORE_LOCKFILE_NAME));
+      this._lockfilePackagesByVirtualStoreDir.set(virtualStoreDir, lockfilePackages);
+    }
+    return (await lockfilePackages).get(`${packageJson.name}@${packageJson.version}`) ?? null;
+  }
+
+  /**
+   * Reads the peer dependencies of the `packages` section of the given lockfile.
+   * @returns the peer dependencies by package key (`name@version`), empty if the lockfile does not exist.
+   */
+  protected async _readLockfilePackages(lockfile: string): Promise<Map<string, LockfilePackagePeers>> {
+    let content: string;
+    try {
+      content = await readFile(lockfile, 'utf8');
+    } catch (error) {
+      if (error.code === 'ENOENT') {
+        return new Map();
+      }
+      throw error;
+    }
+    const packages: Record<string, LockfilePackagePeers> = YAML.parse(content)?.packages ?? {};
+    return new Map(Object.entries(packages)
+      .filter(([, pkg]) => pkg?.peerDependencies || pkg?.peerDependenciesMeta)
+      .map(([key, pkg]) => [key, {peerDependencies: pkg.peerDependencies, peerDependenciesMeta: pkg.peerDependenciesMeta}]));
   }
 }
 
