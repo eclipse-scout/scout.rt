@@ -17,7 +17,8 @@ import {promises as fs} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, sep} from 'node:path';
 import {describe, it} from 'node:test';
-import {type DeclaredDependencies, PnpmDependencyGraph} from '../../../scripts/install/overrides/PnpmDependencyGraph.ts';
+import {type DeclaredDependencies, type LockfilePackagePeers, PnpmDependencyGraph, VIRTUAL_STORE_LOCKFILE_NAME} from '../../../scripts/install/overrides/PnpmDependencyGraph.ts';
+import {type PackageJson} from '../../../scripts/util/PackageJson.ts';
 import {type PnpmDependency, type PnpmListOutput} from '../../../scripts/util/pnpm.ts';
 
 describe('PnpmDependencyGraph', () => {
@@ -183,8 +184,156 @@ describe('PnpmDependencyGraph', () => {
         assert.deepEqual((await new TestingPnpmDependencyGraph()._readDeclaredDependencies(packageJsonDirectory)).peerOnly, new Set(['c', 'd']));
       });
     });
+
+    it('returns the peer dependencies added by pnpm from the lockfile of the virtual store', async () => {
+      // pnpm adds the optional peer dependency supports-color to debug@<4.2.0 (built-in compatibility database)
+      await withVirtualStore(LOCKFILE, async virtualStoreDir => {
+        const debugDir = await writeStorePackage(virtualStoreDir, 'debug@3.2.7_supports-color@10.2.2', {name: 'debug', version: '3.2.7', dependencies: {ms: '^2.1.1'}});
+
+        assert.deepEqual(await new TestingPnpmDependencyGraph()._readDeclaredDependencies(debugDir), {
+          specifiers: {'supports-color': '*', 'ms': '^2.1.1'},
+          peerOnly: new Set(['supports-color'])
+        });
+      });
+    });
+
+    it('returns the peer dependencies of a scoped package from the lockfile of the virtual store', async () => {
+      await withVirtualStore(LOCKFILE, async virtualStoreDir => {
+        const pkgDir = await writeStorePackage(virtualStoreDir, '@scope+pkg@1.0.0', {name: '@scope/pkg', version: '1.0.0'});
+        assert.deepEqual((await new TestingPnpmDependencyGraph()._readDeclaredDependencies(pkgDir)).peerOnly, new Set(['react']));
+      });
+    });
+
+    it('merges the peer dependencies of the package.json and the lockfile', async () => {
+      await withVirtualStore(LOCKFILE, async virtualStoreDir => {
+        const debugDir = await writeStorePackage(virtualStoreDir, 'debug@3.2.7', {name: 'debug', version: '3.2.7', peerDependencies: {other: '^1.0.0'}});
+        assert.deepEqual((await new TestingPnpmDependencyGraph()._readDeclaredDependencies(debugDir)).peerOnly, new Set(['other', 'supports-color']));
+      });
+    });
+
+    it('does not return a peer dependency of the lockfile declared as dependency in the package.json', async () => {
+      await withVirtualStore(LOCKFILE, async virtualStoreDir => {
+        const debugDir = await writeStorePackage(virtualStoreDir, 'debug@3.2.7', {name: 'debug', version: '3.2.7', dependencies: {'supports-color': '^5.0.0'}});
+        assert.deepEqual((await new TestingPnpmDependencyGraph()._readDeclaredDependencies(debugDir)).peerOnly, new Set());
+      });
+    });
+
+    it('uses the package.json only if the package is not in the lockfile or there is no lockfile', async () => {
+      await withVirtualStore(LOCKFILE, async virtualStoreDir => {
+        const debugDir = await writeStorePackage(virtualStoreDir, 'debug@4.4.3', {name: 'debug', version: '4.4.3', peerDependenciesMeta: {'supports-color': {optional: true}}});
+        assert.deepEqual((await new TestingPnpmDependencyGraph()._readDeclaredDependencies(debugDir)).peerOnly, new Set(['supports-color']));
+      });
+      await withVirtualStore(null, async virtualStoreDir => {
+        const debugDir = await writeStorePackage(virtualStoreDir, 'debug@3.2.7', {name: 'debug', version: '3.2.7'});
+        assert.deepEqual((await new TestingPnpmDependencyGraph()._readDeclaredDependencies(debugDir)).peerOnly, new Set());
+      });
+    });
+
+    it('does not read a lockfile for a directory that is not an installed package', async () => {
+      await withVirtualStore(LOCKFILE, async virtualStoreDir => {
+        // a project named like a package of the lockfile, located next to the lockfile
+        const projectDir = join(virtualStoreDir, 'node_modules', 'other-name');
+        await fs.mkdir(projectDir, {recursive: true});
+        await fs.writeFile(join(projectDir, 'package.json'), JSON.stringify({name: 'debug', version: '3.2.7'}));
+        const dependencyGraph = new TestingPnpmDependencyGraph();
+        let lockfileReadCount = 0;
+        dependencyGraph._readLockfilePackages = () => {
+          lockfileReadCount++;
+          return Promise.resolve(new Map());
+        };
+
+        assert.deepEqual((await dependencyGraph._readDeclaredDependencies(projectDir)).peerOnly, new Set());
+        assert.equal(lockfileReadCount, 0);
+      });
+    });
+
+    it('reads the lockfile of a virtual store only once', async () => {
+      await withVirtualStore(LOCKFILE, async virtualStoreDir => {
+        const dir1 = await writeStorePackage(virtualStoreDir, 'debug@3.2.7', {name: 'debug', version: '3.2.7'});
+        const dir2 = await writeStorePackage(virtualStoreDir, '@scope+pkg@1.0.0', {name: '@scope/pkg', version: '1.0.0'});
+        const dependencyGraph = new TestingPnpmDependencyGraph();
+        const readLockfilePackages = dependencyGraph._readLockfilePackages.bind(dependencyGraph);
+        const readLockfiles: string[] = [];
+        dependencyGraph._readLockfilePackages = (lockfile: string) => {
+          readLockfiles.push(lockfile);
+          return readLockfilePackages(lockfile);
+        };
+
+        await Promise.all([dependencyGraph._readDeclaredDependencies(dir1), dependencyGraph._readDeclaredDependencies(dir2)]);
+
+        assert.deepEqual(readLockfiles, [join(virtualStoreDir, VIRTUAL_STORE_LOCKFILE_NAME)]);
+      });
+    });
   });
 });
+
+/**
+ * Excerpt of a lockfile v9 written by pnpm into the virtual store.
+ */
+const LOCKFILE = `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      debug:
+        specifier: 3.2.7
+        version: 3.2.7(supports-color@10.2.2)
+
+packages:
+
+  '@scope/pkg@1.0.0':
+    resolution: {integrity: sha512-scope}
+    peerDependencies:
+      react: '>=18'
+
+  debug@3.2.7:
+    resolution: {integrity: sha512-debug}
+    peerDependencies:
+      supports-color: '*'
+    peerDependenciesMeta:
+      supports-color:
+        optional: true
+
+  ms@2.1.3:
+    resolution: {integrity: sha512-ms}
+
+snapshots:
+
+  debug@3.2.7(supports-color@10.2.2):
+    dependencies:
+      ms: 2.1.3
+    optionalDependencies:
+      supports-color: 10.2.2
+`;
+
+/**
+ * Creates a temporary virtual store directory (`node_modules/.pnpm`) containing the given lockfile (none if `null`).
+ */
+async function withVirtualStore(lockfile: string, callback: (virtualStoreDir: string) => Promise<void>): Promise<void> {
+  const dir = await fs.mkdtemp(join(tmpdir(), 'pnpm-dependency-graph-test-'));
+  try {
+    const virtualStoreDir = join(dir, 'node_modules', '.pnpm');
+    await fs.mkdir(virtualStoreDir, {recursive: true});
+    if (lockfile !== null) {
+      await fs.writeFile(join(virtualStoreDir, VIRTUAL_STORE_LOCKFILE_NAME), lockfile);
+    }
+    await callback(virtualStoreDir);
+  } finally {
+    await fs.rm(dir, {recursive: true});
+  }
+}
+
+/**
+ * Writes the given package.json to `<virtualStoreDir>/<depPath>/node_modules/<name>`.
+ * @returns the directory of the package.
+ */
+async function writeStorePackage(virtualStoreDir: string, depPath: string, packageJson: PackageJson): Promise<string> {
+  const packageDir = join(virtualStoreDir, depPath, 'node_modules', ...packageJson.name.split('/'));
+  await fs.mkdir(packageDir, {recursive: true});
+  await fs.writeFile(join(packageDir, 'package.json'), JSON.stringify(packageJson));
+  return packageDir;
+}
 
 async function withPackageJson(packageJson: object, callback: (packageJsonDirectory: string) => Promise<void>): Promise<void> {
   const dir = await fs.mkdtemp(join(tmpdir(), 'pnpm-dependency-graph-test-'));
@@ -204,5 +353,9 @@ class TestingPnpmDependencyGraph extends PnpmDependencyGraph {
 
   override _readDeclaredDependencies(packageJsonDirectory: string): Promise<DeclaredDependencies> {
     return super._readDeclaredDependencies(packageJsonDirectory);
+  }
+
+  override _readLockfilePackages(lockfile: string): Promise<Map<string, LockfilePackagePeers>> {
+    return super._readLockfilePackages(lockfile);
   }
 }
