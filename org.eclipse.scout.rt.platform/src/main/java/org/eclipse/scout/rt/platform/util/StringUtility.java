@@ -969,8 +969,8 @@ public final class StringUtility {
 
   private static final Pattern PHONE_0_PATTERN = Pattern.compile("[^#]");
   private static final Pattern PHONE_1_PATTERN = Pattern.compile("[^(0-9|\\+)]|(\\(|\\))");
-  private static final Pattern PHONE_2_PATTERN = Pattern.compile("(^(0{2})[0-9]*)|(^\\+{1}[0-9]*)");
-  private static final Pattern PHONE_3_PATTERN = Pattern.compile("[^0-9]");
+  private static final Pattern PHONE_2_PATTERN = Pattern.compile("(^(0{2})\\d*)|(^\\+{1}\\d*)");
+  private static final Pattern PHONE_3_PATTERN = Pattern.compile("\\D");
   private static final Pattern PHONE_4_PATTERN = Pattern.compile("^(0{0,2})");
   private static final Pattern PHONE_5_PATTERN = Pattern.compile("^(\\+)");
   private static final Pattern PHONE_6_PATTERN = Pattern.compile("^[0]+");

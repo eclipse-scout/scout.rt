@@ -21,8 +21,8 @@ export type ColumnComparator<T = any> = {
 };
 
 // Shared instances to avoid creating new regexps on every compare.
-const ALPHANUMERIC_REGEXP_1 = /([0-9]+)|[^0-9]+/g;
-const ALPHANUMERIC_REGEXP_2 = /([0-9]+)|[^0-9]+/g;
+const ALPHANUMERIC_REGEXP_1 = /(\d+)|\D+/g;
+const ALPHANUMERIC_REGEXP_2 = /(\d+)|\D+/g;
 
 export const comparators = {
   /**
