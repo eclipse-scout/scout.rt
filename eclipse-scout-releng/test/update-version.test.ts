@@ -17,7 +17,7 @@ import {promises as fs} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {describe, it} from 'node:test';
-import {collectModulesInWorkspace, ensureWorkspaceRoot} from '../scripts/update-version.ts';
+import {collectModulesInWorkspace, ensureWorkspaceRoot, release, snapshot} from '../scripts/update-version.ts';
 
 describe('update-version', () => {
 
@@ -111,6 +111,56 @@ describe('update-version', () => {
     });
   });
 
+  describe('release', () => {
+
+    const snapshotRange = '>=1.0.0-snapshot <1.0.0';
+
+    it('fails without --newVersion if --useRegexMap is not set, without changing a package.json', async () => {
+      await withWorkspace(async (dir, readPackageJson) => {
+        const original = await readPackageJson('pkg-b');
+        await assert.rejects(release({mapping: {0: {regex: 'pkg-', version: '2.0.0'}}, newVersion: undefined, useRegexMap: false, verbose: false, dryrun: false, workspaceRoot: dir}),
+          /Please provide arguments for --newVersion or --mapping with --useRegexMap/);
+        await assert.rejects(release({mapping: undefined, newVersion: undefined, useRegexMap: true, verbose: false, dryrun: false, workspaceRoot: dir}),
+          /Please provide arguments for --newVersion or --mapping with --useRegexMap/);
+        assert.deepEqual(await readPackageJson('pkg-b'), original);
+      });
+    });
+
+    it('sets the new version and the workspace dependencies', async () => {
+      await withWorkspace(async (dir, readPackageJson) => {
+        await silent(() => release({mapping: undefined, newVersion: '2.0.0', useRegexMap: false, verbose: false, dryrun: false, workspaceRoot: dir}));
+        assert.deepEqual(await readPackageJson('pkg-b'), {name: 'pkg-b', version: '2.0.0', dependencies: {'pkg-a': '2.0.0', 'external': snapshotRange}});
+      });
+    });
+
+    it('sets the versions and the workspace dependencies of the mapping with --useRegexMap', async () => {
+      await withWorkspace(async (dir, readPackageJson) => {
+        await silent(() => release({mapping: {0: {regex: 'pkg-a', version: '2.0.0'}, 1: {regex: 'pkg-', version: '3.0.0'}}, newVersion: undefined, useRegexMap: true, verbose: false, dryrun: false, workspaceRoot: dir}));
+        assert.deepEqual(await readPackageJson('pkg-a'), {name: 'pkg-a', version: '2.0.0'});
+        assert.deepEqual(await readPackageJson('pkg-b'), {name: 'pkg-b', version: '3.0.0', dependencies: {'pkg-a': '2.0.0', 'external': snapshotRange}});
+      });
+    });
+
+    it('does not set a version for a workspace root without name or version', async () => {
+      await withWorkspace(async (dir, readPackageJson) => {
+        await silent(() => release({mapping: {0: {regex: 'pkg-', version: '2.0.0'}}, newVersion: undefined, useRegexMap: true, verbose: true, dryrun: false, workspaceRoot: dir}));
+        assert.deepEqual(await readPackageJson('.'), {private: true, devDependencies: {'pkg-a': '2.0.0'}});
+      });
+    });
+  });
+
+  describe('snapshot', () => {
+
+    it('sets a snapshot version for all modules with a version, also with a workspace root without version', async () => {
+      await withWorkspace(async (dir, readPackageJson) => {
+        await silent(() => snapshot({verbose: true, dryrun: false, workspaceRoot: dir}));
+        assert.deepEqual(await readPackageJson('.'), {private: true, devDependencies: {'pkg-a': '>=1.0.0-snapshot <1.0.0'}});
+        assert.match((await readPackageJson('pkg-a')).version, /^1\.0\.0-snapshot\.\d{14}$/);
+        assert.match((await readPackageJson('pkg-b')).version, /^1\.0\.0-snapshot\.\d{14}$/);
+      });
+    });
+  });
+
   describe('ensureWorkspaceRoot', () => {
 
     it('returns the given workspaceRoot immediately when provided', async () => {
@@ -162,4 +212,36 @@ async function withTempDir(callback: (dir: string) => Promise<void>): Promise<vo
 async function createPackageJson(dir: string, name: string) {
   await fs.mkdir(dir, {recursive: true});
   await fs.writeFile(join(dir, 'package.json'), JSON.stringify({name, version: '1.0.0'}));
+}
+
+/**
+ * Creates a pnpm workspace with a private root without name and version and the modules pkg-a and pkg-b (depending on pkg-a and a module outside the workspace).
+ * The callback receives the workspace directory and a function reading the package.json of a module directory relative to it.
+ */
+async function withWorkspace(callback: (dir: string, readPackageJson: (moduleDir: string) => Promise<Record<string, any>>) => Promise<void>): Promise<void> {
+  const snapshotRange = '>=1.0.0-snapshot <1.0.0';
+  await withTempDir(async dir => {
+    await fs.writeFile(join(dir, 'pnpm-workspace.yaml'), 'packages:\n  - pkg-a\n  - pkg-b\n');
+    const writePackageJson = async (moduleDir: string, packageJson: object) => {
+      await fs.mkdir(join(dir, moduleDir), {recursive: true});
+      await fs.writeFile(join(dir, moduleDir, 'package.json'), JSON.stringify(packageJson));
+    };
+    await writePackageJson('.', {private: true, devDependencies: {'pkg-a': snapshotRange}});
+    await writePackageJson('pkg-a', {name: 'pkg-a', version: '1.0.0-snapshot'});
+    await writePackageJson('pkg-b', {name: 'pkg-b', version: '1.0.0-snapshot', dependencies: {'pkg-a': snapshotRange, 'external': snapshotRange}});
+    await callback(dir, async moduleDir => JSON.parse(await fs.readFile(join(dir, moduleDir, 'package.json'), 'utf8')));
+  });
+}
+
+/**
+ * Runs the given callback without console output.
+ */
+async function silent(callback: () => Promise<void>): Promise<void> {
+  const consoleLog = console.log;
+  console.log = () => undefined;
+  try {
+    await callback();
+  } finally {
+    console.log = consoleLog;
+  }
 }

@@ -19,8 +19,8 @@ import {PnpmDependencyGraph} from './PnpmDependencyGraph.ts';
  * @returns `true` if an enabled override of a peer dependency was removed from the `pnpm-workspace.yaml` in the given directory (see {@link isPeerDependencyOverrideRemoved}).
  */
 export async function updateAllScoutOverrides(lockfileDir: string, convergenceLogLevel?: DependencyConvergenceLogLevel): Promise<boolean> {
-  console.log(`Update all scout overrides in '${lockfileDir}' (convergenceLogLevel: '${convergenceLogLevel}')`);
-  console.time('Update all scout overrides');
+  console.log(`🔄 Update all scout overrides in '${lockfileDir}' (convergenceLogLevel: '${convergenceLogLevel}')`);
+  console.time('⏱️ Update all scout overrides');
 
   const workspaceFiles = await PnpmWorkspaceYaml.findPnpmWorkspaceFiles(lockfileDir);
   if (!workspaceFiles.length) {
@@ -36,7 +36,7 @@ export async function updateAllScoutOverrides(lockfileDir: string, convergenceLo
   const peerDependencyOverrideRemoved = workspaceFiles.includes(rootWorkspaceFile) && await updateScoutOverrides(rootWorkspaceFile, dependencyGraph, convergenceLogLevel, true);
   await Promise.all(workspaceFiles.filter(workspaceFile => workspaceFile !== rootWorkspaceFile).map(workspaceFile => updateScoutOverrides(workspaceFile, dependencyGraph, dependencyConvergenceLogLevel.NONE)));
 
-  console.timeEnd('Update all scout overrides');
+  console.timeEnd('⏱️ Update all scout overrides');
   console.log();
   return peerDependencyOverrideRemoved;
 }
@@ -64,7 +64,7 @@ export async function updateScoutOverrides(workspaceFile: string, dependencyGrap
   wsYaml.updateScoutOverrides(overrides);
   await wsYaml.flush();
 
-  console.log(`Updated scout overrides in ${workspaceFile}`);
+  console.log(`✅ Updated scout overrides in ${workspaceFile}`);
   return isPeerDependencyOverrideRemoved(previousOverrides, overrides, overridesComputer.peerDependencyAliases);
 }
 

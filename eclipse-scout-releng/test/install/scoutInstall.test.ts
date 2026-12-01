@@ -364,6 +364,29 @@ describe('scoutInstall', () => {
       });
     });
 
+    it('runs without pnpm-workspace.yaml in the directory in ALL mode', async () => {
+      await withPnpmWorkspaceYaml(async dir => {
+        await fs.rm(join(dir, 'pnpm-workspace.yaml'));
+
+        await scoutInstall(dir, {updateMode: updateMode.ALL});
+
+        assert.equal(pnpmForkMock.mock.callCount(), 1);
+        assert.equal(updateAllScoutOverridesMock.mock.callCount(), 1);
+        assert.equal(await fs.access(join(dir, 'pnpm-workspace.yaml')).then(() => true, () => false), false);
+      });
+    });
+
+    it('rethrows the error of pnpm update without pnpm-workspace.yaml in the directory in ALL mode', async () => {
+      await withPnpmWorkspaceYaml(async dir => {
+        await fs.rm(join(dir, 'pnpm-workspace.yaml'));
+        pnpmForkMock.mock.mockImplementation(async () => {
+          throw new Error('pnpm update fails');
+        });
+
+        await assert.rejects(scoutInstall(dir, {updateMode: updateMode.ALL}), /pnpm update fails/);
+      });
+    });
+
     it('ensures scout overrides are re-enabled in REQUIRED mode if pnpm update fails', async () => {
       await withPnpmWorkspaceYaml(async dir => {
         pnpmForkMock.mock.mockImplementation(async (workingDir: string, ...args: string[]) => {
