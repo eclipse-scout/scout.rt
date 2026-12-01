@@ -1356,13 +1356,13 @@ export class Planner extends Widget implements PlannerModel {
 
   protected _filterMenus(allowedTypes: string[], onlyVisible: boolean, enableDisableKeyStrokes?: boolean): Menu[] {
     allowedTypes = allowedTypes || [];
-    if (allowedTypes.indexOf(Planner.MenuType.Resource) > -1 && this.selectedResources.length === 0) {
+    if (allowedTypes.includes(Planner.MenuType.Resource) && this.selectedResources.length === 0) {
       arrays.remove(allowedTypes, Planner.MenuType.Resource);
     }
-    if (allowedTypes.indexOf(Planner.MenuType.Activity) > -1 && !this.selectedActivity) {
+    if (allowedTypes.includes(Planner.MenuType.Activity) && !this.selectedActivity) {
       arrays.remove(allowedTypes, Planner.MenuType.Activity);
     }
-    if (allowedTypes.indexOf(Planner.MenuType.Range) > -1 && (this.selectedResources.length === 0 || !this.selectionRange.from || !this.selectionRange.to)) {
+    if (allowedTypes.includes(Planner.MenuType.Range) && (this.selectedResources.length === 0 || !this.selectionRange.from || !this.selectionRange.to)) {
       arrays.remove(allowedTypes, Planner.MenuType.Range);
     }
     return menuUtil.filter(this.menus, allowedTypes, {onlyVisible, enableDisableKeyStrokes, defaultMenuTypes: this.defaultMenuTypes});

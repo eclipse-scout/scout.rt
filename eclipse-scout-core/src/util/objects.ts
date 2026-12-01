@@ -39,7 +39,7 @@ export const objects = {
     let propertyName;
     filter = arrays.ensure(filter);
     for (propertyName in source) {
-      if (filter.length === 0 || filter.indexOf(propertyName) !== -1) {
+      if (filter.length === 0 || filter.includes(propertyName)) {
         dest[propertyName] = source[propertyName];
       }
     }
@@ -91,7 +91,7 @@ export const objects = {
     let propertyName;
     filter = arrays.ensure(filter);
     for (propertyName in source) {
-      if (Object.prototype.hasOwnProperty.call(source, propertyName) && (filter.length === 0 || filter.indexOf(propertyName) !== -1)) {
+      if (Object.prototype.hasOwnProperty.call(source, propertyName) && (filter.length === 0 || filter.includes(propertyName))) {
         dest[propertyName] = source[propertyName];
       }
     }

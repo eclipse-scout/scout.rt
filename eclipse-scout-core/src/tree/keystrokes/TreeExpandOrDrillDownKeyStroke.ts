@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -46,7 +46,7 @@ export class TreeExpandOrDrillDownKeyStroke extends AbstractTreeNavigationKeyStr
     } else {
       let visibleChildNodes = currentNode.childNodes.filter(node => {
         // Filter using isFilterAccepted does not work because node.filterAccepted is wrong for visible child nodes of a lazy expanded node
-        return this.field.visibleNodesFlat.indexOf(node) > -1;
+        return this.field.visibleNodesFlat.includes(node);
       });
       if (visibleChildNodes.length > 0) {
         this.selectNodesAndReveal(visibleChildNodes[0], true);

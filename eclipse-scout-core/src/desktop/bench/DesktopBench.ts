@@ -435,7 +435,7 @@ export class DesktopBench extends Widget implements DesktopBenchModel {
     }
     let hasDimmedBackground = false;
     if (this.outlineContent.cssClass) {
-      hasDimmedBackground = this.outlineContent.cssClass.indexOf('dimmed-background') > -1;
+      hasDimmedBackground = this.outlineContent.cssClass.includes('dimmed-background');
     }
     this.toggleCssClass('outline-content-has-dimmed-background', hasDimmedBackground);
   }

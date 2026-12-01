@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -40,7 +40,7 @@ export class TileTextFilter {
     if (strings.empty(filterText)) {
       return false;
     }
-    return filterText.indexOf(this.text) > -1;
+    return filterText.includes(this.text);
   }
 
   protected _plainTextForTile(tile: Tile): string {

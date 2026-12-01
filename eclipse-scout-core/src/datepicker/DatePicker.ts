@@ -129,7 +129,7 @@ export class DatePicker extends Widget implements DatePickerModel {
     // Remove the obsolete months
     if (this.rendered) {
       this.months.forEach(month => {
-        if (mappedMonths.indexOf(month) < 0 && month.rendered) {
+        if (!mappedMonths.includes(month) && month.rendered) {
           month.$container.remove();
         }
       });

@@ -1390,7 +1390,7 @@ export class Calendar extends Widget implements CalendarModel {
     // Main grid: loop all days and set value and class
     for (w = 0; w < this.monthViewNumberOfWeeks; w++) {
       for (d = 0; d < 7; d++) {
-        if (this.workDayIndices.indexOf(date.getDay()) === -1) {
+        if (!this.workDayIndices.includes(date.getDay())) {
           cssClass = date.getMonth() !== currentMonth ? ' weekend-out' : ' weekend';
         } else {
           cssClass = date.getMonth() !== currentMonth ? ' out' : '';
@@ -1430,7 +1430,7 @@ export class Calendar extends Widget implements CalendarModel {
       date = dates.firstDayOfWeek(exactDate, 1);
 
       for (d = 0; d < 7; d++) {
-        if (this.workDayIndices.indexOf(date.getDay()) === -1) {
+        if (!this.workDayIndices.includes(date.getDay())) {
           cssClass = date.getMonth() !== currentMonth ? ' weekend-out' : ' weekend';
         } else {
           cssClass = date.getMonth() !== currentMonth ? ' out' : '';

@@ -52,7 +52,7 @@ export class LayoutValidator {
     // Don't insert if already inserted...
     // Info: when component is already in list but no one triggers validation,
     // validation is never scheduled that's why we call scheduleValidation here.
-    if (this._invalidComponents.indexOf(htmlComp) >= 0) {
+    if (this._invalidComponents.includes(htmlComp)) {
       this._scheduleValidation(); // ... but schedule validation
       return;
     }

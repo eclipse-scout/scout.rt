@@ -1043,7 +1043,7 @@ export class ChartTableControl extends TableControl implements ChartTableControl
         return null;
       }
     }
-    if (axis.indexOf(null) !== -1) {
+    if (axis.includes(null)) {
       if (label === axis.max) {
         label = null;
       } else if (label > axis.max) {

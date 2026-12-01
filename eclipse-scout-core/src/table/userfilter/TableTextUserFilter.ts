@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -42,6 +42,6 @@ export class TableTextUserFilter extends TableUserFilter implements TableTextUse
       this._cachedTextLowerCase = text.toLowerCase();
     }
     rowText = rowText.trim().toLowerCase();
-    return rowText.indexOf(this._cachedTextLowerCase) > -1;
+    return rowText.includes(this._cachedTextLowerCase);
   }
 }

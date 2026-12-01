@@ -116,7 +116,7 @@ export class TableMatrix {
 
     // add a key to the axis
     keyAxis.add = k => {
-      if (keyAxis.indexOf(k) === -1) {
+      if (!keyAxis.includes(k)) {
         keyAxis.push(k);
       }
     };
@@ -476,7 +476,7 @@ export class TableMatrix {
       key.max = arrays.max(key);
 
       // null value should be handled as first value (in charts)
-      if (key.indexOf(null) !== -1) {
+      if (key.includes(null)) {
         key.max = key.max + 1;
       }
 
@@ -510,7 +510,7 @@ export class TableMatrix {
       let values = colCount[count][1] as any[];
       for (let row of this._rows) {
         let cellValue = column.cellValueOrTextForCalculation(row);
-        if (values.indexOf(cellValue) === -1) {
+        if (!values.includes(cellValue)) {
           values.push(cellValue);
         }
       }

@@ -96,7 +96,7 @@ export class App extends EventEmitter {
    * @see AppModel.bootstrappers
    */
   static addBootstrapper(bootstrapper: () => Promise<void>) {
-    if (bootstrappers.indexOf(bootstrapper) > -1) {
+    if (bootstrappers.includes(bootstrapper)) {
       throw new Error('Bootstrapper is already registered.');
     }
     bootstrappers.push(bootstrapper);

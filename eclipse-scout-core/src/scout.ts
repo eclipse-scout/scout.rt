@@ -341,7 +341,7 @@ export const scout = {
     if (args.length === 1 && Array.isArray(args[0])) {
       argsToCheck = args[0];
     }
-    return argsToCheck.indexOf(value) !== -1;
+    return argsToCheck.includes(value);
   },
 
   create,

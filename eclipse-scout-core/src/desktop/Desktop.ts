@@ -1065,7 +1065,7 @@ export class Desktop extends Widget implements DesktopModel, DisplayParent {
       let overlays = this.$overlaySeparator.nextAll().toArray();
       let nextSiblings = [];
       // If the element is an overlay, get all next siblings and exclude them because they must not be covered
-      if (element.$container && overlays.indexOf(element.$container[0]) > -1) {
+      if (element.$container && overlays.includes(element.$container[0])) {
         nextSiblings = element.$container.nextAll().toArray();
       }
 
@@ -1085,7 +1085,7 @@ export class Desktop extends Widget implements DesktopModel, DisplayParent {
       }
 
       $glassPaneTargets = $glassPaneTargets.filter((i, targetElem) => {
-        if (nextSiblings.indexOf(targetElem) > -1) {
+        if (nextSiblings.includes(targetElem)) {
           return false;
         }
         if (targetElem === topMostElement) {

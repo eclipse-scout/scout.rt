@@ -94,7 +94,7 @@ export const strings = {
     if (!string) {
       return false;
     }
-    return string.indexOf(searchFor) > -1;
+    return string.includes(searchFor);
   },
 
   startsWith(fullString: string, startString: string): boolean {
