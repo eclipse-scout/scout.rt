@@ -433,7 +433,7 @@ export class ChartTableControl extends TableControl implements ChartTableControl
   protected _plainAxisText(column: Column<any>, text: string): string {
     if (column.headerHtmlEnabled) {
       let plainText = strings.plainText(text);
-      return plainText.replace(/\n/g, ' ');
+      return plainText.replaceAll('\n', ' ');
     }
     return text;
   }
