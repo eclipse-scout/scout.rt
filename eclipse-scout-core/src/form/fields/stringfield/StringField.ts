@@ -62,7 +62,7 @@ export class StringField extends BasicField<string> implements StringFieldModel 
     UPPER: 'A' /* IStringField.FORMAT_UPPER */
   } as const;
 
-  static TRIM_REGEXP = new RegExp('^(\\s*)(.*?)(\\s*)$');
+  static TRIM_REGEXP = /^(\s*)(.*?)(\s*)$/;
 
   /**
    * Resolves the text key if value contains one.

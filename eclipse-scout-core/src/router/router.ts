@@ -38,7 +38,7 @@ export const router = {
 
   activate(location?: string) {
     if (!location) {
-      let regexp = new RegExp('[^/]*$'); // match everything after last slash
+      let regexp = /[^/]*$/; // match everything after last slash
       let matches = regexp.exec(document.location.href);
       location = matches[0];
     }
