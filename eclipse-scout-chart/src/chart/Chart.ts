@@ -385,7 +385,7 @@ export class Chart extends Widget implements ChartModel {
   handleValueClick(clickedItem: ClickObject, originalEvent?: Event) {
     if (this.config.options.checkable) {
       let checkedItems = [...this.checkedItems],
-        checkedItem = checkedItems.filter(item => item.datasetIndex === clickedItem.datasetIndex && item.dataIndex === clickedItem.dataIndex)[0];
+        checkedItem = checkedItems.find(item => item.datasetIndex === clickedItem.datasetIndex && item.dataIndex === clickedItem.dataIndex);
       if (checkedItem) {
         arrays.remove(checkedItems, checkedItem);
       } else {
