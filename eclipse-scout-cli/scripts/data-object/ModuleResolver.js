@@ -16,7 +16,8 @@ const fs = require('fs');
 const path = require('path');
 const ts = require('typescript');
 const TypeReferenceResolver = require('./TypeReferenceResolver');
-const REGISTER_NS_PATTERN = new RegExp('\\.registerNamespace\\s*\\(\'(\\w+)\'\\s*,');
+const REGISTER_NS_FUNCTION = 'registerNamespace';
+const REGISTER_NS_PATTERN = new RegExp(`\\.${REGISTER_NS_FUNCTION}\\s*\\(\\s*(['"])(\\w+)\\1\\s*,`);
 const JS_COMMENTS_PATTERN = new RegExp('\\/\\*[\\s\\S]*?\\*\\/|(?<=[^:])\\/\\/.*|^\\/\\/.*', 'g');
 const TS_EXTENSIONS = new Set([ts.Extension.Ts, ts.Extension.Tsx, ts.Extension.Dts, ts.Extension.Mts, ts.Extension.Cts, ts.Extension.Dmts, ts.Extension.Dcts]);
 const STAR_EXPORT_PATTERN = new RegExp('export\\s*\\*');
@@ -34,7 +35,15 @@ module.exports = class ModuleResolver {
     this._typeReferenceResolversByFilePath = new Map();
     this._typeReferenceResolversBySourceFile = new WeakMap();
     this._filesByPath = new Map();
+    this._checkedFilePaths = new Set();
     this.ownModuleNamespace = null;
+  }
+
+  /**
+   * Lets the next access to a file check again whether it changed. Call it before each compilation in watch mode.
+   */
+  invalidateFiles() {
+    this._checkedFilePaths.clear();
   }
 
   /**
@@ -101,13 +110,18 @@ module.exports = class ModuleResolver {
   }
 
   /**
-   * Reads the given file if it changed since the last call.
+   * Reads the given file if it changed since the last call. Each file is checked once until {@link invalidateFiles} is called.
    * @returns {{mtimeMs: number, text: string}|null} null if the file does not exist.
    */
   _readFile(filePath) {
     let file = this._filesByPath.get(filePath);
+    if (this._checkedFilePaths.has(filePath)) {
+      return file || null;
+    }
+    this._checkedFilePaths.add(filePath);
     const mtimeMs = fs.statSync(filePath, {throwIfNoEntry: false})?.mtimeMs;
     if (mtimeMs === undefined) {
+      this._filesByPath.delete(filePath);
       return null;
     }
     if (file?.mtimeMs !== mtimeMs) {
@@ -153,12 +167,12 @@ module.exports = class ModuleResolver {
    *
    * @param filePath {string} A file inside the module (e.g. a file resolved by resolveModuleFile).
    * @param ownModuleFilePath {string} A file of the module currently built. ownModuleNamespace is used for this module if set.
-   * @returns {string} The namespace or undefined.
+   * @returns {string|null} The namespace or null if the module does not register one.
    */
   resolveNamespace(filePath, ownModuleFilePath) {
     const moduleRoot = this._getModuleRoot(path.dirname(filePath));
     let namespace = this._namespaceByModuleRoot.get(moduleRoot);
-    if (!namespace) {
+    if (!this._namespaceByModuleRoot.has(moduleRoot)) {
       if (this.ownModuleNamespace && moduleRoot === this._getModuleRoot(path.dirname(ownModuleFilePath))) {
         namespace = this.ownModuleNamespace;
       } else {
@@ -193,10 +207,13 @@ module.exports = class ModuleResolver {
   _parseFromRegister(root) {
     let namespace = null;
     this._visitFiles(root, filePath => {
-      const content = fs.readFileSync(filePath, 'utf-8').toString();
+      const content = fs.readFileSync(filePath, 'utf-8');
+      if (!content.includes(REGISTER_NS_FUNCTION)) {
+        return true;
+      }
       const result = REGISTER_NS_PATTERN.exec(content.replaceAll(JS_COMMENTS_PATTERN, ''));
-      if (result?.length === 2) {
-        namespace = result[1];
+      if (result) {
+        namespace = result[2];
         return false; // abort
       }
       return true;
@@ -211,8 +228,8 @@ module.exports = class ModuleResolver {
    */
   _visitFiles(root, callback) {
     const buf = this._readDir(root);
-    while (buf.length) {
-      const dirent = buf.shift(); // remove first
+    for (let i = 0; i < buf.length; i++) {
+      const dirent = buf[i];
       const filePath = path.join(dirent.parentPath || dirent.path, dirent.name);
       if (dirent.isFile()) {
         const cont = callback(filePath);
@@ -262,12 +279,17 @@ module.exports = class ModuleResolver {
 
   /**
    * @param sourceFileDir {string}
-   * @returns {string}
+   * @returns {string|null} The first directory containing a package.json, starting at the given directory. null if there is none.
    */
   _findModuleRoot(sourceFileDir) {
-    while (sourceFileDir && !fs.existsSync(path.join(sourceFileDir, 'package.json'))) {
-      sourceFileDir = path.dirname(sourceFileDir);
+    let dir = sourceFileDir;
+    while (dir && !fs.existsSync(path.join(dir, 'package.json'))) {
+      const parent = path.dirname(dir);
+      if (parent === dir) {
+        return null; // file system root
+      }
+      dir = parent;
     }
-    return sourceFileDir.replaceAll('\\', '/');
+    return dir ? dir.replaceAll('\\', '/') : null;
   }
 };

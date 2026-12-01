@@ -16,8 +16,8 @@ const scoutBuild = require('../constants');
 function fileListFilter(fileName) {
   return path.basename(fileName) !== scoutBuild.fileListName
     && !fileName.endsWith('.LICENSE')
-    && !fileName.endsWith('d.ts')
-    && !fileName.endsWith('d.ts.map');
+    && !fileName.endsWith('.d.ts')
+    && !fileName.endsWith('.d.ts.map');
 }
 
 module.exports = {

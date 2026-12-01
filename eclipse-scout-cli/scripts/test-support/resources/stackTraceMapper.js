@@ -48,5 +48,5 @@ function mapStackTraceWithRealXmlHttpRequest(error, structuredStackTrace) {
 try {
   Error.prepareStackTrace = mapStackTraceWithRealXmlHttpRequest;
 } catch (e) {
-  console.log('Unable to install source-mapped-stacktrace mapper.', e);
+  console.log('⚠️ Unable to install source-mapped-stacktrace mapper.', e);
 }

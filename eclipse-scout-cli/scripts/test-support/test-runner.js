@@ -49,16 +49,16 @@ async function runTests(args) {
     return;
   }
   if (exitCode === exitCodes.success) {
-    console.log('All tests passed.');
+    console.log('✅ All tests passed.');
   } else if (exitCode === exitCodes.testFailures) {
-    console.log('There are test failures.');
+    console.log('❌ There are test failures.');
     // the tests could be executed: the build continues even if tests fail
     process.exitCode = exitCodes.success;
   } else if (exitCode === exitCodes.webpackError) {
-    console.log('Webpack build failed. See webpack output for details.');
+    console.log('💥 Webpack build failed. See webpack output for details.');
     process.exitCode = exitCode;
   } else {
-    console.log(`Error in test execution. Exit code: ${exitCode}.`);
+    console.log(`💥 Error in test execution. Exit code: ${exitCode}.`);
     process.exitCode = exitCode;
   }
 }
@@ -69,7 +69,7 @@ async function runTests(args) {
 async function executeTests(args) {
   const config = loadConfig(args);
   if (!config) {
-    console.log(`Skipping tests (config file ${scoutBuildConstants.testConfigFileName} not found)`);
+    console.log(`⏭️ Skipping tests (config file ${scoutBuildConstants.testConfigFileName} not found)`);
     return null;
   }
   const helperFiles = copyHelpers(config.helpers);
@@ -87,7 +87,7 @@ async function executeTests(args) {
     return [createConsoleReporter(), junitReporter];
   };
   const result = await runWithChrome(jbr, runnerConfig, createReporters, config.headless);
-  console.log(`JUnit report: ${junitReporter.file}`);
+  console.log(`📊 JUnit report: ${junitReporter.file}`);
   return computeExitCode(result, junitReporter);
 }
 
@@ -98,7 +98,7 @@ async function executeTests(args) {
 async function startTestServer(args) {
   const config = loadConfig({...args, webpackArgs: {...args.webpackArgs, watch: true}});
   if (!config) {
-    console.log(`Test server not started (config file ${scoutBuildConstants.testConfigFileName} not found)`);
+    console.log(`⏭️ Test server not started (config file ${scoutBuildConstants.testConfigFileName} not found)`);
     return;
   }
   const jbr = require('jasmine-browser-runner');
@@ -110,7 +110,7 @@ async function startTestServer(args) {
   let stopping = null;
   const stop = () => {
     stopping ||= (async () => {
-      console.log('Stopping test server');
+      console.log('🛑 Stopping test server');
       if (watching) {
         await new Promise(resolve => watching.close(resolve));
       }
@@ -139,10 +139,10 @@ async function startTestServer(args) {
           return;
         }
         if (!driver.connectionClosed) {
-          console.error('Test run failed', err);
+          console.error('❌ Test run failed', err);
           return;
         }
-        console.log(`The browser has been closed. Open ${serverUrl(server)}/ in a browser to run the specs.`);
+        console.log(`🌐 The browser has been closed. Open ${serverUrl(server)}/ in a browser to run the specs.`);
         const closedDriver = driver;
         driver = null;
         await closedDriver.close();
@@ -170,34 +170,42 @@ async function startTestServer(args) {
   }, config.port);
   server = new jbr.Server(runnerConfig);
   await server.start();
-  console.log(`Test server running at ${serverUrl(server)}/ (append ?spec=<text> to run selected specs only)`);
+  console.log(`🧪 Test server running at ${serverUrl(server)}/ (append ?spec=<text> to run selected specs only)`);
 
   if (config.openBrowser) {
     try {
       driver = await CdpDriver.launch({headless: false});
     } catch (err) {
-      console.warn(`Unable to start Chrome, open ${serverUrl(server)}/ in a browser manually.`, err.message);
+      console.warn(`⚠️ Unable to start Chrome, open ${serverUrl(server)}/ in a browser manually.`, err.message);
     }
   }
   runSpecs();
 }
 
 /**
- * Stops a test server started with startTestServer. The port is read from the test config of the module in the current working directory.
+ * Stops a test server started with startTestServer. The port is the argument --port or, if it is not set, read from the test config of the module in the current working directory.
  */
 async function stopTestServer(args) {
-  const config = loadConfig(args);
-  if (!config) {
-    console.log(`No test server stopped (config file ${scoutBuildConstants.testConfigFileName} not found)`);
-    return;
+  let port = args.port;
+  if (port === undefined) {
+    const config = loadConfig(args);
+    if (!config) {
+      console.log(`⏭️ No test server stopped (config file ${scoutBuildConstants.testConfigFileName} not found)`);
+      return;
+    }
+    port = config.port;
   }
-  const port = config.port;
   try {
     // noinspection HttpUrlsUsage
     const response = await fetch(`http://${HOST}:${port}${STOP_PATH}`, {method: 'POST', headers: {[STOP_HEADER]: 'true'}});
-    console.log(await response.text());
+    if (!response.ok) {
+      console.log(`⚠️ Unable to stop the test server on port ${port}: HTTP ${response.status}`);
+      process.exitCode = exitCodes.error;
+      return;
+    }
+    console.log(`🛑 ${await response.text()}`);
   } catch (err) {
-    console.log(`No test server running on port ${port}`);
+    console.log(`💤 No test server running on port ${port}`);
   }
 }
 
@@ -250,13 +258,13 @@ function build(config, onRebuild) {
       if (err || stats.hasErrors()) {
         console.error(err || stats.toString({all: false, errors: true, colors: true}));
         if (watch) {
-          console.log('Waiting for file changes');
+          console.log('👀 Waiting for file changes');
         } else {
           reject(new Error('Webpack build failed'));
         }
         return;
       }
-      console.log(`Spec bundle built in ${stats.endTime - stats.startTime} ms`);
+      console.log(`📦 Spec bundle built in ${stats.endTime - stats.startTime} ms`);
       if (firstBuild) {
         firstBuild = false;
         resolve(watching);
@@ -273,20 +281,22 @@ function build(config, onRebuild) {
 }
 
 /**
- * Copies the helper files to the helpers directory of the test output. The file names are prefixed with their index to keep the order.
- * @returns {string[]} the names of the copied helper files in the order of loading
+ * Copies each helper file and its source map to a separate subdirectory of the helpers directory of the test output, named after its index.
+ * @returns {string[]} the paths of the copied helper files relative to the helpers directory, in the order of loading
  */
 function copyHelpers(helpers) {
   const helpersDir = path.resolve(scoutBuildConstants.outDir.target, scoutBuildConstants.outDir.distTest, scoutBuildConstants.outSubDir.testHelpers);
   fs.rmSync(helpersDir, {recursive: true, force: true});
-  fs.mkdirSync(helpersDir, {recursive: true});
   return helpers.map((file, index) => {
-    const fileName = `${String(index).padStart(2, '0')}-${path.basename(file)}`;
-    fs.copyFileSync(file, path.join(helpersDir, fileName));
+    const subDir = String(index).padStart(2, '0');
+    const fileName = path.basename(file);
+    const targetDir = path.join(helpersDir, subDir);
+    fs.mkdirSync(targetDir, {recursive: true});
+    fs.copyFileSync(file, path.join(targetDir, fileName));
     if (fs.existsSync(file + '.map')) {
-      fs.copyFileSync(file + '.map', path.join(helpersDir, path.basename(file) + '.map'));
+      fs.copyFileSync(file + '.map', path.join(targetDir, fileName + '.map'));
     }
-    return fileName;
+    return `${subDir}/${fileName}`;
   });
 }
 
@@ -356,7 +366,7 @@ async function runWithChrome(jbr, runnerConfig, createReporters, headless) {
     driver = await CdpDriver.launch({headless});
     const browserName = await driver.browserName();
     const runner = new jbr.Runner({webdriver: driver, reporters: createReporters(browserName), host: serverUrl(server)});
-    console.log(`Running tests in ${browserName}...`);
+    console.log(`🧪 Running tests in ${browserName}...`);
     return await runner.run(runnerConfig);
   } finally {
     removeTerminationHandler();
@@ -380,7 +390,7 @@ function onTermination(cleanup) {
       process.exit(exitCode);
     }
     terminating = true;
-    console.log(`Received ${signal}, cleaning up`);
+    console.log(`🧹 Received ${signal}, cleaning up`);
     cleanup()
       .catch(err => console.error(err))
       .finally(() => process.exit(exitCode));
@@ -407,13 +417,15 @@ function computeExitCode(result, junitReporter) {
     return exitCodes.success;
   }
   const loadError = (result.failedExpectations || []).some(f => f.globalErrorType === 'load');
-  if (result.overallStatus === 'failed' && !loadError && junitReporter.stats.total > 0) {
+  if (result.overallStatus === 'failed' && !loadError && junitReporter.stats.specs > 0) {
     return exitCodes.testFailures;
   }
   return exitCodes.error;
 }
 
 module.exports = {
+  exitCodes,
+  computeExitCode,
   runTests,
   startTestServer: args => withErrorExitCode(() => startTestServer(args)),
   stopTestServer: args => withErrorExitCode(() => stopTestServer(args))

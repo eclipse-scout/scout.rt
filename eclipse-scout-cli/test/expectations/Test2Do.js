@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
 var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
@@ -72,6 +81,10 @@ export var ImportedStringEnum;
     ImportedStringEnum["A"] = "a";
     ImportedStringEnum["B"] = "b";
 })(ImportedStringEnum || (ImportedStringEnum = {}));
+export const IMPORTED_TYPE_NAME = 'test.ImportedTypeName';
+export const TYPE_NAMES = {
+    NESTED: 'test.NestedTypeName'
+};
 window["scout"]["DataObjectInventory"].get().add(Test2Do, "test.Test2", "test.Test2Do");
 window["scout"]["DataObjectInventory"].get().add(TestSpecialTypesDo, "test.TestSpecialTypes", "test.TestSpecialTypesDo");
 window["scout"]["DataObjectInventory"].get().add(DerivedFromAbstractDo, "test.DerivedFromAbstract", "test.DerivedFromAbstractDo");
