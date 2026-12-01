@@ -194,7 +194,7 @@ $.throttle = (fx, delay) => {
   let lastExecution;
   return function(...args) {
     let that = this;
-    let now = new Date().getTime();
+    let now = Date.now();
     let callFx = () => {
       lastExecution = now;
       fx.apply(that, args);
