@@ -142,7 +142,7 @@ export class TreeProposalChooser<TValue> extends ProposalChooser<TValue, Tree, P
     }
     let allTreeNodes = objects.values(this.content.nodesMap) as ProposalTreeNode<TValue>[];
     let treeNode = arrays.find(allTreeNodes, node => {
-      return node.lookupRow.key === currentValue;
+      return objects.equals(node.lookupRow.key, currentValue);
     });
     if (treeNode) {
       this.content.selectNode(treeNode);

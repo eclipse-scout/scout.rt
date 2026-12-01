@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -8,8 +8,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 import {
-  aria, arrays, Cell, Column, ColumnDescriptor, ColumnModel, ListBoxAriaRules, lookupField, LookupRow, ObjectOrChildModel, objects, ProposalChooser, scout, SmartFieldLookupResult, Table, TableLayoutResetter, TableRow,
-  TableRowClickEvent, TableRowModel, TableRowsSelectedEvent
+  aria, arrays, Cell, Column, ColumnDescriptor, ColumnModel, ListBoxAriaRules, lookupField, LookupRow, ObjectOrChildModel, objects, ProposalChooser, scout, SmartFieldLookupResult, Table, TableLayoutResetter, TableRow, TableRowClickEvent,
+  TableRowModel, TableRowsSelectedEvent
 } from '../../../index';
 
 export class TableProposalChooser<TValue> extends ProposalChooser<TValue, Table, TableRow> {
@@ -139,7 +139,7 @@ export class TableProposalChooser<TValue> extends ProposalChooser<TValue, Table,
       return;
     }
     let tableRow = arrays.find(this.content.rows, row => {
-      return row.lookupRow.key === currentValue;
+      return objects.equals(row.lookupRow.key, currentValue);
     });
     if (tableRow) {
       this.content.selectRow(tableRow);

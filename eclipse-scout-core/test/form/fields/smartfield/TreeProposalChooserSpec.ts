@@ -5,9 +5,13 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * SPDX-License-Identifier: EPL-2.0
+ * AI Disclosure: This file was partially AI-generated.
+ * The AI-generated portions are made available under CC0-1.0
+ * and not subject to the project's licence.
+ *
+ * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
  */
-import {LookupRow, scout, SmartField, SmartFieldPopup, StaticLookupCall, TreeProposalChooser} from '../../../../src/index';
+import {BaseDoEntity, LookupRow, scout, SmartField, SmartFieldPopup, StaticLookupCall, TreeProposalChooser} from '../../../../src/index';
 import {QueryBy} from '../../../../src';
 
 describe('TreeProposalChooser', () => {
@@ -238,6 +242,56 @@ describe('TreeProposalChooser', () => {
       expect(chooser.content.nodes[1].childNodes.length).toBe(1);
       expect(chooser.content.nodes[1].childNodes[0].text).toBe('Child Value 2');
       expect(chooser.content.nodes[1].childNodes[0].parentNode).toBe(chooser.content.nodes[1]);
+    });
+  });
+
+  describe('trySelectCurrentValue', () => {
+
+    it('selects current value', async () => {
+      const smartField = scout.create((SmartField<number>), {
+        parent: session.desktop,
+        browseHierarchy: true,
+        lookupCall: {
+          objectType: StaticLookupCall,
+          data: [
+            [1, 'Value 1'],
+            [2, 'Value 2'],
+            [3, 'Child Value 2', 2]
+          ]
+        }
+      });
+      smartField.render();
+      smartField.$field.focus();
+      smartField.setValue(3);
+      await smartField.when('lookupCallDone');
+      await smartField.openPopup(true);
+
+      const chooser = (smartField.popup as SmartFieldPopup<number>).proposalChooser;
+      expect(chooser.content.selectedNode().text).toBe('Child Value 2');
+    });
+
+    it('selects current value (BaseDoEntity)', async () => {
+      const smartField = scout.create((SmartField<BaseDoEntity>), {
+        parent: session.desktop,
+        browseHierarchy: true,
+        lookupCall: {
+          objectType: StaticLookupCall,
+          data: [
+            [scout.create(BaseDoEntity, {id: 1} as any), 'Value 1'],
+            [scout.create(BaseDoEntity, {id: 2} as any), 'Value 2'],
+            [scout.create(BaseDoEntity, {id: 3} as any), 'Value 3']
+          ]
+        }
+      });
+      smartField.render();
+      smartField.$field.focus();
+      // key is equal but not identical to the key of the lookup row in the proposal chooser
+      smartField.setValue(scout.create(BaseDoEntity, {id: 2} as any));
+      await smartField.when('lookupCallDone');
+      await smartField.openPopup(true);
+
+      const chooser = (smartField.popup as SmartFieldPopup<BaseDoEntity>).proposalChooser;
+      expect(chooser.content.selectedNode().text).toBe('Value 2');
     });
   });
 });
