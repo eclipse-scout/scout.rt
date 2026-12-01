@@ -47,7 +47,7 @@ Changes the version of all modules of the pnpm workspace to a snapshot version w
 
 #### `version:snapshot:dependencies`
 
-Currently does nothing, as no update is necessary for snapshot dependencies which are not part of the pnpm workspace. Supports `--workspaceRoot` and `--dryrun` (see `version:snapshot`).
+Currently, does nothing, as no update is necessary for snapshot dependencies which are not part of the pnpm workspace. Supports `--workspaceRoot` and `--dryrun` (see `version:snapshot`).
 
 #### `version:release`
 
@@ -55,7 +55,7 @@ Replaces the snapshot versions of the modules of the pnpm workspace with the giv
 
 | Option            | Type    | Default | Description                                                                                                         |
 |-------------------|---------|---------|---------------------------------------------------------------------------------------------------------------------|
-| `--newVersion`    | string  |         | New version of the modules. Required unless `--mapping` is given.                                                   |
+| `--newVersion`    | string  |         | New version of the modules. Required unless `--useRegexMap` and `--mapping` are given.                              |
 | `--useRegexMap`   | boolean | `false` | Use the `--mapping` to determine the version of each module (for workspaces whose modules have different versions). |
 | `--mapping`       |         |         | See `version:release:dependencies`.                                                                                 |
 | `--workspaceRoot` | string  |         | See `version:snapshot`.                                                                                             |
@@ -66,12 +66,21 @@ Replaces the snapshot versions of the modules of the pnpm workspace with the giv
 
 Updates snapshot dependencies that are not part of the pnpm workspace to the release versions of the given mapping.
 
-| Option                                         | Type    | Default | Description                                                                                       |
-|------------------------------------------------|---------|---------|---------------------------------------------------------------------------------------------------|
-| `--mapping.<n>.regex`, `--mapping.<n>.version` | string  |         | One or more mappings. A dependency whose name starts with `regex` gets the corresponding version. |
-| `--workspaceRoot`                              | string  |         | See `version:snapshot`.                                                                           |
-| `--dryrun`                                     | boolean | `false` | See `version:snapshot`.                                                                           |
-| `--verbose`                                    | boolean | `false` | More logging.                                                                                     |
+| Option                                         | Type    | Default | Description                                                                                    |
+|------------------------------------------------|---------|---------|------------------------------------------------------------------------------------------------|
+| `--mapping.<n>.regex`, `--mapping.<n>.version` | string  |         | One or more mappings. A dependency whose name starts with a match of `regex` gets the version. |
+| `--workspaceRoot`                              | string  |         | See `version:snapshot`.                                                                        |
+| `--dryrun`                                     | boolean | `false` | See `version:snapshot`.                                                                        |
+| `--verbose`                                    | boolean | `false` | More logging.                                                                                  |
+
+The value of `--mapping.<n>.regex` is a [regular expression](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions) matched
+at the start of the module name (`^<regex>`), not a literal prefix:
+
+- Special characters must be escaped to be matched literally, e.g. `@scope/a\.b` (otherwise `.` matches any character, so `@scope/a.b` also matches `@scope/aXb`).
+- The match does not need to cover the whole name: `@eclipse-scout` matches `@eclipse-scout/core` and `@eclipse-scout-other/core`. Use `@eclipse-scout/` to
+  match the scope only, or end the regex with `$` to match the whole name.
+- The mappings are tested in the order of their number, the first matching one wins.
+- An invalid regular expression fails the command.
 
 Example:
 
@@ -82,15 +91,17 @@ releng-scripts version:release:dependencies --mapping.0.regex @your-dep --mappin
 #### `cleanup:snapshots`
 
 Deletes old snapshot modules from an Artifactory repository. Authentication uses `--apikey` (recommended) or, if not set, `--user` and `--pwd`.
+Credentials not given as arguments are read from the environment variables `ARTIFACTORY_APIKEY`, `ARTIFACTORY_USER` and `ARTIFACTORY_PWD`. Prefer them in CI:
+command line arguments are visible in the process list and in logs printing the command.
 
 | Option       | Type    | Default | Description                                              |
 |--------------|---------|---------|----------------------------------------------------------|
 | `--url`      | string  |         | URL of the Artifactory (with or without trailing slash). |
 | `--reponame` | string  |         | Name of the repository.                                  |
 | `--keep`     | number  | `5`     | Number of snapshots to keep per module and version.      |
-| `--apikey`   | string  |         | API key for authentication.                              |
-| `--user`     | string  |         | Username for authentication.                             |
-| `--pwd`      | string  |         | Password for authentication.                             |
+| `--apikey`   | string  |         | API key (default: env `ARTIFACTORY_APIKEY`).             |
+| `--user`     | string  |         | Username (default: env `ARTIFACTORY_USER`).              |
+| `--pwd`      | string  |         | Password (default: env `ARTIFACTORY_PWD`).               |
 | `--dryrun`   | boolean | `false` | Logs the snapshots to delete without deleting them.      |
 | `--verbose`  | boolean | `false` | Logs the search result.                                  |
 
@@ -150,7 +161,7 @@ and cause unmet peer dependencies wherever another version is provided.
 Optional peer dependencies declared in the `peerDependenciesMeta` only count as peer dependencies too. The dependencies of a peer dependency get overrides only
 if they are reached through a package providing it: if pnpm takes a peer dependency from another project or installs it itself, its dependencies would not be
 installed when the workspace of a nested `pnpm-workspace.yaml` is installed on its own.
-If the overrides used by the install contained an override of a peer dependency that is removed (e.g. a global override migrated from the former format, or
+If the overrides used by the `install` contained an override of a peer dependency that is removed (e.g. a global override migrated from the former format, or
 generated before a newly added package declared the dependency as peer), this override may have influenced the resolution of the peer dependency. Then the scout
 install runs `pnpm update` and the update of the overrides once more, so that the result does not change on the next install.
 
@@ -180,9 +191,8 @@ As a consequence, a manual override without parent (e.g. `lodash: 4.17.20`) does
 
 ## Deploy
 
-1. Check that there are no *.js files in the module. If there are old build artifacts: remove them first.
-2. Update version in `package.json`: set to a unique new version without `-snapshot` suffix.
-3. Run tests using npm script `npm run test`.
-4. Build using npm script `npm run build`.
-5. Deploy to a local registry to test the new package: `npm publish --registry http://127.0.0.1:4873/`.
-6. If all is fine: Deploy to real registry: `npm publish` (requires corresponding access token in your `.npmrc`).
+1. Update version in `package.json`: set to a unique new version without `-snapshot` suffix.
+2. Run tests using npm script `npm run test`.
+3. Build using npm script `npm run build`.
+4. Deploy to a local registry to test the new package: `npm publish --registry http://127.0.0.1:4873/`.
+5. If all is fine: Deploy to real registry: `npm publish` (requires corresponding access token in your `.npmrc`).

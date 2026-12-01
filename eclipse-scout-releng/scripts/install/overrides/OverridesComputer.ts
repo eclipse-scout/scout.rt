@@ -341,7 +341,7 @@ export class OverridesComputer {
         const versionDeclarations = [...versionsMap.entries()]
           .map(([version, declarations]) => `${version}: [\n  ${[...declarations.keys()].sort().join(',\n  ')}\n]`)
           .join('\n');
-        console.warn(`Dependency '${depAlias}' does not converge:\n${versionDeclarations}\n`);
+        console.warn(`⚠️ Dependency '${depAlias}' does not converge:\n${versionDeclarations}\n`);
       }
     }
   }

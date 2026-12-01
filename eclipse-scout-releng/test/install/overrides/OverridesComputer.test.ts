@@ -912,10 +912,10 @@ describe('OverridesComputer', () => {
     it('logs only non-unique dependencies from workspace packages when OWN is passed', () => {
       overridesComputer.logNonUniqueDependencyVersions();
       assert.deepEqual(warnings, [
-        'Dependency \'app-c\' does not converge:\n' +
+        '⚠️ Dependency \'app-c\' does not converge:\n' +
         '1.0.0: [\n  app-a@1.0.0\n]\n' +
         '2.0.0: [\n  app-b@1.0.0\n]\n',
-        'Dependency \'external-d\' does not converge:\n' +
+        '⚠️ Dependency \'external-d\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n'
       ]);
@@ -924,10 +924,10 @@ describe('OverridesComputer', () => {
     it('logs only non-unique dependencies from workspace packages when nothing is passed', () => {
       overridesComputer.logNonUniqueDependencyVersions();
       assert.deepEqual(warnings, [
-        'Dependency \'app-c\' does not converge:\n' +
+        '⚠️ Dependency \'app-c\' does not converge:\n' +
         '1.0.0: [\n  app-a@1.0.0\n]\n' +
         '2.0.0: [\n  app-b@1.0.0\n]\n',
-        'Dependency \'external-d\' does not converge:\n' +
+        '⚠️ Dependency \'external-d\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n'
       ]);
@@ -936,13 +936,13 @@ describe('OverridesComputer', () => {
     it('logs non-unique dependencies with up to one version coming from a external package when SINGLE_EXTERNAL is passed', () => {
       overridesComputer.logNonUniqueDependencyVersions(dependencyConvergenceLogLevel.SINGLE_EXTERNAL);
       assert.deepEqual(warnings, [
-        'Dependency \'app-c\' does not converge:\n' +
+        '⚠️ Dependency \'app-c\' does not converge:\n' +
         '1.0.0: [\n  app-a@1.0.0\n]\n' +
         '2.0.0: [\n  app-b@1.0.0\n]\n',
-        'Dependency \'external-d\' does not converge:\n' +
+        '⚠️ Dependency \'external-d\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n',
-        'Dependency \'external-e\' does not converge:\n' +
+        '⚠️ Dependency \'external-e\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0,\n  external-d@1.0.0,\n  external-d@2.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n'
       ]);
@@ -951,19 +951,19 @@ describe('OverridesComputer', () => {
     it('logs all non-unique dependencies when ALL is passed', () => {
       overridesComputer.logNonUniqueDependencyVersions(dependencyConvergenceLogLevel.ALL);
       assert.deepEqual(warnings, [
-        'Dependency \'app-c\' does not converge:\n' +
+        '⚠️ Dependency \'app-c\' does not converge:\n' +
         '1.0.0: [\n  app-a@1.0.0\n]\n' +
         '2.0.0: [\n  app-b@1.0.0\n]\n',
-        'Dependency \'external-d\' does not converge:\n' +
+        '⚠️ Dependency \'external-d\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n',
-        'Dependency \'external-e\' does not converge:\n' +
+        '⚠️ Dependency \'external-e\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0,\n  external-d@1.0.0,\n  external-d@2.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0\n]\n',
-        'Dependency \'external-f\' does not converge:\n' +
+        '⚠️ Dependency \'external-f\' does not converge:\n' +
         '1.0.0: [\n  app-c@1.0.0,\n  external-d@1.0.0,\n  external-e@1.0.0\n]\n' +
         '2.0.0: [\n  app-c@2.0.0,\n  external-d@2.0.0,\n  external-e@2.0.0\n]\n',
-        'Dependency \'external-g\' does not converge:\n' +
+        '⚠️ Dependency \'external-g\' does not converge:\n' +
         '1.0.0: [\n  external-d@1.0.0,\n  external-e@1.0.0\n]\n' +
         '2.0.0: [\n  external-d@2.0.0,\n  external-e@2.0.0\n]\n'
       ]);

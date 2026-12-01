@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -29,9 +29,34 @@ function constructPath(artifactoryUrl: string, item: SnapshotItem): string {
   return artifactoryUrl + [item.repo, item.path, item.filename].filter(part => part !== '.').join('/');
 }
 
+/**
+ * Environment variable of the API key, used if `--apikey` is not given.
+ */
+export const APIKEY_ENV = 'ARTIFACTORY_APIKEY';
+/**
+ * Environment variable of the username, used if `--user` is not given.
+ */
+export const USER_ENV = 'ARTIFACTORY_USER';
+/**
+ * Environment variable of the password, used if `--pwd` is not given.
+ */
+export const PWD_ENV = 'ARTIFACTORY_PWD';
+
+/**
+ * @param path path of a snapshot item, e.g. `@eclipse-scout/core/-/@eclipse-scout`.
+ * @returns the scope of the package, e.g. `@eclipse-scout`, or `undefined` for an unscoped package.
+ */
 function getScopeName(path: string): string {
-  const SCOPE_REGEX = /^@[\w-]+/;
-  return path.match(SCOPE_REGEX)?.[0];
+  return path.match(/^@[^/]+/)?.[0];
+}
+
+/**
+ * @returns the key grouping the snapshots of the same package and version, e.g. `@eclipse-scout/core-23.2.0` or `lodash-4.17.21`.
+ */
+function getGroupKey(item: SnapshotItem): string {
+  const scope = getScopeName(item.path);
+  const packageName = getPackageName(item.filename);
+  return scope ? `${scope}/${packageName}` : packageName;
 }
 
 /**
@@ -51,12 +76,12 @@ async function getSnapshots(artifactoryUrl: string, repoName: string, headers: R
   const data = await response.json() as SearchData;
 
   if (verbose) {
-    console.log('found items:\n' + JSON.stringify(data, null, 2));
+    console.log('🔍 found items:\n' + JSON.stringify(data, null, 2));
   }
 
   const snapshotItems = (data?.results ?? []).map(item => ({filename: item.name, path: item.path, created: new Date(item.created), repo: item.repo}));
   // group the snapshots by package and version to ensure that old versions won't be deleted e.g. groupName = @eclipse-scout/eslint-config-22.0.0
-  return Map.groupBy(snapshotItems, item => `${getScopeName(item.path)}/${getPackageName(item.filename)}`);
+  return Map.groupBy(snapshotItems, getGroupKey);
 }
 
 function calculateItemsToDelete(itemMap: Map<string, SnapshotItem[]>, noToKeep: number): SnapshotItem[] {
@@ -69,12 +94,12 @@ function calculateItemsToDelete(itemMap: Map<string, SnapshotItem[]>, noToKeep: 
 async function deleteItems(artifactoryUrl: string, items: SnapshotItem[], headers: Record<string, string>, dryrun: boolean): Promise<void> {
   let success = true;
   if (!items?.length) {
-    console.log('Nothing to cleanup');
+    console.log('✨ Nothing to cleanup');
     return;
   }
   for (const item of items) {
     const itemUrl = constructPath(artifactoryUrl, item);
-    console.log(`delete: ${itemUrl}; ${dryrun ? 'dryrun=true' : ''}`);
+    console.log(`🗑️ delete: ${itemUrl}; ${dryrun ? 'dryrun=true' : ''}`);
     if (dryrun) {
       continue;
     }
@@ -83,7 +108,7 @@ async function deleteItems(artifactoryUrl: string, items: SnapshotItem[], header
       console.log(response.status);
     } catch (error) {
       success = false;
-      console.error(`couldn't delete item: ${itemUrl}`);
+      console.error(`❌ couldn't delete item: ${itemUrl}`);
       console.error(error);
     }
   }
@@ -94,7 +119,7 @@ async function deleteItems(artifactoryUrl: string, items: SnapshotItem[], header
 }
 
 export async function doCleanup({url, apikey, user, pwd, repoName, keep = 5, dryrun = false, verbose = false}: CleanupArguments): Promise<void> {
-  console.log(`Input arguments: url=${url}; reponame=${repoName}; number of artifacts to keep=${keep}; dry-run=${dryrun}; verbose=${verbose}`);
+  console.log(`⚙️ Input arguments: url=${url}; reponame=${repoName}; number of artifacts to keep=${keep}; dry-run=${dryrun}; verbose=${verbose}`);
   if (!repoName || !url) {
     throw new Error('Please provide arguments for --url and --reponame');
   }
@@ -102,6 +127,9 @@ export async function doCleanup({url, apikey, user, pwd, repoName, keep = 5, dry
     throw new Error(`--keep must be a non-negative integer but is '${keep}'.`);
   }
 
+  apikey ||= process.env[APIKEY_ENV];
+  user ||= process.env[USER_ENV];
+  pwd ||= process.env[PWD_ENV];
   const headers: Record<string, string> = {
     'Content-Type': 'text/plain'
   };

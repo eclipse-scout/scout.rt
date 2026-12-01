@@ -13,10 +13,10 @@
  */
 
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
+import {createServer, type IncomingHttpHeaders} from 'node:http';
 import {type AddressInfo} from 'node:net';
 import {describe, it} from 'node:test';
-import {doCleanup} from '../scripts/snapshot-cleanup.ts';
+import {APIKEY_ENV, doCleanup, PWD_ENV, USER_ENV} from '../scripts/snapshot-cleanup.ts';
 
 describe('snapshot-cleanup', () => {
 
@@ -62,6 +62,44 @@ describe('snapshot-cleanup', () => {
       });
     });
 
+    it('keeps the snapshots per package of scopes containing dots and of unscoped packages', async () => {
+      const item = (path: string, name: string, day: number) => ({repo: 'npm-local', path, name: `${name}-1.0.0-snapshot.2025010${day}000000.tgz`, created: `2025-01-0${day}T00:00:00Z`});
+      const results = [
+        item('@a.b/core/-/@a.b', 'core', 1), item('@a.b/core/-/@a.b', 'core', 2),
+        item('@a.c/core/-/@a.c', 'core', 3), item('@a.c/core/-/@a.c', 'core', 4),
+        item('core/-', 'core', 5), item('core/-', 'core', 6),
+        item('other/-', 'other', 7), item('other/-', 'other', 8)
+      ];
+      await withArtifactory(results, async (baseUrl, requests) => {
+        await doCleanup({url: baseUrl, apikey: 'key', repoName: 'npm-local', keep: 1});
+        assert.deepEqual(requests.slice(1).sort(), [
+          'DELETE /npm-local/@a.b/core/-/@a.b/core-1.0.0-snapshot.20250101000000.tgz',
+          'DELETE /npm-local/@a.c/core/-/@a.c/core-1.0.0-snapshot.20250103000000.tgz',
+          'DELETE /npm-local/core/-/core-1.0.0-snapshot.20250105000000.tgz',
+          'DELETE /npm-local/other/-/other-1.0.0-snapshot.20250107000000.tgz'
+        ]);
+      });
+    });
+
+    it('authenticates with the credentials of the environment variables if no arguments are given', async () => {
+      await withEnv({[APIKEY_ENV]: 'env-key', [USER_ENV]: undefined, [PWD_ENV]: undefined}, () => withArtifactory([], async (baseUrl, _requests, _bodies, headers) => {
+        await doCleanup({url: baseUrl, repoName: 'npm-local'});
+        assert.equal(headers[0]['x-jfrog-art-api'], 'env-key');
+      }));
+      await withEnv({[APIKEY_ENV]: undefined, [USER_ENV]: 'env-user', [PWD_ENV]: 'env-pwd'}, () => withArtifactory([], async (baseUrl, _requests, _bodies, headers) => {
+        await doCleanup({url: baseUrl, repoName: 'npm-local'});
+        assert.equal(headers[0].authorization, `Basic ${Buffer.from('env-user:env-pwd').toString('base64')}`);
+      }));
+    });
+
+    it('prefers the credentials of the arguments over the environment variables', async () => {
+      await withEnv({[APIKEY_ENV]: 'env-key', [USER_ENV]: 'env-user', [PWD_ENV]: 'env-pwd'}, () => withArtifactory([], async (baseUrl, _requests, _bodies, headers) => {
+        await doCleanup({url: baseUrl, apikey: 'arg-key', repoName: 'npm-local'});
+        assert.equal(headers[0]['x-jfrog-art-api'], 'arg-key');
+        assert.equal(headers[0].authorization, undefined);
+      }));
+    });
+
     it('builds urls relative to a base path of the url', async () => {
       await withArtifactory(searchResults, async (baseUrl, requests) => {
         await doCleanup({url: `${baseUrl}/artifactory/`, apikey: 'key', repoName: 'npm-local', keep: 1});
@@ -73,13 +111,15 @@ describe('snapshot-cleanup', () => {
 
 /**
  * Starts a local HTTP server that answers the search request with the given results and every delete request with status 204.
- * The callback receives the base url of the server, the received requests as `<method> <path>` and their bodies.
+ * The callback receives the base url of the server, the received requests as `<method> <path>`, their bodies and their headers.
  */
-async function withArtifactory(searchResults: object[], callback: (baseUrl: string, requests: string[], bodies: string[]) => Promise<void>): Promise<void> {
+async function withArtifactory(searchResults: object[], callback: (baseUrl: string, requests: string[], bodies: string[], headers: IncomingHttpHeaders[]) => Promise<void>): Promise<void> {
   const requests: string[] = [];
   const bodies: string[] = [];
+  const headers: IncomingHttpHeaders[] = [];
   const server = createServer((request, response) => {
     requests.push(`${request.method} ${request.url}`);
+    headers.push(request.headers);
     let body = '';
     request.setEncoding('utf8');
     request.on('data', chunk => {
@@ -100,9 +140,29 @@ async function withArtifactory(searchResults: object[], callback: (baseUrl: stri
   const consoleLog = console.log;
   console.log = () => undefined;
   try {
-    await callback(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, requests, bodies);
+    await callback(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, requests, bodies, headers);
   } finally {
     console.log = consoleLog;
     server.close();
+  }
+}
+
+/**
+ * Sets the given environment variables (`undefined` removes one) while running the given callback and restores them afterward.
+ */
+async function withEnv(env: Record<string, string | undefined>, callback: () => Promise<void>): Promise<void> {
+  const previous = Object.fromEntries(Object.keys(env).map(name => [name, process.env[name]]));
+  const apply = (values: Record<string, string | undefined>) => Object.entries(values).forEach(([name, value]) => {
+    if (value === undefined) {
+      delete process.env[name];
+    } else {
+      process.env[name] = value;
+    }
+  });
+  apply(env);
+  try {
+    await callback();
+  } finally {
+    apply(previous);
   }
 }
