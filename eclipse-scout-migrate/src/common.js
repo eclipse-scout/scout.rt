@@ -375,7 +375,7 @@ function isFileImport(importName) {
 }
 
 export function removeEmptyLinesBetweenImports(text) {
-  return text.replaceAll(/\r\n\r\nimport /g, '\r\nimport ');
+  return text.replaceAll('\r\n\r\nimport ', '\r\nimport ');
 }
 
 function getTypeName(type) {
