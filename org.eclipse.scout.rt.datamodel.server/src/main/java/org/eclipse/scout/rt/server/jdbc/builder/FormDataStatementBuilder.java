@@ -114,7 +114,7 @@ import org.slf4j.LoggerFactory;
 public class FormDataStatementBuilder implements DataModelConstants {
   private static final Logger LOG = LoggerFactory.getLogger(FormDataStatementBuilder.class);
   @SuppressWarnings("bsiRulesDefinition:htmlInString")
-  private static final Pattern PLAIN_ATTRIBUTE_PATTERN = Pattern.compile("(<attribute>)([a-zA-Z_][a-zA-Z0-9_]*)(</attribute>)");
+  private static final Pattern PLAIN_ATTRIBUTE_PATTERN = Pattern.compile("(<attribute>)([a-zA-Z_]\\w*)(</attribute>)");
 
   /**
    * Strategy used in

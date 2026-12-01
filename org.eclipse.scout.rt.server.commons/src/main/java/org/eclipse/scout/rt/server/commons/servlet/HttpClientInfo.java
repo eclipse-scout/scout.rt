@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -600,7 +600,7 @@ public class HttpClientInfo {
     // Searches for 3 groups containing numbers separated with a dot.
     // Group 3 is optional (MSIE only has a major and a minor version, no micro)
     versionString = versionString.replaceAll("^[/\\s]*", "");
-    Matcher matcher = Pattern.compile("([0-9]+)\\.([0-9]+)[\\.]?([0-9]*)").matcher(versionString);
+    Matcher matcher = Pattern.compile("(\\d+)\\.(\\d+)[\\.]?(\\d*)").matcher(versionString);
 
     int[] vArr = {0, 0, 0};
     if (matcher.matches()) {

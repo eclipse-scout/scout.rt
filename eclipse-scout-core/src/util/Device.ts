@@ -391,11 +391,11 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
       userAgent = this.userAgent;
 
     if (this.system === System.IOS) {
-      versionRegex = / OS ([0-9]+\.?[0-9]*)/;
+      versionRegex = / OS (\d+\.?\d*)/;
       // replace all _ with .
       userAgent = userAgent.replace(/_/g, '.');
     } else if (this.system === System.WINDOWS) {
-      versionRegex = /Windows NT ([0-9]+\.?[0-9]*)/;
+      versionRegex = /Windows NT (\d+\.?\d*)/;
     }
 
     if (versionRegex) {
@@ -438,22 +438,22 @@ export class Device extends PropertyEventEmitter implements DeviceModel, ObjectW
       // additionally in new version the version-number after Trident/ is not the browser-version
       // but the engine-version.
       if (userAgent.includes('MSIE')) {
-        versionRegex = /MSIE ([0-9]+\.?[0-9]*)/;
+        versionRegex = /MSIE (\d+\.?\d*)/;
       } else {
-        versionRegex = /rv:([0-9]+\.?[0-9]*)/;
+        versionRegex = /rv:(\d+\.?\d*)/;
       }
     } else if (this.browser === browsers.EDGE) {
-      versionRegex = /Edge\/([0-9]+\.?[0-9]*)/;
+      versionRegex = /Edge\/(\d+\.?\d*)/;
     } else if (this.browser === browsers.SAFARI) {
       if (this.isIos() && !userAgent.includes('Version/')) {
         this.browserVersion = this.systemVersion;
         return;
       }
-      versionRegex = /Version\/([0-9]+\.?[0-9]*)/;
+      versionRegex = /Version\/(\d+\.?\d*)/;
     } else if (this.browser === browsers.FIREFOX) {
-      versionRegex = /Firefox\/([0-9]+\.?[0-9]*)/;
+      versionRegex = /Firefox\/(\d+\.?\d*)/;
     } else if (this.browser === browsers.CHROME) {
-      versionRegex = /Chrome\/([0-9]+\.?[0-9]*)/;
+      versionRegex = /Chrome\/(\d+\.?\d*)/;
     }
     if (versionRegex) {
       this.browserVersion = this._parseVersion(userAgent, versionRegex);
