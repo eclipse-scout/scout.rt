@@ -421,10 +421,10 @@ export class ChartTableControl extends TableControl implements ChartTableControl
 
   protected _axisCount(columnCount: (number | Column<any>)[][], column: Column<any>): number {
     let tmpColumn;
-    for (let i = 0; i < columnCount.length; i++) {
-      tmpColumn = columnCount[i][0];
+    for (const entry of columnCount) {
+      tmpColumn = entry[0];
       if (tmpColumn === column) {
-        return columnCount[i][1] as number;
+        return entry[1] as number;
       }
     }
     return 0;
@@ -526,9 +526,7 @@ export class ChartTableControl extends TableControl implements ChartTableControl
     let columns = matrix.columns(false); // filterNumberColumns false: number columns will be filtered below
 
     // all x/y-axis for selection
-    for (let c1 = 0; c1 < columns.length; c1++) {
-      let column1 = columns[c1];
-
+    for (let column1 of columns) {
       // Check if data-spread is too large. This is a problem in large tables where a column has unique values.
       // We cannot create DOM elements for each unique value because this causes all browser to stop script
       // execution. May be in a later release we could implement some sort of data aggregation, but this is not
@@ -853,9 +851,8 @@ export class ChartTableControl extends TableControl implements ChartTableControl
       segments = this._computeBubbleData(iconClasses, cube);
     } else {
       let xAxis = this._getXAxis();
-      for (let x = 0; x < xAxis.length; x++) {
-        let label,
-          keyX = xAxis[x];
+      for (let keyX of xAxis) {
+        let label;
         if (xAxis.column instanceof NumberColumn) {
           // the axis will format numbers as two digit decimals and null/undefined as the text '-empty-' or something similar
           // only pass null/undefined to the axis as we want to leave the number format to the chart but need the '-empty-' string
@@ -900,9 +897,8 @@ export class ChartTableControl extends TableControl implements ChartTableControl
     let xAxis = this._getXAxis(),
       yAxis = this._getYAxis(),
       segments = [];
-    for (let x = 0; x < xAxis.length; x++) {
-      let keyX = xAxis[x],
-        xValue = keyX;
+    for (let keyX of xAxis) {
+      let xValue = keyX;
       this._handleIconLabel(xAxis.format(keyX), xAxis, iconClasses);
       if (!(xAxis.column instanceof NumberColumn) && xValue === null) {
         xValue = xAxis.max;
@@ -910,9 +906,8 @@ export class ChartTableControl extends TableControl implements ChartTableControl
       if (xAxis.column instanceof DateColumn) {
         xValue = xValue - xAxis.min;
       }
-      for (let y = 0; y < yAxis.length; y++) {
-        let keyY = yAxis[y],
-          yValue = keyY,
+      for (let keyY of yAxis) {
+        let yValue = keyY,
           cubeValues = cube.getValue([keyX, keyY]);
         this._handleIconLabel(yAxis.format(keyY), yAxis, iconClasses);
         if (cubeValues && cubeValues.length) {

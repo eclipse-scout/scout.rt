@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -434,8 +434,7 @@ export const scrollbars = {
   /** @internal */
   _processDomMutation(mutation: MutationRecord) {
     // addedNodes if of type NodeList and therefore does not support array functions
-    for (let i = 0; i < mutation.addedNodes.length; i++) {
-      let elem = mutation.addedNodes[i];
+    for (let elem of mutation.addedNodes) {
       let $elem = $(elem);
       if ($elem.data('scrollable')) {
         // Move scroll shadow after scrollable when scrollable was moved (=inserted again)
@@ -954,8 +953,7 @@ export const scrollbars = {
     if (!$scrollParents) {
       throw new Error('$scrollParents are not defined');
     }
-    for (let i = 0; i < $scrollParents.length; i++) {
-      let $elem = $scrollParents[i];
+    for (let $elem of $scrollParents) {
       $elem.off('scroll', handler);
     }
   },

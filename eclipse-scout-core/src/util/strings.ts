@@ -168,8 +168,8 @@ export const strings = {
     }
     separator = strings.asString(separator);
     let s = '';
-    for (let i = 0; i < stringsToJoin.length; i++) {
-      let arg = strings.asString(stringsToJoin[i]);
+    for (const stringToJoin of stringsToJoin) {
+      let arg = strings.asString(stringToJoin);
       if (arg) {
         if (s && separator) {
           s += separator;

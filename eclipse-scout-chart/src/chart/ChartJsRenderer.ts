@@ -1544,10 +1544,10 @@ export class ChartJsRenderer extends AbstractChartRenderer {
         this.chart.session.text('ui.Brd'),
         this.chart.session.text('ui.Tri'),
         this.chart.session.text('ui.Trd')];
-      for (let i = 0; i < abbreviations.length; i++) {
+      for (const abbr of abbreviations) {
         if (abs >= 1000) {
           abs = abs / 1000;
-          abbreviation = ' ' + abbreviations[i];
+          abbreviation = ' ' + abbr;
         } else {
           break;
         }

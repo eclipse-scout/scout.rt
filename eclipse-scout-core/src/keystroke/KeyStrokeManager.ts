@@ -210,8 +210,8 @@ export class KeyStrokeManager extends EventEmitter implements KeyStrokeManagerMo
   }
 
   protected _filter(keyStroke: KeyStroke): boolean {
-    for (let i = 0; i < this.filters.length; i++) {
-      if (!this.filters[i].filter(keyStroke)) {
+    for (const keyStrokeFilter of this.filters) {
+      if (!keyStrokeFilter.filter(keyStroke)) {
         return false;
       }
     }

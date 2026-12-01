@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -163,8 +163,8 @@ export const menus = {
     if (menuTypes.length === 0) {
       menuTypes = defaultMenuTypes;
     }
-    for (let j = 0; j < types.length; j++) {
-      if (menuTypes.indexOf(types[j]) > -1) {
+    for (const type of types) {
+      if (menuTypes.indexOf(type) > -1) {
         return true;
       }
     }

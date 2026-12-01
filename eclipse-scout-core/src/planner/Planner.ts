@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -168,8 +168,8 @@ export class Planner extends Widget implements PlannerModel {
       menuOrder: new PlannerMenuItemsOrder(this.session, 'Planner', this.defaultMenuTypes),
       cssClass: 'bounded'
     });
-    for (let i = 0; i < this.resources.length; i++) {
-      this._initResource(this.resources[i]);
+    for (const resource of this.resources) {
+      this._initResource(resource);
     }
     this._setDisplayMode(this.displayMode);
     this._setAvailableDisplayModes(this.availableDisplayModes);
@@ -826,8 +826,8 @@ export class Planner extends Widget implements PlannerModel {
     let resource: PlannerResource, resourcesHtml = '';
 
     resources = resources || this.resources;
-    for (let i = 0; i < resources.length; i++) {
-      resource = resources[i];
+    for (const res of resources) {
+      resource = res;
       resourcesHtml += this._buildResourceHtml(resource);
     }
 
@@ -1509,8 +1509,8 @@ export class Planner extends Widget implements PlannerModel {
     let $startRow = this.selectedResources[0].$resource;
     let $lastRow = $startRow;
     let lastIndex;
-    for (let i = 0; i < this.selectedResources.length; i++) {
-      let $currentRow = this.selectedResources[i].$resource;
+    for (const selectedResource of this.selectedResources) {
+      let $currentRow = selectedResource.$resource;
       let currentIndex = $currentRow.index();
       if (!!lastIndex && lastIndex + 1 < currentIndex) {
         // render selection

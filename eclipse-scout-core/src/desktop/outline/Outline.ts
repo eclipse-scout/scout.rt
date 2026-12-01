@@ -434,9 +434,9 @@ export class Outline extends Tree implements DisplayParent, OutlineModel {
   }
 
   protected _getMenu(menus: Menu[], menuClass: abstract new() => Menu): Menu {
-    for (let i = 0; i < menus.length; i++) {
-      if (menus[i] instanceof menuClass) {
-        return menus[i];
+    for (const menu of menus) {
+      if (menu instanceof menuClass) {
+        return menu;
       }
     }
     return null;

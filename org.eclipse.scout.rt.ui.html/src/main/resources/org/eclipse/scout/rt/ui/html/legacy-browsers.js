@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -20,7 +20,7 @@ if (entries && entries.length) {
 }
 
 var loadingRoots = document.getElementsByClassName('application-loading-root');
-for (var i = 0; i < loadingRoots.length; i++) {
+for (var i = 0; i < loadingRoots.length; i++) { // NOSONAR
   loadingRoots[i].classList.add('hidden');
 }
 
@@ -30,7 +30,7 @@ xmlHttp.onreadystatechange = function() {
   if (xmlHttp.readyState == 4 && xmlHttp.status >= 200 && xmlHttp.status < 300) {
     root.innerHTML = xmlHttp.responseText;
     var buttonBar = document.getElementsByClassName('button-bar');
-    for (var i = 0; i < buttonBar.length; i++) {
+    for (var i = 0; i < buttonBar.length; i++) { // NOSONAR
       buttonBar[i].classList.add('hidden');
     }
   }

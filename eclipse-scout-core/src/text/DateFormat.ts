@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -641,8 +641,7 @@ export class DateFormat {
 
     // Build a map of pattern definitions by pattern type
     this._patternLibrary = {};
-    for (let i = 0; i < this._patternDefinitions.length; i++) {
-      let patternDefinition = this._patternDefinitions[i];
+    for (let patternDefinition of this._patternDefinitions) {
       let type = patternDefinition.type;
       if (type) {
         if (!this._patternLibrary[type]) {
@@ -665,8 +664,7 @@ export class DateFormat {
       this._terms.push(term);
 
       let termAccepted = false;
-      for (let i = 0; i < this._patternDefinitions.length; i++) {
-        let patternDefinition = this._patternDefinitions[i];
+      for (let patternDefinition of this._patternDefinitions) {
         let acceptedTerm = patternDefinition.accept(term);
         if (acceptedTerm) {
           // 1. Create and install format function
@@ -680,9 +678,9 @@ export class DateFormat {
           if (this.lenient) {
             // In lenient mode, add all other parse functions of the same type
             let patternDefinitions = this._patternLibrary[patternDefinition.type];
-            for (let j = 0; j < patternDefinitions.length; j++) {
-              if (patternDefinitions[j] !== patternDefinition) {
-                analyseFunctions.push(patternDefinitions[j].createParseFunction(acceptedTerm));
+            for (const otherPatternDefinition of patternDefinitions) {
+              if (otherPatternDefinition !== patternDefinition) {
+                analyseFunctions.push(otherPatternDefinition.createParseFunction(acceptedTerm));
               }
             }
           }
@@ -743,8 +741,7 @@ export class DateFormat {
     let formatContext = this._createFormatContext(date, options.analyzeInfo);
     // Apply all formatter functions for this DateFormat to the pattern to replace the
     // different terms with the corresponding value from the given date.
-    for (let i = 0; i < this._formatFunctions.length; i++) {
-      let formatFunction = this._formatFunctions[i];
+    for (let formatFunction of this._formatFunctions) {
       formatFunction(formatContext);
     }
     return formatContext.formattedString;
@@ -768,8 +765,7 @@ export class DateFormat {
       if (parseContext.inputString.length > 0) {
         let analyzeFunctions = this._analyzeFunctions[i];
         let parsed = false;
-        for (let j = 0; j < analyzeFunctions.length; j++) {
-          let analyzeFunction = analyzeFunctions[j];
+        for (let analyzeFunction of analyzeFunctions) {
           if (analyzeFunction(parseContext)) {
             parsed = true;
             break;
@@ -834,8 +830,7 @@ export class DateFormat {
 
     let parseContext = this._createParseContext(text);
     parseContext.startDate = startDate;
-    for (let i = 0; i < this._parseFunctions.length; i++) {
-      let parseFunction = this._parseFunctions[i];
+    for (let parseFunction of this._parseFunctions) {
       if (!parseFunction(parseContext)) {
         return null; // Parsing failed
       }

@@ -182,16 +182,16 @@ export class TableSpecHelper {
 
   createModelSingleColumnByTexts(texts: string[]): SpecTableModel {
     let rows = [];
-    for (let i = 0; i < texts.length; i++) {
-      rows.push(this.createModelRowByTexts(null, texts[i]));
+    for (const rowTexts of texts) {
+      rows.push(this.createModelRowByTexts(null, rowTexts));
     }
     return this.createModel(this.createModelColumns(1), rows);
   }
 
   createModelSingleColumnByValues(values: any[], columnType: ObjectType<Column<any>>): SpecTableModel {
     let rows = [];
-    for (let i = 0; i < values.length; i++) {
-      rows.push(this.createModelRowByValues(null, values[i]));
+    for (const rowValues of values) {
+      rows.push(this.createModelRowByValues(null, rowValues));
     }
     return this.createModel(this.createModelColumns(1, columnType), rows);
   }
@@ -303,8 +303,8 @@ export class TableSpecHelper {
 
   getRowIds(rows: ObjectOrModel<TableRow>[]): string[] {
     let rowIds = [];
-    for (let i = 0; i < rows.length; i++) {
-      rowIds.push(rows[i].id);
+    for (const row of rows) {
+      rowIds.push(row.id);
     }
     return rowIds;
   }
