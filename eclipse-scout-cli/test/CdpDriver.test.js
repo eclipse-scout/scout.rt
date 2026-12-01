@@ -46,6 +46,67 @@ describe('CdpDriver', () => {
     });
   });
 
+  describe('get', () => {
+    let originalWebSocket;
+    let driver;
+
+    /**
+     * Connects the driver to a fake browser answering each CDP command with the result of respond(method, params).
+     * If it returns events, these are sent after the response.
+     */
+    async function connect(respond) {
+      global.WebSocket = class {
+        constructor() {
+          setImmediate(() => this.onopen());
+        }
+
+        send(raw) {
+          const {id, method, params} = JSON.parse(raw);
+          const {result = {}, events = []} = respond(method, params) || {};
+          setImmediate(() => {
+            this.onmessage({data: JSON.stringify({id, result})});
+            events.forEach(event => this.onmessage({data: JSON.stringify(event)}));
+          });
+        }
+      };
+      driver = new CdpDriver(null, null, true);
+      await driver._connect('ws://fake');
+    }
+
+    before(() => {
+      originalWebSocket = global.WebSocket;
+    });
+
+    after(() => {
+      global.WebSocket = originalWebSocket;
+    });
+
+    it('rejects requests with an aborted signal immediately', async () => {
+      await connect(() => null);
+      const controller = new AbortController();
+      controller.abort(new Error('aborted before'));
+      const start = Date.now();
+      await assert.rejects(driver._waitForEvent('Page.loadEventFired', 300000, controller.signal), /aborted before/);
+      assert.ok(Date.now() - start < 1000);
+      assert.equal(driver._eventListeners.length, 0);
+    });
+
+    it('resolves when the page is loaded', async () => {
+      await connect(method => method === 'Page.navigate' ? {result: {frameId: '1'}, events: [{method: 'Page.loadEventFired', params: {}}]} : null);
+      await driver.get('http://127.0.0.1/');
+      assert.equal(driver._eventListeners.length, 0);
+    });
+
+    it('rejects immediately if the navigation fails and stops waiting for the load event', async () => {
+      await connect(method => method === 'Page.navigate' ? {result: {errorText: 'net::ERR_CONNECTION_REFUSED'}} : null);
+      const start = Date.now();
+      await assert.rejects(driver.get('http://127.0.0.1:9/'), /Unable to load http:\/\/127\.0\.0\.1:9\/: net::ERR_CONNECTION_REFUSED/);
+      assert.ok(Date.now() - start < 1000, 'get() fails without waiting for the load event timeout');
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(driver._eventListeners.length, 0, 'the load event listener is removed');
+    });
+  });
+
   describe('with Chrome', {skip: !chromeAvailable() && 'Chrome not found (set CHROME_BIN)', timeout: 120000}, () => {
     let driver;
 
@@ -79,7 +140,9 @@ describe('CdpDriver', () => {
     });
 
     it('rejects if the page cannot be loaded', async () => {
+      const start = Date.now();
       await assert.rejects(driver.get('http://127.0.0.1:9/'), /Unable to load http:\/\/127\.0\.0\.1:9\/: net::ERR_/);
+      assert.ok(Date.now() - start < 10000, 'get() fails without waiting for the load event timeout');
     });
   });
 

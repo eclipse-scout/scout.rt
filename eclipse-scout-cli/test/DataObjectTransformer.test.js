@@ -48,4 +48,8 @@ describe('DataObjectTransformer', () => {
       });
     });
   }
+
+  it('rejects anonymous data objects with a typeName', () => {
+    assert.throws(() => transform.transpile(path.join(FIXTURES_DIR, 'AnonymousDo.ts')), /DataObjectInventory\.add not supported for anonymous data objects/);
+  });
 });

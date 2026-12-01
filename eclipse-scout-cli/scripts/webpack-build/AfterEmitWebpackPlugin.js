@@ -18,7 +18,7 @@ module.exports = class AfterEmitWebpackPlugin {
 
   // noinspection JSUnusedGlobalSymbols
   apply(compiler) {
-    compiler.hooks.afterEmit.tap(pluginName, compilation => {
+    compiler.hooks.afterEmit.tap(pluginName, () => {
       if (this.options.createFileList ?? true) {
         scoutPostBuild.createFileList(this.options.outDir);
       }
