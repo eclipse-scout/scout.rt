@@ -24,7 +24,6 @@ module.exports = (env, args) => {
     entry: {
       'eclipse-scout-core.esm': './src/index.ts'
     },
-    // Clean is false because the last config will clean it
     ...baseConfig.libraryConfig(config)
   };
 };

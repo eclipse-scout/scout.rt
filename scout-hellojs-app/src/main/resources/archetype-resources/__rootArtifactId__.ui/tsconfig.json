@@ -1,6 +1,7 @@
 {
   "extends": "@eclipse-scout/tsconfig/tsconfig.json",
   "compilerOptions": {
+    "declaration": true,
     "outDir": "target/dist/d.ts"
   },
   "include": [

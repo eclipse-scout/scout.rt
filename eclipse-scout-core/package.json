@@ -44,7 +44,6 @@
   },
   "files": [
     "dist",
-    "!dist/d.ts/test",
     "res",
     "src"
   ],

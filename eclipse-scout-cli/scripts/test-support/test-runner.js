@@ -8,11 +8,11 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const scoutBuildConstants = require('../constants');
 const CdpDriver = require('./CdpDriver');
 const JasmineJUnitReporter = require('./JasmineJUnitReporter');
+const {onTermination} = require('../termination');
 
 const STOP_PATH = '/__scout__/stop';
 // request header required by the stop endpoint
@@ -28,7 +28,7 @@ const exitCodes = {
   success: 0,
   error: 3,
   testFailures: 4,
-  webpackError: 10
+  buildError: 10
 };
 
 /**
@@ -42,7 +42,7 @@ async function runTests(args) {
   try {
     exitCode = await executeTests(args);
   } catch (err) {
-    console.error(err);
+    console.error('💥 Test execution failed:', err);
     exitCode = exitCodes.error;
   }
   if (exitCode === null) {
@@ -54,8 +54,8 @@ async function runTests(args) {
     console.log('❌ There are test failures.');
     // the tests could be executed: the build continues even if tests fail
     process.exitCode = exitCodes.success;
-  } else if (exitCode === exitCodes.webpackError) {
-    console.log('💥 Webpack build failed. See webpack output for details.');
+  } else if (exitCode === exitCodes.buildError) {
+    console.log('💥 Build of the spec bundle failed. See the build output for details.');
     process.exitCode = exitCode;
   } else {
     console.log(`💥 Error in test execution. Exit code: ${exitCode}.`);
@@ -73,10 +73,13 @@ async function executeTests(args) {
     return null;
   }
   const helperFiles = copyHelpers(config.helpers);
+  const removeTerminationHandler = onTermination(); // exits the process on SIGINT or SIGTERM, which stops the child processes (e.g. tsc)
   try {
     await build(config);
   } catch (err) {
-    return exitCodes.webpackError;
+    return exitCodes.buildError;
+  } finally {
+    removeTerminationHandler();
   }
 
   const jbr = require('jasmine-browser-runner');
@@ -112,6 +115,7 @@ async function startTestServer(args) {
     stopping ||= (async () => {
       console.log('🛑 Stopping test server');
       if (watching) {
+        require('../build/TypeScriptCheckPlugin').stopAll();
         await new Promise(resolve => watching.close(resolve));
       }
       if (driver) {
@@ -151,7 +155,9 @@ async function startTestServer(args) {
   };
 
   const helperFiles = copyHelpers(config.helpers);
-  watching = await build(config, () => runSpecs());
+  await build(config, () => runSpecs(), startedWatching => {
+    watching = startedWatching;
+  });
   runnerConfig = createRunnerConfig(config, helperFiles, {
     [STOP_PATH]: (req, res) => {
       if (req.method !== 'POST' || req.headers[STOP_HEADER] !== 'true') {
@@ -163,7 +169,7 @@ async function startTestServer(args) {
       stop()
         .then(() => process.exit(exitCodes.success))
         .catch(err => {
-          console.error(err);
+          console.error('💥 Unable to stop the test server:', err);
           process.exit(exitCodes.error);
         });
     }
@@ -216,7 +222,7 @@ async function withErrorExitCode(fn) {
   try {
     await fn();
   } catch (err) {
-    console.error(err);
+    console.error('💥', err);
     process.exitCode = exitCodes.error;
   }
 }
@@ -232,7 +238,7 @@ function loadConfig(args) {
   const config = {webpackArgs: args.webpackArgs || {}};
   require(configFile)(config);
   // command line arguments override the values of the config file
-  for (const key of ['filter', 'headless', 'openBrowser', 'port', 'junitReportDir']) {
+  for (const key of Object.values(scoutBuildConstants.testArgs).flat()) {
     if (args[key] !== undefined) {
       config[key] = args[key];
     }
@@ -244,36 +250,36 @@ function loadConfig(args) {
  * Builds the spec bundle. In watch mode, the returned promise is resolved after the first successful build, errors are logged only.
  * @param {object} config
  * @param {function} [onRebuild] called after each successful rebuild in watch mode
- * @returns {Promise<object>} the webpack Watching instance in watch mode, null otherwise
+ * @param {function(object)} [onWatchStart] called with the rspack Watching instance as soon as watching starts, before the first build completes
+ * @returns {Promise}
  */
-function build(config, onRebuild) {
-  const webpack = require('webpack');
+function build(config, onRebuild, onWatchStart) {
+  const {rspack} = require('@rspack/core');
   // watch mode is started with compiler.watch()
-  const {watch, ...webpackConfig} = config.webpack;
-  const compiler = webpack(webpackConfig);
+  const {watch, ...rspackConfig} = config.webpack;
+  const compiler = rspack(rspackConfig);
   return new Promise((resolve, reject) => {
     let firstBuild = true;
-    let watching = null;
     const done = (err, stats) => {
       if (err || stats.hasErrors()) {
-        console.error(err || stats.toString({all: false, errors: true, colors: true}));
+        console.error('❌ Spec bundle errors:', err || '\n' + stats.toString({all: false, errors: true, colors: true}));
         if (watch) {
           console.log('👀 Waiting for file changes');
         } else {
-          reject(new Error('Webpack build failed'));
+          reject(new Error('Build of the spec bundle failed'));
         }
         return;
       }
       console.log(`📦 Spec bundle built in ${stats.endTime - stats.startTime} ms`);
       if (firstBuild) {
         firstBuild = false;
-        resolve(watching);
+        resolve();
       } else if (onRebuild) {
         onRebuild();
       }
     };
     if (watch) {
-      watching = compiler.watch({}, done);
+      onWatchStart?.(compiler.watch({}, done));
     } else {
       compiler.run((err, stats) => compiler.close(() => done(err, stats)));
     }
@@ -375,32 +381,6 @@ async function runWithChrome(jbr, runnerConfig, createReporters, headless) {
     }
     await server.stop();
   }
-}
-
-/**
- * Calls the cleanup function and exits the process when SIGINT (Ctrl+C) or SIGTERM is received. A second signal exits immediately.
- * @param {function(): Promise} cleanup
- * @returns {function} removes the signal handlers
- */
-function onTermination(cleanup) {
-  let terminating = false;
-  const handler = signal => {
-    const exitCode = 128 + os.constants.signals[signal];
-    if (terminating) {
-      process.exit(exitCode);
-    }
-    terminating = true;
-    console.log(`🧹 Received ${signal}, cleaning up`);
-    cleanup()
-      .catch(err => console.error(err))
-      .finally(() => process.exit(exitCode));
-  };
-  process.on('SIGINT', handler);
-  process.on('SIGTERM', handler);
-  return () => {
-    process.off('SIGINT', handler);
-    process.off('SIGTERM', handler);
-  };
 }
 
 function createConsoleReporter() {

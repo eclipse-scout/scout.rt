@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {Constructor, dataObjects, DataObjectVisitor, dataObjectVisitors, DeepPartial, DoContributionClassOrType, DoEntity, doValueMetaData, InitModelOf, objectFactoryHints, objects, ObjectType} from '../index';
+import {Constructor, dataObjects, DataObjectVisitor, dataObjectVisitors, DeepPartial, DoContributionClassOrType, DoEntity, doValueMetaData, InitModelOf, objectFactoryHints, objects, ObjectType, TYPE_NAME_META_DATA_KEY} from '../index';
 import $ from 'jquery';
 
 /**
@@ -21,6 +21,10 @@ export class BaseDoEntity implements DoEntity {
   _type?: string;
   _typeVersion?: string;
   _contributions?: BaseDoEntity[];
+
+  constructor() {
+    this._type = Reflect.getMetadata(TYPE_NAME_META_DATA_KEY, this.constructor);
+  }
 
   /**
    * Shallow copies all properties of the model to this instance. The model may be a pojo (which is deserialized first) or a {@link BaseDoEntity}.

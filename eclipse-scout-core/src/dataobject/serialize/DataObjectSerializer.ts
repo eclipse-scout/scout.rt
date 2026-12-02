@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -51,7 +51,7 @@ export class DataObjectSerializer implements DataObjectSerializerModel, ObjectWi
   protected _serializeObject(value: any, metaData?: DoValueMetaData): any {
     const constructor = doValueMetaData.chooseDataObjectType(value, metaData);
     const serialized: any = {};
-    const proto = constructor ? Object.getPrototypeOf(constructor).prototype : null;
+    const proto = constructor ? constructor.prototype : null;
     const retainTypeVersion = this.retainTypeVersion(value);
     Object.keys(value)
       .filter(key => key !== 'objectType' /* Scout JS internal property */)
