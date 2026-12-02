@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {BaseDoEntity, CodeDo, dataObjects, DoEntity, DoEntityWithContributions, ObjectOrModel, scout, typeName} from '../../src/index';
+import {BaseDoEntity, CodeDo, DataObjectInventory, dataObjects, DoEntity, DoEntityWithContributions, ObjectOrModel, scout, typeName} from '../../src/index';
 
 describe('dataObjects', () => {
 
@@ -386,51 +386,139 @@ describe('dataObjects', () => {
       subProp: string;
     }
 
-    it('throws if doClass is missing', () => {
-      expect(() => dataObjects.ensure<BaseDoEntityFixtureDo>(null, {prop: 'a'})).toThrowError();
-      expect(() => dataObjects.ensure<BaseDoEntityFixtureDo>(undefined, {prop: 'a'})).toThrowError();
+    @typeName('scout.BaseDoEntityFixtureNested')
+    class BaseDoEntityFixtureNestedDo extends BaseDoEntity {
+      nested: BaseDoEntityContribDo;
+    }
+
+    class UntypedDo extends BaseDoEntity {
+      prop: string;
+    }
+
+    const registeredDoClasses = [BaseDoEntityFixtureDo, BaseDoEntityFixtureSubDo, BaseDoEntityFixtureNestedDo, BaseDoEntityContribDo];
+
+    beforeAll(() => {
+      registeredDoClasses.forEach(doClass => DataObjectInventory.get().add(doClass));
     });
+
+    afterAll(() => {
+      registeredDoClasses.forEach(doClass => DataObjectInventory.get().remove(doClass));
+    });
+
+    function createGenericDo(model: Record<string, any>): BaseDoEntity {
+      return Object.assign(new BaseDoEntity(), model);
+    }
 
     it('returns the input if it is an instance of the DO class', () => {
       const dataObject = scout.create(BaseDoEntityFixtureDo, {prop: 'a'});
-      expect(dataObjects.ensure(BaseDoEntityFixtureDo, dataObject)).toBe(dataObject);
+      expect(dataObjects.ensure(dataObject, BaseDoEntityFixtureDo)).toBe(dataObject);
     });
 
     it('returns the input if it is an instance of a subclass of the DO class', () => {
       const dataObject = scout.create(BaseDoEntityFixtureSubDo, {prop: 'a', subProp: 'b'});
-      expect(dataObjects.ensure(BaseDoEntityFixtureDo, dataObject)).toBe(dataObject);
+      expect(dataObjects.ensure(dataObject, BaseDoEntityFixtureDo)).toBe(dataObject);
+    });
+
+    it('returns any DO input if no DO class is given', () => {
+      const dataObject = scout.create(BaseDoEntityContribDo, {contribProp: 'a'});
+      expect(dataObjects.ensure(dataObject)).toBe(dataObject);
+
+      const genericDataObject = createGenericDo({prop: 'a'});
+      expect(dataObjects.ensure(genericDataObject)).toBe(genericDataObject);
     });
 
     it('creates a new DO from a model', () => {
-      const dataObject = dataObjects.ensure(BaseDoEntityFixtureDo, {prop: 'a'});
+      const dataObject = dataObjects.ensure({prop: 'a'}, BaseDoEntityFixtureDo);
       expect(dataObject).toBeInstanceOf(BaseDoEntityFixtureDo);
       expect(dataObject.prop).toBe('a');
       expect(dataObject._type).toBe('scout.BaseDoEntityFixture');
     });
 
-    it('creates a new DO if the input is null or undefined', () => {
-      const dataObjectFromNull = dataObjects.ensure(BaseDoEntityFixtureDo, null);
-      expect(dataObjectFromNull).toBeInstanceOf(BaseDoEntityFixtureDo);
-      expect(dataObjectFromNull._type).toBe('scout.BaseDoEntityFixture');
-      expect(dataObjectFromNull.prop).toBeUndefined();
-
-      const dataObjectFromUndefined = dataObjects.ensure(BaseDoEntityFixtureDo, undefined);
-      expect(dataObjectFromUndefined).toBeInstanceOf(BaseDoEntityFixtureDo);
-      expect(dataObjectFromUndefined._type).toBe('scout.BaseDoEntityFixture');
-      expect(dataObjectFromUndefined.prop).toBeUndefined();
-      expect(dataObjectFromUndefined).not.toBe(dataObjectFromNull);
+    it('creates a new DO of the subclass given by the _type of the model', () => {
+      const dataObject = dataObjects.ensure({_type: 'scout.BaseDoEntityFixtureSub', prop: 'a', subProp: 'b'} as ObjectOrModel<BaseDoEntityFixtureDo>, BaseDoEntityFixtureDo);
+      expect(dataObject).toBeInstanceOf(BaseDoEntityFixtureSubDo);
+      expect(dataObject.prop).toBe('a');
+      expect((dataObject as BaseDoEntityFixtureSubDo).subProp).toBe('b');
+      expect(dataObject._type).toBe('scout.BaseDoEntityFixtureSub');
     });
 
-    it('creates a new DO if the input is an instance of another DO class', () => {
-      const otherDataObject = scout.create(BaseDoEntityContribDo, {contribProp: 'a'});
-      const dataObject = dataObjects.ensure(BaseDoEntityFixtureDo, otherDataObject as any);
+    it('creates a new DO from a model if no DO class is given', () => {
+      const typedDataObject = dataObjects.ensure({_type: 'scout.BaseDoEntityFixture', prop: 'a'});
+      expect(typedDataObject).toBeInstanceOf(BaseDoEntityFixtureDo);
+      expect(typedDataObject['prop']).toBe('a');
+
+      const untypedDataObject = dataObjects.ensure({prop: 'a'});
+      expect(untypedDataObject.constructor).toBe(BaseDoEntity);
+      expect(untypedDataObject['prop']).toBe('a');
+    });
+
+    it('returns null if the input is null or undefined', () => {
+      expect(dataObjects.ensure(null, BaseDoEntityFixtureDo)).toBeNull();
+      expect(dataObjects.ensure(undefined, BaseDoEntityFixtureDo)).toBeNull();
+      expect(dataObjects.ensure(null)).toBeNull();
+      expect(dataObjects.ensure(undefined)).toBeNull();
+    });
+
+    it('converts a generic BaseDoEntity whose _type matches the DO class', () => {
+      const genericDataObject = createGenericDo({_type: 'scout.BaseDoEntityFixture', prop: 'a'});
+      const dataObject = dataObjects.ensure(genericDataObject as BaseDoEntityFixtureDo, BaseDoEntityFixtureDo);
       expect(dataObject).toBeInstanceOf(BaseDoEntityFixtureDo);
-      expect(dataObject as BaseDoEntity).not.toBe(otherDataObject);
+      expect(dataObject.prop).toBe('a');
+      expect(dataObject._type).toBe('scout.BaseDoEntityFixture');
+
+      const genericSubDataObject = createGenericDo({_type: 'scout.BaseDoEntityFixtureSub', subProp: 'b'});
+      const subDataObject = dataObjects.ensure(genericSubDataObject as BaseDoEntityFixtureDo, BaseDoEntityFixtureDo);
+      expect(subDataObject).toBeInstanceOf(BaseDoEntityFixtureSubDo);
+      expect((subDataObject as BaseDoEntityFixtureSubDo).subProp).toBe('b');
+    });
+
+    it('converts a generic BaseDoEntity without _type to the DO class', () => {
+      const dataObject = dataObjects.ensure(createGenericDo({prop: 'a'}) as BaseDoEntityFixtureDo, BaseDoEntityFixtureDo);
+      expect(dataObject).toBeInstanceOf(BaseDoEntityFixtureDo);
+      expect(dataObject.prop).toBe('a');
+      expect(dataObject._type).toBe('scout.BaseDoEntityFixture');
+    });
+
+    it('does not copy nested DOs', () => {
+      const nested = scout.create(BaseDoEntityContribDo, {contribProp: 'a'});
+      expect(dataObjects.ensure({nested}, BaseDoEntityFixtureNestedDo).nested).toBe(nested);
+
+      const genericDataObject = createGenericDo({_type: 'scout.BaseDoEntityFixtureNested', nested});
+      expect(dataObjects.ensure(genericDataObject as BaseDoEntityFixtureNestedDo, BaseDoEntityFixtureNestedDo).nested).toBe(nested);
+    });
+
+    it('throws if the _type of the model does not match the DO class', () => {
+      expect(() => dataObjects.ensure({_type: 'scout.BaseDoEntityContrib'} as ObjectOrModel<BaseDoEntityFixtureDo>, BaseDoEntityFixtureDo)).toThrowError(/Incompatible types/);
+    });
+
+    it('throws if the input is an instance of another DO class', () => {
+      const otherDataObject = scout.create(BaseDoEntityContribDo, {contribProp: 'a'});
+      expect(() => dataObjects.ensure(otherDataObject as any, BaseDoEntityFixtureDo)).toThrowError(/Incompatible types/);
+
+      const genericDataObject = createGenericDo({_type: 'scout.BaseDoEntityContrib'});
+      expect(() => dataObjects.ensure(genericDataObject as any, BaseDoEntityFixtureDo)).toThrowError(/Incompatible types/);
+    });
+
+    it('throws if the input is an instance of another DO class without _type', () => {
+      const untypedDataObject = scout.create(UntypedDo, {prop: 'a'});
+      expect(untypedDataObject._type).toBeUndefined();
+      expect(() => dataObjects.ensure(untypedDataObject as any, BaseDoEntityFixtureDo))
+        .toThrowError('Incompatible types: actual type \'UntypedDo\' is not assignable to declared type \'BaseDoEntityFixtureDo\'.');
+    });
+
+    it('throws if the input is no model', () => {
+      expect(() => dataObjects.ensure('a' as any, BaseDoEntityFixtureDo)).toThrowError('Value cannot be converted to data object \'BaseDoEntityFixtureDo\'.');
+      expect(() => dataObjects.ensure('' as any, BaseDoEntityFixtureDo)).toThrowError(/cannot be converted/);
+      expect(() => dataObjects.ensure(0 as any, BaseDoEntityFixtureDo)).toThrowError(/cannot be converted/);
+      expect(() => dataObjects.ensure(false as any, BaseDoEntityFixtureDo)).toThrowError(/cannot be converted/);
+      expect(() => dataObjects.ensure(1 as any, BaseDoEntityFixtureDo)).toThrowError(/cannot be converted/);
+      expect(() => dataObjects.ensure([{prop: 'a'}] as any, BaseDoEntityFixtureDo)).toThrowError(/cannot be converted/);
+      expect(() => dataObjects.ensure('a' as any)).toThrowError(/cannot be converted/);
     });
 
     it('infers the DO class as return type', () => {
       const model: ObjectOrModel<BaseDoEntityFixtureDo> = {prop: 'a'};
-      const dataObject = dataObjects.ensure(BaseDoEntityFixtureDo, model);
+      const dataObject = dataObjects.ensure(model, BaseDoEntityFixtureDo);
       expect(dataObject.prop).toBe('a');
     });
   });

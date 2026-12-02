@@ -507,7 +507,7 @@ export class Calendar extends Widget implements CalendarModel {
   protected _setResources(resources: ObjectOrModel<CalendarResourceDo>[]) {
     const resourceDos = arrays.ensure(resources)
       .filter(Boolean)
-      .map(r => dataObjects.ensure(CalendarResourceDo, r));
+      .map(r => dataObjects.ensure(r, CalendarResourceDo));
     this._setProperty('resources', resourceDos);
     this._updateLeafResources();
     this._updateResourcePanelDisplayable();

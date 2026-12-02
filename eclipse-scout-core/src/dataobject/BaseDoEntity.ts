@@ -25,6 +25,7 @@ export class BaseDoEntity implements DoEntity {
   /**
    * Shallow copies all properties of the model to this instance. The model may be a pojo (which is deserialized first) or a {@link BaseDoEntity}.
    * A {@link _type} of the model overrides the type of this instance given by the {@link typeName} decorator.
+   * The {@link _contributions} array is not shared with the model: it contains the same contributions, but is a new array.
    */
   init(model: InitModelOf<this>) {
     if (objects.isPojo(model)) {
@@ -32,6 +33,9 @@ export class BaseDoEntity implements DoEntity {
       $.extend(this, tmpInstance);
     } else if (model instanceof BaseDoEntity) {
       $.extend(this, model);
+      if (model._contributions) {
+        this._contributions = [...model._contributions];
+      }
     }
   }
 

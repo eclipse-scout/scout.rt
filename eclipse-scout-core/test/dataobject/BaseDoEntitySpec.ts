@@ -31,6 +31,21 @@ describe('BaseDoEntity', () => {
       expect(copy['root']).toBeTrue();
       expect(copy['nested']).toBe(nested); // nested is not deep cloned but instance is copied over (shallow)
     });
+
+    it('does not share the contributions array with a DO model', () => {
+      const contribution = scout.create(BaseDoEntityFixture02Do);
+      const model = scout.create(BaseDoEntity);
+      model.addContribution(contribution);
+
+      const copy = scout.create(BaseDoEntityFixture01Do, model);
+      expect(copy._contributions).not.toBe(model._contributions);
+      expect(copy._contributions).toEqual([contribution]);
+      expect(copy._contributions[0]).toBe(contribution);
+
+      copy.addContribution(scout.create(BaseDoEntity, {_type: 'scout.OtherContribution'} as any));
+      expect(copy._contributions.length).toBe(2);
+      expect(model._contributions).toEqual([contribution]);
+    });
   });
 
   describe('equals', () => {
