@@ -115,10 +115,24 @@ export const doValueMetaData = {
    */
   assertTypesCompatible(actualType: Constructor, declaredType: Constructor) {
     if (actualType && declaredType && actualType !== declaredType && !declaredType.isPrototypeOf(actualType)) {
-      const actual = ObjectFactory.get().getObjectType(actualType) || actualType;
-      const declared = ObjectFactory.get().getObjectType(declaredType) || declaredType;
-      throw new Error(`Incompatible types: actual type '${actual}' is not assignable to declared type '${declared}'.`);
+      throw new Error(`Incompatible types: actual type '${doValueMetaData.toTypeLabel(actualType)}' is not assignable to declared type '${doValueMetaData.toTypeLabel(declaredType)}'.`);
     }
+  },
+
+  /**
+   * @returns a readable label of the given type for messages: its object type if known to the {@link ObjectFactory}, its class name otherwise.
+   * The name of an anonymous class (e.g. created by the {@link typeName} decorator) is taken from its first named super class.
+   */
+  toTypeLabel(type: Constructor): string {
+    const objectType = ObjectFactory.get().getObjectType(type);
+    if (objectType) {
+      return objectType;
+    }
+    let namedType = type;
+    while (namedType && !namedType.name) {
+      namedType = Object.getPrototypeOf(namedType);
+    }
+    return namedType?.name || String(type);
   }
 };
 

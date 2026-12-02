@@ -253,21 +253,37 @@ export const dataObjects = {
   },
 
   /**
-   * Creates a data object with given DO class if necessary.
+   * Ensures given `objectOrModel` is a DO. Optionally a specific DO type can be required.
    *
-   * @param doClass The expected DO class. Mandatory.
-   * @param objectOrModel Model for the DO or the DO itself. If it is already the DO instance, it is directly returned and no new instance is created.
-   * Otherwise, a new DO instance of given class is created and initialized with the model (even if it is null or undefined).
-   * @returns The input objectOrModel if it is the expected DO, or a new DO otherwise. Never returns null or undefined.
-   * @throws Error if the doClass is missing.
+   * @param objectOrModel Model for the DO or the DO itself.
+   * If it is already a DO `instanceof` the given `doClass`, it is directly returned and no new instance is created.
+   * Otherwise, a new DO instance is created. Either using the given `doClass` or inferred using the `_type` attribute of the model.
+   * Nested DO instances of the model are referenced by the new DO (not cloned). Nested pojos of a pojo model are converted to DOs.
+   * @param doClass The expected DO class. Optional. Default is `BaseDoEntity`.
+   * @returns `null` if objectOrModel is `null` or `undefined`, the input objectOrModel if it is the expected DO, or a new DO otherwise.
+   * @throws Error if a new DO should be created but the given `objectOrModel` does not match the `doClass`:
+   * e.g. a DO of another class, a model with an incompatible `_type` or a value which is no model (primitive, array).
    */
-  ensure<T extends BaseDoEntity>(doClass: Constructor<T>, objectOrModel: NoInfer<T> | InitModelOf<T>): T {
-    scout.assertParameter('doClass', doClass);
-    if (objectOrModel instanceof doClass) {
+  ensure: (<T extends BaseDoEntity>(objectOrModel: NoInfer<T> | InitModelOf<T>, doClass?: Constructor<T>): T => {
+    if (objects.isNullOrUndefined(objectOrModel)) {
+      return null;
+    }
+    const doType = doClass ?? (BaseDoEntity as Constructor<T>);
+    if (objectOrModel instanceof doType) {
       return objectOrModel;
     }
-    return scout.create(doClass, objectOrModel as InitModelOf<T>);
-  }
+    if (objectOrModel instanceof BaseDoEntity) {
+      // class of the DO: from the _type, or its own class if it is not a generic BaseDoEntity
+      const detectedClass = doValueMetaData.detectDataObjectClass(objectOrModel) as Constructor<T>;
+      doValueMetaData.assertTypesCompatible(detectedClass, doType);
+      return scout.create(detectedClass ?? doType, objectOrModel as InitModelOf<T>);
+    }
+    const dataObject = dataObjects.deserialize(objectOrModel, doType, {deserializeBaseDoEntity: false});
+    if (!(dataObject instanceof doType)) {
+      throw new Error(`Value cannot be converted to data object '${doValueMetaData.toTypeLabel(doType)}'.`);
+    }
+    return dataObject;
+  }) as DoEnsureFunction
 };
 
 function getContribPredicate(contributionClassOrType: DoContributionClassOrType<DoEntity>): (c: DoEntity) => boolean {
@@ -288,4 +304,10 @@ export interface DoDeserializeFunction<TInput> {
   <TConfig extends DataObjectDeserializerModel = DataObjectDeserializerModel>(obj: TInput, objectType: null | undefined, deserializerModel: TConfig): TConfig['createPojoIfDoIsUnknown'] extends true ? any : BaseDoEntity;
 
   <TResultDo extends BaseDoEntity | BaseDoEntity[] = BaseDoEntity, TConfig extends DataObjectDeserializerModel = DataObjectDeserializerModel>(obj: TInput, objectType: ObjectType<TResultDo>, deserializerModel: TConfig): TResultDo;
+}
+
+export interface DoEnsureFunction {
+  <T extends BaseDoEntity>(objectOrModel: NoInfer<T> | InitModelOf<T>, doClass: Constructor<T>): T;
+
+  (objectOrModel: object): BaseDoEntity;
 }

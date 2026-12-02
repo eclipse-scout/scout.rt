@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 import $ from 'jquery';
-import {AggregateTableRow, Cell, EnumObject, FilterElement, InitModelOf, LookupRow, objectFactoryHints, ObjectWithType, Page, SomeRequired, Table, TableRowDropTypesDo, TableRowModel} from '../index';
+import {AggregateTableRow, Cell, dataObjects, EnumObject, FilterElement, InitModelOf, LookupRow, objectFactoryHints, ObjectWithType, Page, SomeRequired, Table, TableRowDropTypesDo, TableRowModel} from '../index';
 
 export type TableRowStatus = EnumObject<typeof TableRow.Status>;
 
@@ -84,6 +84,7 @@ export class TableRow implements TableRowModel, ObjectWithType, FilterElement {
       throw new Error('missing property \'parent\'');
     }
     $.extend(this, model);
+    this.dropTypes = dataObjects.ensure(this.dropTypes, TableRowDropTypesDo);
     this._initCells();
   }
 
