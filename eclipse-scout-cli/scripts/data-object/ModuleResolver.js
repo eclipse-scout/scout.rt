@@ -5,45 +5,136 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * AI Disclosure: This file was partially AI-generated.
- * The AI-generated portions are made available under CC0-1.0
- * and not subject to the project's licence.
- *
- * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
+ * SPDX-License-Identifier: EPL-2.0
  */
 
 const fs = require('fs');
 const path = require('path');
-const ts = require('typescript');
+const scoutBuildConstants = require('../constants');
 const TypeReferenceResolver = require('./TypeReferenceResolver');
+const {deleteIfSame} = TypeReferenceResolver;
 const REGISTER_NS_FUNCTION = 'registerNamespace';
 const REGISTER_NS_PATTERN = new RegExp(`\\.${REGISTER_NS_FUNCTION}\\s*\\(\\s*(['"])(\\w+)\\1\\s*,`);
 const JS_COMMENTS_PATTERN = new RegExp('\\/\\*[\\s\\S]*?\\*\\/|(?<=[^:])\\/\\/.*|^\\/\\/.*', 'g');
-const TS_EXTENSIONS = new Set([ts.Extension.Ts, ts.Extension.Tsx, ts.Extension.Dts, ts.Extension.Mts, ts.Extension.Cts, ts.Extension.Dmts, ts.Extension.Dcts]);
+const TS_EXTENSIONS = new Set(['.ts', '.tsx', '.d.ts', '.mts', '.cts', '.d.mts', '.d.cts']);
 const STAR_EXPORT_PATTERN = new RegExp('export\\s*\\*');
+// the suffixes of the files a relative module name without extension resolves to, by priority (moduleResolution bundler with allowJs)
+const FILE_SUFFIXES = ['.ts', '.tsx', '.d.ts', '.js', '.jsx'];
+const DIRECTORY_SUFFIXES = FILE_SUFFIXES.map(suffix => '/index' + suffix);
+// a module name with a JavaScript extension (e.g. './a.js') resolves to a file with a corresponding TypeScript extension before the file itself
+const TS_EXTENSIONS_BY_JS_EXTENSION = new Map([
+  ['.js', ['.ts', '.tsx', '.d.ts']],
+  ['.jsx', ['.tsx', '.ts', '.d.ts']],
+  ['.mjs', ['.mts', '.d.mts']],
+  ['.cjs', ['.cts', '.d.cts']]
+]);
+// a module name with a TypeScript extension (e.g. './a.ts') resolves to this file only
+const MODULE_TS_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts']);
+// a module name like './a/', '.' or '..' resolves to a directory, not to a file
+const DIRECTORY_MODULE_NAME_PATTERN = /(^|\/)\.\.?$|\/$/;
 
 /**
  * Class to resolve the Scout JS namespace of a module (e.g. module 'eclipse-scout/core' uses namespace 'scout').
- * Furthermore, it resolves and parses imported modules like TypeScript does (see resolveModuleFile and getTypeReferenceResolverOfModule).
+ * Furthermore, it resolves and parses imported modules like TypeScript does (see resolveModule and getTypeReferenceResolverOfResolvedModule).
+ *
+ * Module resolution and parsing are done by the TypeScript API (see TypeScriptApi). Concurrent requests for the same module or file share the same promise. Failed requests are not cached.
  */
 module.exports = class ModuleResolver {
 
-  constructor() {
+  /**
+   * @param tsApi {TypeScriptApi}
+   */
+  constructor(tsApi) {
+    this.tsApi = tsApi;
     this._rootsByFileDir = new Map();
     this._namespaceByModuleRoot = new Map();
+    this._namespaceFiles = new Set();
+    this._candidateFiles = new Set();
     this._resolvedModulesByKey = new Map();
     this._typeReferenceResolversByFilePath = new Map();
     this._typeReferenceResolversBySourceFile = new WeakMap();
     this._filesByPath = new Map();
-    this._checkedFilePaths = new Set();
     this.ownModuleNamespace = null;
+    this.fileGeneration = 0;
   }
 
   /**
-   * Lets the next access to a file check again whether it changed. Call it before each compilation in watch mode.
+   * Lets the next access to a file check again whether it changed.
+   * The modules are resolved again if a file was removed, a candidate file of a resolved module was created (see candidateFiles) or a package.json changed.
+   * The module roots and namespaces are computed again if a package.json or a file registering a namespace changed.
+   * Call it before each compilation.
+   * @param changedFiles {Iterable<string>|null} The paths of the files changed or removed since the last compilation. null if unknown: all files might have changed.
    */
-  invalidateFiles() {
-    this._checkedFilePaths.clear();
+  invalidateFiles(changedFiles = null) {
+    this.fileGeneration++;
+    const filePaths = changedFiles ? [...changedFiles].map(filePath => filePath.replaceAll('\\', '/')) : null;
+    if (!filePaths || filePaths.some(filePath => this._affectsResolution(filePath))) {
+      this._resolvedModulesByKey.clear();
+      this._candidateFiles.clear();
+    }
+    if (!filePaths || filePaths.some(filePath => this._isModuleDefinitionFile(filePath))) {
+      this._rootsByFileDir.clear();
+      this._namespaceByModuleRoot.clear();
+      this._namespaceFiles.clear();
+    }
+  }
+
+  _affectsResolution(filePath) {
+    return this._candidateFiles.has(filePath) || path.basename(filePath) === 'package.json' || !fs.existsSync(filePath);
+  }
+
+  /**
+   * @param moduleName {string} e.g. './index'
+   * @param containingFile {string} The path of the file importing the module.
+   * @param resolvedFileName {string|null} The file the module resolves to.
+   * @returns {string[]} The paths of the files a relative module name resolves to with a higher priority than the given file, all if it is null.
+   * Empty for other module names and if the given file is none of these paths.
+   */
+  candidateFiles(moduleName, containingFile, resolvedFileName) {
+    if (!moduleName?.startsWith('.')) {
+      return [];
+    }
+    const modulePath = path.resolve(path.dirname(containingFile), moduleName).replaceAll('\\', '/');
+    const moduleFiles = this._moduleFiles(moduleName, modulePath);
+    if (!resolvedFileName) {
+      return moduleFiles;
+    }
+    const resolvedPath = toComparablePath(resolvedFileName);
+    const resolvedIndex = moduleFiles.findIndex(file => toComparablePath(file) === resolvedPath);
+    return resolvedIndex < 0 ? [] : moduleFiles.slice(0, resolvedIndex);
+  }
+
+  /**
+   * @returns {boolean} true if the given file is a package.json or registers a namespace (before or after its change).
+   */
+  _isModuleDefinitionFile(filePath) {
+    if (path.basename(filePath) === 'package.json' || this._namespaceFiles.has(filePath)) {
+      return true;
+    }
+    if (!/\.[jt]s$/.test(filePath)) {
+      return false;
+    }
+    try {
+      return fs.readFileSync(filePath, 'utf-8').includes(REGISTER_NS_FUNCTION);
+    } catch (e) {
+      return false; // removed
+    }
+  }
+
+  /**
+   * @returns {string[]} The paths of the files the given relative module name resolves to, by priority.
+   */
+  _moduleFiles(moduleName, modulePath) {
+    if (DIRECTORY_MODULE_NAME_PATTERN.test(moduleName)) {
+      return DIRECTORY_SUFFIXES.map(suffix => modulePath + suffix);
+    }
+    const extension = path.extname(moduleName);
+    if (MODULE_TS_EXTENSIONS.has(extension)) {
+      return [modulePath];
+    }
+    const tsExtensions = TS_EXTENSIONS_BY_JS_EXTENSION.get(extension);
+    const files = tsExtensions ? [...tsExtensions.map(tsExtension => modulePath.slice(0, -extension.length) + tsExtension), modulePath] : FILE_SUFFIXES.map(suffix => modulePath + suffix);
+    return [...files, ...DIRECTORY_SUFFIXES.map(suffix => modulePath + suffix)];
   }
 
   /**
@@ -52,110 +143,126 @@ module.exports = class ModuleResolver {
    *
    * @param moduleName {string} e.g. './index' or '@eclipse-scout/core'
    * @param containingFile {string} The path of the file importing the module.
-   * @param compilerOptions {ts.CompilerOptions}
-   * @returns {ts.ResolvedModuleFull|null}
+   * @returns {Promise<{resolvedModule: {resolvedFileName: string, extension: string}|null, candidateFiles: string[]}>}
+   * resolvedModule: null if the module cannot be resolved or the module name is empty. candidateFiles: see {@link candidateFiles}.
    */
-  resolveModuleFile(moduleName, containingFile, compilerOptions) {
-    const key = path.dirname(containingFile) + '@' + moduleName;
-    let resolvedModule = this._resolvedModulesByKey.get(key);
-    if (!resolvedModule) {
-      resolvedModule = ts.resolveModuleName(moduleName, containingFile, compilerOptions || {}, ts.sys).resolvedModule;
-      if (resolvedModule) {
-        this._resolvedModulesByKey.set(key, resolvedModule); // unresolved modules are not remembered as they might be created later (watch mode)
-      }
+  resolveModule(moduleName, containingFile) {
+    if (!moduleName) {
+      return Promise.resolve({resolvedModule: null, candidateFiles: []});
     }
-    return resolvedModule || null;
+    const containingDirectory = path.dirname(containingFile);
+    const key = this._resolutionKey(moduleName, containingDirectory);
+    let resolution = this._resolvedModulesByKey.get(key);
+    if (!resolution) {
+      const promise = this.tsApi.resolveModuleName(moduleName, containingDirectory).then(resolvedModule => {
+        const candidateFiles = this.candidateFiles(moduleName, containingFile, resolvedModule?.resolvedFileName);
+        if (resolvedModule) {
+          candidateFiles.forEach(candidate => this._candidateFiles.add(candidate));
+        } else {
+          deleteIfSame(this._resolvedModulesByKey, key, promise); // unresolved modules are not remembered as they might be created later (watch mode)
+        }
+        return {resolvedModule, candidateFiles};
+      }, error => {
+        deleteIfSame(this._resolvedModulesByKey, key, promise);
+        throw error;
+      });
+      resolution = promise;
+      this._resolvedModulesByKey.set(key, resolution);
+    }
+    return resolution;
   }
 
   /**
-   * @param moduleName {string} e.g. './index' or '@eclipse-scout/core'
-   * @param containingFile {string} The path of the file importing the module.
-   * @param compilerOptions {ts.CompilerOptions}
-   * @param exportName {string} Optional name the module must export. If the file can neither declare nor re-export it, it is not parsed.
-   * @returns {TypeReferenceResolver|null} The resolver for the file the module resolves to.
-   * null if it cannot be resolved, is no TS file (e.g. a JavaScript module without declarations) or cannot export the given name.
+   * @returns {string} The key of the resolution cache. Imports resolving to the same module share it:
+   * relative imports with the same target path and package imports from files of the same Node module.
    */
-  getTypeReferenceResolverOfModule(moduleName, containingFile, compilerOptions, exportName = null) {
-    const resolvedModule = this.resolveModuleFile(moduleName, containingFile, compilerOptions);
+  _resolutionKey(moduleName, containingDirectory) {
+    if (moduleName.startsWith('.') || path.isAbsolute(moduleName)) {
+      const directorySuffix = DIRECTORY_MODULE_NAME_PATTERN.test(moduleName) ? '/' : '';
+      return path.resolve(containingDirectory, moduleName) + directorySuffix;
+    }
+    const moduleRoot = this._findModuleRootCached(containingDirectory) || containingDirectory;
+    return moduleRoot + '@' + moduleName;
+  }
+
+  /**
+   * @param resolvedModule {{resolvedFileName: string, extension: string}|null} A module resolved by resolveModule.
+   * @param exportName {string} Optional name the module must export. If the file can neither declare nor re-export it, it is not parsed.
+   * @returns {Promise<TypeReferenceResolver|null>} The resolver for the file the module resolves to.
+   * null if it is not resolved, is no TS file (e.g. a JavaScript module without declarations) or cannot export the given name.
+   */
+  getTypeReferenceResolverOfResolvedModule(resolvedModule, exportName = null) {
     if (!resolvedModule || !TS_EXTENSIONS.has(resolvedModule.extension)) {
-      return null;
+      return Promise.resolve(null);
     }
     const filePath = resolvedModule.resolvedFileName;
     const file = this._readFile(filePath);
-    if (!file || (exportName && !file.text.includes(exportName) && !STAR_EXPORT_PATTERN.test(file.text))) {
-      return null;
+    if (!file || (exportName && !this._containsName(file, exportName) && !this._hasStarExport(file))) {
+      return Promise.resolve(null);
     }
-    const cached = this._typeReferenceResolversByFilePath.get(filePath);
-    if (cached?.file === file) {
-      return cached.typeReferenceResolver;
+    let cached = this._typeReferenceResolversByFilePath.get(filePath);
+    if (cached?.file !== file) {
+      cached = {file};
+      cached.promise = this.tsApi.parse(filePath, file.text).then(sourceFile => this.getTypeReferenceResolverOfSourceFile(sourceFile), error => {
+        deleteIfSame(this._typeReferenceResolversByFilePath, filePath, cached);
+        throw error;
+      });
+      this._typeReferenceResolversByFilePath.set(filePath, cached);
     }
-    const sourceFile = ts.createSourceFile(filePath, file.text, ts.ScriptTarget.Latest, true);
-    const typeReferenceResolver = this.getTypeReferenceResolverOfSourceFile(sourceFile, compilerOptions);
-    this._typeReferenceResolversByFilePath.set(filePath, {file, typeReferenceResolver});
-    return typeReferenceResolver;
+    return cached.promise;
   }
 
   /**
-   * @param node {ts.Node} A node of a file parsed by getTypeReferenceResolverOfModule or of a file provided by the compiler.
-   * @returns {boolean} false if the file containing the node changed or has been parsed again since the node was created.
-   * true for nodes of files provided by the compiler.
+   * @param file {{text: string, names?: Map<string, boolean>}} A file returned by _readFile.
+   * @returns {boolean} true if the text of the file contains the given name.
    */
-  isUpToDate(node) {
-    const sourceFile = this.findSourceFile(node);
-    const cached = sourceFile ? this._typeReferenceResolversByFilePath.get(sourceFile.fileName) : null;
-    if (!cached) {
-      return true;
+  _containsName(file, name) {
+    file.names ??= new Map();
+    let contained = file.names.get(name);
+    if (contained === undefined) {
+      contained = file.text.includes(name);
+      file.names.set(name, contained);
     }
-    return cached.typeReferenceResolver.sourceFile === sourceFile && this._readFile(sourceFile.fileName) === cached.file;
+    return contained;
   }
 
   /**
-   * Reads the given file if it changed since the last call. Each file is checked once until {@link invalidateFiles} is called.
-   * @returns {{mtimeMs: number, text: string}|null} null if the file does not exist.
+   * @param file {{text: string, hasStarExport?: boolean}} A file returned by _readFile.
+   * @returns {boolean} true if the file may contain an 'export *' declaration.
+   */
+  _hasStarExport(file) {
+    file.hasStarExport ??= STAR_EXPORT_PATTERN.test(file.text);
+    return file.hasStarExport;
+  }
+
+  /**
+   * Reads the given file if it changed since the last call. Each file is checked once per {@link fileGeneration}.
+   * @returns {{mtimeMs: number, text: string, names?: Map<string, boolean>, hasStarExport?: boolean}|null} null if the file does not exist.
    */
   _readFile(filePath) {
     let file = this._filesByPath.get(filePath);
-    if (this._checkedFilePaths.has(filePath)) {
-      return file || null;
+    if (file?.checkedGeneration !== this.fileGeneration) {
+      const mtimeMs = fs.statSync(filePath, {throwIfNoEntry: false})?.mtimeMs;
+      if (!file || file.mtimeMs !== mtimeMs) {
+        file = {mtimeMs, text: mtimeMs === undefined ? null : fs.readFileSync(filePath, 'utf-8')};
+        this._filesByPath.set(filePath, file);
+      }
+      file.checkedGeneration = this.fileGeneration;
     }
-    this._checkedFilePaths.add(filePath);
-    const mtimeMs = fs.statSync(filePath, {throwIfNoEntry: false})?.mtimeMs;
-    if (mtimeMs === undefined) {
-      this._filesByPath.delete(filePath);
-      return null;
-    }
-    if (file?.mtimeMs !== mtimeMs) {
-      file = {mtimeMs, text: fs.readFileSync(filePath, 'utf-8')};
-      this._filesByPath.set(filePath, file);
-    }
-    return file;
+    return file.text === null ? null : file;
   }
 
   /**
-   * @param sourceFile {ts.SourceFile} A file parsed by getTypeReferenceResolverOfModule or a file provided by the compiler (e.g. the file currently compiled).
-   * @param compilerOptions {ts.CompilerOptions} The options used to resolve imported modules if the resolver is created.
+   * @param sourceFile {SourceFile} A file parsed by getTypeReferenceResolverOfResolvedModule or the file currently transformed.
    * @returns {TypeReferenceResolver} The resolver of the given file. Created on first use.
    */
-  getTypeReferenceResolverOfSourceFile(sourceFile, compilerOptions) {
+  getTypeReferenceResolverOfSourceFile(sourceFile) {
     let typeReferenceResolver = this._typeReferenceResolversBySourceFile.get(sourceFile);
     if (!typeReferenceResolver) {
-      typeReferenceResolver = new TypeReferenceResolver(sourceFile, this, compilerOptions);
+      typeReferenceResolver = new TypeReferenceResolver(sourceFile, this);
       this._typeReferenceResolversBySourceFile.set(sourceFile, typeReferenceResolver);
     }
     return typeReferenceResolver;
-  }
-
-  /**
-   * @param node {ts.Node}
-   * @returns {ts.SourceFile|null} The file containing the given node. null for synthesized nodes not referencing a node of a file.
-   */
-  findSourceFile(node) {
-    // synthesized type references (e.g. for new expressions) have no parent but reference the original type name node
-    let current = node.parent || !node.typeName ? node : node.typeName;
-    while (current && !ts.isSourceFile(current)) {
-      current = current.parent;
-    }
-    return current || null;
   }
 
   /**
@@ -165,47 +272,49 @@ module.exports = class ModuleResolver {
    * 1. It resolves the module root of the given file (the first parent directory containing the package.json file).
    * 2. Searches in the module for a file *.js or *.ts file calling the Scout method 'registerNamespace' and uses the value passed as namespace.
    *
-   * @param filePath {string} A file inside the module (e.g. a file resolved by resolveModuleFile).
-   * @param ownModuleFilePath {string} A file of the module currently built. ownModuleNamespace is used for this module if set.
+   * @param filePath {string} A file inside the module (e.g. a file resolved by resolveModule).
+   * @param ownModuleFilePath {string} The transformed file. ownModuleNamespace is used for its module if set.
+   * This is the module currently built, as the dependencies of a module with an ownModuleNamespace are expected to be externals (see webpack-defaults.setDoTransformerOwnModuleNamespace).
+   * @param dependencies {Set<string>} Optional set receiving the paths of the files the namespace depends on: the package.json of the module and the file registering the namespace.
    * @returns {string|null} The namespace or null if the module does not register one.
    */
-  resolveNamespace(filePath, ownModuleFilePath) {
+  resolveNamespace(filePath, ownModuleFilePath, dependencies = null) {
     const moduleRoot = this._getModuleRoot(path.dirname(filePath));
-    let namespace = this._namespaceByModuleRoot.get(moduleRoot);
-    if (!this._namespaceByModuleRoot.has(moduleRoot)) {
+    let entry = this._namespaceByModuleRoot.get(moduleRoot);
+    if (!entry) {
       if (this.ownModuleNamespace && moduleRoot === this._getModuleRoot(path.dirname(ownModuleFilePath))) {
-        namespace = this.ownModuleNamespace;
+        entry = {namespace: this.ownModuleNamespace, file: null};
       } else {
-        namespace = this._resolveNamespace(moduleRoot);
+        entry = this._resolveNamespace(moduleRoot);
       }
-      this._namespaceByModuleRoot.set(moduleRoot, namespace);
+      this._namespaceByModuleRoot.set(moduleRoot, entry);
     }
-    return namespace;
+    if (dependencies) {
+      dependencies.add(moduleRoot + '/package.json');
+      if (entry.file) {
+        dependencies.add(entry.file);
+      }
+    }
+    return entry.namespace;
   }
 
   /**
    * @param moduleRoot {string}
-   * @returns {string}
+   * @returns {{namespace: string|null, file: string|null}} see _parseFromRegister
    */
   _resolveNamespace(moduleRoot) {
-    let searchRoot = moduleRoot;
-    const srcFolder = path.join(moduleRoot, 'src');
-    if (fs.existsSync(srcFolder)) {
-      searchRoot = srcFolder;
-      const mavenSrc = path.join(searchRoot, 'main/js');
-      if (fs.existsSync(mavenSrc)) {
-        searchRoot = mavenSrc;
-      }
-    }
+    const {maven, plain} = scoutBuildConstants.sourceDir;
+    const searchRoot = [maven.main, plain.main].map(dir => path.join(moduleRoot, dir)).find(dir => fs.existsSync(dir)) || moduleRoot;
     return this._parseFromRegister(searchRoot);
   }
 
   /**
    * @param root {string}
-   * @returns {string} The namespace parsed from the 'registerNamespace' function.
+   * @returns {{namespace: string|null, file: string|null}} The namespace parsed from the 'registerNamespace' function and the file calling it. null if not found.
    */
   _parseFromRegister(root) {
     let namespace = null;
+    let file = null;
     this._visitFiles(root, filePath => {
       const content = fs.readFileSync(filePath, 'utf-8');
       if (!content.includes(REGISTER_NS_FUNCTION)) {
@@ -214,11 +323,13 @@ module.exports = class ModuleResolver {
       const result = REGISTER_NS_PATTERN.exec(content.replaceAll(JS_COMMENTS_PATTERN, ''));
       if (result) {
         namespace = result[2];
+        file = filePath.replaceAll('\\', '/');
+        this._namespaceFiles.add(file);
         return false; // abort
       }
       return true;
     });
-    return namespace;
+    return {namespace, file};
   }
 
   /**
@@ -266,15 +377,22 @@ module.exports = class ModuleResolver {
    * @returns {string}
    */
   _getModuleRoot(sourceFileDir) {
-    let root = this._rootsByFileDir.get(sourceFileDir);
+    const root = this._findModuleRootCached(sourceFileDir);
     if (!root) {
-      root = this._findModuleRoot(sourceFileDir);
-      if (!root) {
-        throw new Error(`${sourceFileDir} is not within any Node module.`);
-      }
-      this._rootsByFileDir.set(sourceFileDir, root); // remember for next files
+      throw new Error(`${sourceFileDir} is not within any Node module.`);
     }
     return root;
+  }
+
+  /**
+   * @param sourceFileDir {string}
+   * @returns {string|null} see _findModuleRoot. Remembered for the next files of the directory.
+   */
+  _findModuleRootCached(sourceFileDir) {
+    if (!this._rootsByFileDir.has(sourceFileDir)) {
+      this._rootsByFileDir.set(sourceFileDir, this._findModuleRoot(sourceFileDir));
+    }
+    return this._rootsByFileDir.get(sourceFileDir);
   }
 
   /**
@@ -293,3 +411,11 @@ module.exports = class ModuleResolver {
     return dir ? dir.replaceAll('\\', '/') : null;
   }
 };
+
+/**
+ * @returns {string} The given path with forward slashes, lower case on Windows (case-insensitive file system, e.g. drive letters).
+ */
+function toComparablePath(filePath) {
+  const normalized = filePath.replaceAll('\\', '/');
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
+}

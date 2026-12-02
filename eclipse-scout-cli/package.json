@@ -36,9 +36,8 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "esbuild": "0.28.2",
-    "typescript": "6.0.3",
-    "ts-loader": "9.6.2",
+    "typescript": "7.1.1-rc",
+    "@rspack/core": "2.3.4",
     "jasmine-ajax": "5.0.0",
     "jasmine-browser-runner": "5.0.0",
     "jasmine-core": "7.0.2",
@@ -48,11 +47,8 @@
     "@eclipse-scout/tsconfig": ">=27.1.0-snapshot <27.1.0",
     "less": "4.9.1",
     "less-loader": "13.1.1",
-    "minimizer-webpack-plugin": "5.14.1",
-    "webpack": "5.113.0",
-    "yargs-parser": "22.0.0",
-    "fork-ts-checker-webpack-plugin": "9.2.0",
-    "@cyclonedx/webpack-plugin": "5.3.3"
+    "magic-string": "1.4.5",
+    "yargs-parser": "22.0.0"
   },
   "devDependencies": {
     "@eclipse-scout/releng": "~27.1.0"

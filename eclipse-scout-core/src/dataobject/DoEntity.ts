@@ -8,7 +8,12 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import {AbstractConstructor, BaseDoEntity, Constructor, dataObjects} from '../index';
+import {AbstractConstructor, BaseDoEntity, Constructor} from '../index';
+
+/**
+ * Key of the class metadata holding the value of the {@link typeName} decorator.
+ */
+export const TYPE_NAME_META_DATA_KEY = 'scout.typeName';
 
 /**
  * Base interface for data objects. Consider using classes extending {@link BaseDoEntity} instead.
@@ -19,14 +24,16 @@ export interface DoEntity {
 }
 
 /**
- * Class decorator function for data objects. It writes the given typeName value to the _type attribute of the data object instance. Is executed before the class constructor.
+ * Class decorator function for data objects extending {@link BaseDoEntity}.
+ * It stores the given typeName as metadata of the class. The constructor of {@link BaseDoEntity} writes it to the _type attribute of the data object instance.
+ * Subclasses without own typeName decorator inherit the typeName.
  * @param typeName The typeName (_type) of the data object.
  */
 export function typeName(typeName?: string) {
-  return <T extends Constructor | AbstractConstructor>(BaseClass: T) => class extends BaseClass {
-    constructor(...args: any[]) {
-      super(...args);
-      Reflect.set(this, dataObjects._TYPE_ATTRIBUTE_NAME, typeName);
+  return (BaseClass: Constructor<BaseDoEntity> | AbstractConstructor<BaseDoEntity>) => {
+    if (!(BaseClass.prototype instanceof BaseDoEntity)) {
+      throw new Error(`The typeName decorator is only supported for classes extending BaseDoEntity: ${BaseClass.name}`);
     }
+    Reflect.defineMetadata(TYPE_NAME_META_DATA_KEY, typeName, BaseClass);
   };
 }

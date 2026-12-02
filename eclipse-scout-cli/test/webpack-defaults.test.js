@@ -5,11 +5,7 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * AI Disclosure: This file was partially AI-generated.
- * The AI-generated portions are made available under CC0-1.0
- * and not subject to the project's licence.
- *
- * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
+ * SPDX-License-Identifier: EPL-2.0
  */
 const {after, before, describe, it} = require('node:test');
 const assert = require('node:assert/strict');
@@ -84,31 +80,67 @@ describe('webpack-defaults', () => {
       const {externals} = createLibraryConfig({name: 'test', bundledDependencies: ['bundled']}, {externalizeBundledDeps: false});
       assert.equal(await resolveExternal(externals, 'bundled'), undefined);
     });
+
+    it('does not create a file list', () => {
+      const FileListPlugin = require('../scripts/build/FileListPlugin');
+      assert.equal(createLibraryConfig({name: 'test'}).plugins.some(plugin => plugin instanceof FileListPlugin), false);
+    });
+
+    it('disables chunk splitting', () => {
+      assert.equal(createLibraryConfig({name: 'test'}).optimization.splitChunks, false);
+    });
   });
 
   describe('config', () => {
-    const {SourceMapDevToolPlugin} = require('webpack');
-    const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
-
     function createConfig(args) {
       return baseConfig({}, {progress: false, cyclonedxSkip: true, ...args});
     }
 
+    it('sets the own module namespace of the data object context', () => {
+      const {DataObjectContext, DataObjectContextPlugin} = require('../scripts/data-object/DataObjectContext');
+      const config = createConfig({mode: 'development', typeCheck: false});
+      baseConfig.setDoTransformerOwnModuleNamespace(config, 'myModule');
+      const context = config.plugins.find(plugin => plugin instanceof DataObjectContextPlugin).context;
+      assert.equal(context.moduleResolver.ownModuleNamespace, 'myModule');
+      const contextId = config.module.rules.flatMap(rule => rule.use || []).find(use => use.loader.includes('data-object-loader')).options.context;
+      assert.equal(DataObjectContext.get(contextId), context);
+    });
+
     it('computes the type check case-insensitively', () => {
-      const forkConfig = createConfig({mode: 'development', typeCheck: 'FORK'});
-      assert.ok(forkConfig.plugins.some(p => p instanceof ForkTsCheckerWebpackPlugin));
-      assert.equal(baseConfig.findTsLoaderOptions(forkConfig).transpileOnly, true);
-      assert.equal(baseConfig.findTsLoaderOptions(createConfig({mode: 'production', typeCheck: 'True'})).transpileOnly, false);
-      assert.equal(baseConfig.findTsLoaderOptions(createConfig({mode: 'development', typeCheck: 'FALSE'})).transpileOnly, true);
+      assert.equal(baseConfig.findTypeScriptCheckPlugin(createConfig({mode: 'development', typeCheck: 'FORK'})).options.async, true);
+      assert.equal(baseConfig.findTypeScriptCheckPlugin(createConfig({mode: 'production', typeCheck: 'True'})).options.async, false);
+      assert.equal(baseConfig.findTypeScriptCheckPlugin(createConfig({mode: 'development', typeCheck: 'FALSE'})), undefined);
+    });
+
+    it('checks the types automatically only in the default run', () => {
+      assert.ok(baseConfig.findTypeScriptCheckPlugin(createConfig({mode: 'development'})));
+      assert.ok(baseConfig.findTypeScriptCheckPlugin(createConfig({mode: 'development', run: 'default'})));
+      assert.equal(baseConfig.findTypeScriptCheckPlugin(createConfig({mode: 'development', run: 'testing'})), undefined);
+      assert.ok(baseConfig.findTypeScriptCheckPlugin(createConfig({mode: 'development', run: 'testing', typeCheck: true})));
+    });
+
+    it('lets libraries emit declarations without changing the base config', () => {
+      const config = createConfig({mode: 'development', typeCheck: true});
+      const libraryConfig = baseConfig.libraryConfig(config);
+      assert.equal(baseConfig.findTypeScriptCheckPlugin(config).options.emitDeclarations, false);
+      assert.equal(baseConfig.findTypeScriptCheckPlugin(libraryConfig).options.emitDeclarations, true);
+      assert.deepEqual(baseConfig.findTypeScriptCheckPlugin(libraryConfig).options.declarationExcludeDirs, ['test']);
+    });
+
+    it('names shared chunks by their sorted entry points', () => {
+      const computeName = createConfig({mode: 'production', typeCheck: false}).optimization.splitChunks.name;
+      const chunks = names => names.map(name => ({name}));
+      assert.equal(computeName({}, chunks(['volta', 'login', 'teams']), 'default'), 'default~login~teams~volta');
+      assert.equal(computeName({}, chunks(['teams', 'volta', 'login']), 'default'), 'default~login~teams~volta');
+      assert.equal(computeName({}, chunks(['volta', undefined, 'office-addin']), 'defaultVendors'), 'vendors~office-addin~volta');
     });
 
     it('uses module relative file names in production source maps, also for Windows paths', () => {
-      const plugin = createConfig({mode: 'production', typeCheck: false}).plugins.find(p => p instanceof SourceMapDevToolPlugin);
-      const template = plugin.moduleFilenameTemplate;
-      assert.equal(template({resourcePath: '/home/user/repo/module/src/main/js/File.ts'}), 'module/src/main/js/File.ts');
-      assert.equal(template({resourcePath: 'C:\\repo\\module\\src\\main\\js\\File.ts'}), 'module/src/main/js/File.ts');
-      assert.equal(template({resourcePath: 'C:\\repo\\node_modules\\lib\\index.js'}), 'lib/index.js');
-      assert.equal(template({resourcePath: 'C:\\repo\\other\\File.js'}), 'File.js');
+      const template = baseConfig.sourceMapOptions(false).moduleFilenameTemplate;
+      assert.equal(template({resourcePath: './src/main/js/File.ts', absoluteResourcePath: '/home/user/repo/module/src/main/js/File.ts'}), 'module/src/main/js/File.ts');
+      assert.equal(template({resourcePath: './src/main/js/File.ts', absoluteResourcePath: 'C:\\repo\\module\\src\\main\\js\\File.ts'}), 'module/src/main/js/File.ts');
+      assert.equal(template({resourcePath: './src/main/js/File.ts', absoluteResourcePath: 'C:\\repo\\node_modules\\lib\\index.js'}), 'lib/index.js');
+      assert.equal(template({resourcePath: './src/main/js/File.ts', absoluteResourcePath: 'C:\\repo\\other\\File.js'}), 'File.js');
     });
 
     describe('chunk names', () => {

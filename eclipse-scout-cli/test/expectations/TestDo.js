@@ -13,24 +13,12 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
-/*
- * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
- *
- * This program and the accompanying materials are made
- * available under the terms of the Eclipse Public License 2.0
- * which is available at https://www.eclipse.org/legal/epl-2.0/
- *
- * AI Disclosure: This file was partially AI-generated.
- * The AI-generated portions are made available under CC0-1.0
- * and not subject to the project's licence.
- *
- * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
- */
 /* eslint-disable */
-import { BaseDoEntity, typeName } from '../../../eclipse-scout-core/src';
-import { IMPORTED_TYPE_NAME, Test2Do, TYPE_NAMES } from './Test2Do'; // reference to class in own module
-import { BuiltDo } from 'libbuilt'; // reference to a built module (declaration files only)
-import { LibDo as RenamedLibDo } from 'lib';
+import {BaseDoEntity, typeName} from '../../../eclipse-scout-core/src';
+import {IMPORTED_TYPE_NAME, Test2Do, TYPE_NAMES} from './Test2Do'; // reference to class in own module
+import {BuiltDo} from 'libbuilt'; // reference to a built module (declaration files only)
+import {LibDo as RenamedLibDo} from 'lib';
+
 let TestDo = class TestDo extends BaseDoEntity {
     num;
     id;
@@ -429,6 +417,7 @@ export class MixinSubclass extends (class extends BaseDoEntity {
 }) {
     noDoProp;
 }
+;
 window["scout"]["DataObjectInventory"].get().add(TestDo, "test.Test", "test.TestDo");
 window["scout"]["DataObjectInventory"].get().add(SecondInSameFileDo, "test.SecondInSameFile", "test.SecondInSameFileDo");
 window["scout"]["DataObjectInventory"].get().add(ThirdInSameFileDo, "test.ThirdInSameFile", "test.ThirdInSameFileDo");

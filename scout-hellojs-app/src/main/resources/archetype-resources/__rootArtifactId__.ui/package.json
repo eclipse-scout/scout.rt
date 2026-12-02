@@ -8,7 +8,8 @@
   },
   "main": "./src/main/js/index.ts",
   "publishConfig": {
-    "main": "./target/dist/dev/${simpleArtifactName}-ui.js"
+    "main": "./target/dist/dev/${simpleArtifactName}-ui.js",
+    "types": "./target/dist/d.ts/src/main/js/index.d.ts"
   },
   "files": [
     "src/main/js",

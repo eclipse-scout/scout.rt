@@ -10,9 +10,8 @@
 const fs = require('fs');
 const path = require('path');
 const scoutBuildConstants = require('./constants');
-const KeepNonceVariablePlugin = require('./webpack-build/KeepNonceVariablePlugin');
-const {findTsLoaderOptions} = require('./webpack-defaults');
-const {SourceMapDevToolPlugin} = require('webpack');
+const {withEmitDeclarations} = require('./webpack-defaults');
+const {SourceMapDevToolPlugin} = require('@rspack/core');
 
 /**
  * Default test configuration of a Scout module. Call it from the 'test.config.js' of the module:
@@ -27,8 +26,8 @@ const {SourceMapDevToolPlugin} = require('webpack');
  *
  * Properties of the config object:
  * <ul>
- *   <li>webpackArgs: webpack arguments (input, may be passed on the command line using --webpackArgs.xy)</li>
- *   <li>webpack: webpack configuration used to build the spec bundle</li>
+ *   <li>webpackArgs: build arguments (input, may be passed on the command line using --webpackArgs.xy)</li>
+ *   <li>webpack: rspack configuration used to build the spec bundle</li>
  *   <li>specEntryPoint: absolute path of the spec entry point (e.g. test-index.ts)</li>
  *   <li>helpers: absolute paths of JS and CSS files loaded in the browser before the spec bundle</li>
  *   <li>resources: map of URL path prefixes to directories served by the test server</li>
@@ -46,7 +45,7 @@ const {SourceMapDevToolPlugin} = require('webpack');
 module.exports = (config, specEntryPoint) => {
   const webpackConfigFilePath = path.resolve('webpack.config.js');
   if (!fs.existsSync(webpackConfigFilePath)) {
-    const message = 'Tests require a webpack config file at location "' + webpackConfigFilePath + '" but it could not be found.';
+    const message = 'Tests require a build config file at location "' + webpackConfigFilePath + '" but it could not be found.';
     console.error(`❌ ${message}`);
     throw new Error(message);
   }
@@ -55,6 +54,10 @@ module.exports = (config, specEntryPoint) => {
     mode: scoutBuildConstants.mode.development,
     watch: false
   }, config.webpackArgs);
+  if (!webpackArgs.watch) {
+    // the build of the module checks the types of the specs
+    webpackArgs.typeCheck ??= false;
+  }
   const webpackConfigProvider = require(webpackConfigFilePath);
   // the config file exports a function returning the config, a config object or an array of configs
   let webpackConfig = typeof webpackConfigProvider === 'function' ? webpackConfigProvider(null, webpackArgs) : webpackConfigProvider;
@@ -62,17 +65,8 @@ module.exports = (config, specEntryPoint) => {
     webpackConfig = webpackConfig[0];
   }
 
-  const tsLoaderOptions = findTsLoaderOptions(webpackConfig);
-  if (tsLoaderOptions) {
-    tsLoaderOptions.compilerOptions = {
-      ...tsLoaderOptions.compilerOptions,
-      // No need to create declarations for tests
-      declaration: false,
-      declarationMap: false,
-      // The spec bundle also contains the TypeScript sources of linked packages (e.g. in a monorepo), the file system root contains all of them
-      rootDir: path.parse(process.cwd()).root
-    };
-  }
+  // No need to create declarations for tests
+  webpackConfig.plugins = webpackConfig.plugins?.map(plugin => withEmitDeclarations(plugin, false));
 
   if (webpackConfig.optimization) {
     // create a single spec bundle
@@ -82,7 +76,6 @@ module.exports = (config, specEntryPoint) => {
 
   // Don't create a library, it would create an error during test run (module not found)
   delete webpackConfig.output?.library;
-  delete webpackConfig.experiments?.outputModule;
 
   if (webpackConfig.externals) {
     // Remove externals, so they don't have to be provided.
@@ -102,19 +95,31 @@ module.exports = (config, specEntryPoint) => {
   // use a separate output directory so that the regular output directories are not polluted with test artifacts
   webpackConfig.output = webpackConfig.output || {};
   webpackConfig.output.path = path.resolve(scoutBuildConstants.outDir.target, scoutBuildConstants.outDir.distTest, scoutBuildConstants.outSubDir.testSpec);
-  webpackConfig.output.filename = '[name].js';
+  webpackConfig.output.filename = scoutBuildConstants.jsFilename.development;
   webpackConfig.output.clean = true;
   webpackConfig.watch = !!webpackArgs.watch;
 
   webpackConfig.plugins ||= [];
-  const sourceMapPlugin = webpackConfig.plugins.find(plugin => plugin instanceof SourceMapDevToolPlugin);
-  if (sourceMapPlugin) {
-    // inline source maps, used by stackTraceMapper.js
-    delete sourceMapPlugin.sourceMapFilename;
-  }
+  // inline source maps (no filename), used by stackTraceMapper.js. The other options of the module are kept (_args: the options passed to the constructor of a Rspack plugin).
+  webpackConfig.plugins = webpackConfig.plugins.map(plugin => {
+    if (!(plugin instanceof SourceMapDevToolPlugin)) {
+      return plugin;
+    }
+    if (!Array.isArray(plugin._args)) {
+      throw new Error('The options of the SourceMapDevToolPlugin are not accessible.');
+    }
+    const {filename, ...options} = plugin._args[0] || {};
+    return new SourceMapDevToolPlugin(options);
+  });
 
   // nonce-variable must always be processed as the build-output is used in the browser
-  webpackConfig.plugins = webpackConfig.plugins.filter(p => !(p instanceof KeepNonceVariablePlugin));
+  const importMeta = webpackConfig.module?.parser?.javascript?.importMeta;
+  if (importMeta && typeof importMeta === 'object') {
+    delete importMeta.rspackNonce;
+    if (!Object.keys(importMeta).length) {
+      delete webpackConfig.module.parser.javascript.importMeta;
+    }
+  }
 
   const helpers = [
     require.resolve('jasmine-ajax'),
@@ -127,9 +132,9 @@ module.exports = (config, specEntryPoint) => {
   const scoutExternals = findScoutExternals();
   if (scoutExternals.length) {
     for (const external of scoutExternals) {
-      // mark scout external as webpack external and load the prebuilt file as helper
+      // mark scout external as external and load the prebuilt file as helper
       webpackConfig.externals ||= {};
-      webpackConfig.externals[external.moduleName] = 'scout';
+      webpackConfig.externals[external.moduleName] = scoutBuildConstants.scoutNamespace;
       helpers.push(external.path);
     }
   }
@@ -153,11 +158,11 @@ function searchSpecEntryPoint(specEntryPoint) {
   if (specEntryPoint) {
     return path.resolve(specEntryPoint);
   }
-  let defaultTypescriptIndex = path.resolve('test', 'test-index.ts');
+  let defaultTypescriptIndex = path.resolve(scoutBuildConstants.sourceDir.plain.test, 'test-index.ts');
   if (fs.existsSync(defaultTypescriptIndex)) {
     return defaultTypescriptIndex;
   }
-  return path.resolve('test', 'test-index.js');
+  return path.resolve(scoutBuildConstants.sourceDir.plain.test, 'test-index.js');
 }
 
 function findScoutExternals() {

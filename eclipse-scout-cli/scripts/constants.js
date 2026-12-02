@@ -17,6 +17,39 @@ const mode = {
   development: 'development'
 };
 
+// the build runs (argument --run). Modules can define further runs, e.g. 'testing' or 'global'.
+const run = {
+  default: 'default'
+};
+
+// the values of the argument typeCheck besides true and false
+const typeCheck = {
+  auto: 'auto',
+  fork: 'fork'
+};
+
+// the source directories of the main sources and the specs
+const sourceDir = {
+  maven: {
+    main: 'src/main/js',
+    test: 'src/test/js'
+  },
+  plain: {
+    main: 'src',
+    test: 'test'
+  }
+};
+
+// the namespace and global variable of @eclipse-scout/core
+const scoutNamespace = 'scout';
+
+// the arguments of the test scripts by type, which can also be set in the test config file
+const testArgs = {
+  string: ['filter', 'junitReportDir'],
+  boolean: ['headless', 'openBrowser'],
+  number: ['port']
+};
+
 const outDir = {
   target: 'target',
   dist: 'dist',
@@ -76,6 +109,11 @@ function getOutputDir(buildMode) {
 module.exports = {
   contentHashSuffix: contentHashSuffix,
   mode: mode,
+  run: run,
+  typeCheck: typeCheck,
+  sourceDir: sourceDir,
+  scoutNamespace: scoutNamespace,
+  testArgs: testArgs,
   outDir: outDir,
   outSubDir: outSubDir,
   testBundleName: testBundleName,
