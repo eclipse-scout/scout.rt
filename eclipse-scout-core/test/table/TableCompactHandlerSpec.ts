@@ -65,6 +65,26 @@ describe('TableCompactHandler', () => {
         table.insertColumn(newColumn);
         expect(newColumn.visible).toBe(false);
       });
+
+      it('keeps a column invisible that becomes displayable later', () => {
+        let table = helper.createTable(helper.createModelFixture(2, 1));
+        let column = table.columns[1];
+        column.setDisplayable(false);
+        expect(column.visible).toBe(false);
+
+        table.setCompact(true);
+        expect(column.visible).toBe(false);
+        expect(table.rows[0].compactValue.indexOf(table.rows[0].cells[1].text) >= 0).toBe(false);
+
+        column.setDisplayable(true);
+        expect(column.displayable).toBe(true);
+        expect(column.compacted).toBe(true);
+        expect(column.visible).toBe(false);
+        expect(table.rows[0].compactValue.indexOf(table.rows[0].cells[1].text) >= 0).toBe(true);
+
+        table.setCompact(false);
+        expect(column.visible).toBe(true);
+      });
     });
 
     describe('compact is false', () => {
