@@ -998,6 +998,11 @@ public final class SecurityUtility {
   }
 
   public static void main(String[] args) {
-    System.out.println(new SecurityUtility());
+//    System.out.println(new SecurityUtility());
+//
+//    System.out.println(Arrays.toString(generateKeyPair().getPrivateKey()));
+
+    String foo = Base64Utility.encode(generateKeyPair().getPrivateKey());
+    System.out.println(foo);
   }
 }

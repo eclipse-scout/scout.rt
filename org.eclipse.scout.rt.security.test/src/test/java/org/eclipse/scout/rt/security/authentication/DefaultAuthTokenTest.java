@@ -27,8 +27,7 @@ import org.eclipse.scout.rt.platform.security.SamlPrincipal;
 import org.eclipse.scout.rt.platform.security.SecurityUtility;
 import org.eclipse.scout.rt.platform.security.SimplePrincipal;
 import org.eclipse.scout.rt.platform.util.CollectionUtility;
-import org.eclipse.scout.rt.security.authentication.DefaultAuthTokenSigner.AuthTokenPrivateKeyProperty;
-import org.eclipse.scout.rt.security.authentication.DefaultAuthTokenVerifier.AuthTokenPublicKeyProperty;
+import org.eclipse.scout.rt.security.authentication.DefaultAuthTokenSigner.AuthTokenKeyProperty;
 import org.eclipse.scout.rt.testing.platform.BeanTestingHelper;
 import org.eclipse.scout.rt.testing.platform.runner.PlatformTestRunner;
 import org.junit.AfterClass;
@@ -43,18 +42,10 @@ public class DefaultAuthTokenTest {
   private static List<IBean<?>> s_beans = new ArrayList<>();
 
   @Replace
-  private static class AuthTokenPrivateKeyPropertyEx extends AuthTokenPrivateKeyProperty {
+  private static class AuthTokenKeyPropertyEx extends AuthTokenKeyProperty {
     @Override
     public byte[] getValue(String namespace) {
       return s_pair.getPrivateKey();
-    }
-  }
-
-  @Replace
-  private static class AuthTokenPublicKeyPropertyEx extends AuthTokenPublicKeyProperty {
-    @Override
-    public byte[] getValue(String namespace) {
-      return s_pair.getPublicKey();
     }
   }
 
@@ -62,8 +53,7 @@ public class DefaultAuthTokenTest {
   public static void beforeClass() {
     s_pair = SecurityUtility.generateKeyPair();
     s_beans.addAll(BeanTestingHelper.get().registerBeans(
-        new BeanMetaData(AuthTokenPrivateKeyProperty.class).withApplicationScoped(true).withInitialInstance(new AuthTokenPrivateKeyPropertyEx()),
-        new BeanMetaData(AuthTokenPublicKeyProperty.class).withApplicationScoped(true).withInitialInstance(new AuthTokenPublicKeyPropertyEx())));
+        new BeanMetaData(AuthTokenKeyProperty.class).withApplicationScoped(true).withInitialInstance(new AuthTokenKeyPropertyEx())));
   }
 
   @AfterClass
