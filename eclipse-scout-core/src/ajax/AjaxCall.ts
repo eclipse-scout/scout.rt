@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {AjaxError, Call, CallModel, InitModelOf, SomeRequired, URL, UrlAjaxSettings} from '../index';
+import {ajax, AjaxError, Call, CallModel, ErrorHandler, InitModelOf, scout, SomeRequired, systems, URL, UrlAjaxSettings, UuidPool} from '../index';
 import $ from 'jquery';
 
 export class AjaxCall extends Call implements AjaxCallModel {
@@ -56,7 +56,7 @@ export class AjaxCall extends Call implements AjaxCallModel {
     }
     $.log.isTraceEnabled() && $.log.trace(this.logPrefix + (this.callCounter === 1 ? '--- ' : '') + this.ajaxOptions.method + ' "' + this.ajaxOptions.url + '"' + (this.callCounter === 1 ? ' ---' : ''));
 
-    let jqXHR = $.ajax(this.ajaxOptions);
+    let jqXHR = this._callAjax(this.ajaxOptions);
     // pendingCall (inherited from Call) is the native promise wrapping the jqXHR and has no abort() method -> keep the jqXHR to abort it
     this.xhr = jqXHR;
     // Capture the extra arguments of jQuery's done/fail callbacks and create a native promise.
@@ -80,6 +80,92 @@ export class AjaxCall extends Call implements AjaxCallModel {
         }
       );
     });
+  }
+
+  /**
+   * Creates an {@link JQuery.jqXHR} for the given {@link UrlAjaxSettings}.
+   * If the request targets a {@link System} (see {@link systems.getByUrl}) that is {@link System#cancellable} a cancel request is sent for this {@link System} on {@link JQuery.jqXHR#abort}.
+   */
+  protected _callAjax(settings: UrlAjaxSettings): JQuery.jqXHR {
+    // lookup system by url
+    const system = systems.getByUrl(settings.url);
+
+    // system does not support cancellation -> simply create ajax call
+    if (!system?.cancellable) {
+      return $.ajax(settings);
+    }
+
+    // call is a cancellation request -> simply create ajax call
+    if (settings.url.startsWith(`${system.getEndpointUrl('cancellation')}/`)) {
+      return $.ajax(settings);
+    }
+
+    // create request id
+    const requestId = this._createRequestId();
+
+    // add request id header
+    settings = {
+      ...settings,
+      headers: {
+        ...settings.headers,
+        'X-ScoutRequestId': requestId
+      }
+    };
+
+    // create ajax call
+    const jqXHR = $.ajax(settings);
+
+    // send cancellation request on abort
+    const abortOrig = jqXHR.abort;
+    jqXHR.abort = statusText => {
+      // call was not pending -> nothing to do
+      if (jqXHR.state() !== 'pending') {
+        return jqXHR;
+      }
+
+      // abort request
+      abortOrig(statusText);
+
+      (async () => {
+        try {
+          // send cancellation
+          await ajax.putJson(
+            `${system.getEndpointUrl('cancellation')}/${encodeURIComponent(requestId)}`,
+            null,
+            null,
+            {
+              retryIntervals: [100, 500, 500, 500],
+              registerInAbortableContext: false
+            }
+          );
+        } catch (error) {
+          // log error
+          await scout.create(ErrorHandler, {displayError: false, sendError: true}).handle(error);
+        }
+      })();
+
+      return jqXHR;
+    };
+
+    return jqXHR;
+  }
+
+  /**
+   * Creates a unique id to identify a request.
+   */
+  protected _createRequestId(): string {
+    // reset counter
+    if (requestIdCounter === Number.MAX_SAFE_INTEGER) {
+      requestIdCounter = 0;
+    }
+
+    // create new base if necessary
+    if (!requestIdBase || requestIdCounter === 0) {
+      requestIdBase = UuidPool.generate();
+    }
+
+    // combine base and counter
+    return `${requestIdBase}-${++requestIdCounter}`;
   }
 
   protected override _onCallDone(data?: any) {
@@ -131,6 +217,10 @@ export class AjaxCall extends Call implements AjaxCallModel {
     this.xhr?.abort();
   }
 }
+
+// parts to create a unique request id (see _createRequestId())
+let requestIdBase: string;
+let requestIdCounter = 0;
 
 export interface AjaxCallModel extends CallModel {
   /**

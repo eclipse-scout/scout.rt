@@ -63,6 +63,16 @@ export class UuidPool extends Widget implements UuidPoolModel {
   }
 
   generateUuid(): string {
+    return UuidPool.generate();
+  }
+
+  // ----- Static functions -----
+
+  static generate(): string {
+    // use crypto if available
+    if (crypto?.randomUUID) {
+      return crypto.randomUUID();
+    }
     // Source: https://stackoverflow.com/a/8809472/7188380 (Public Domain/MIT)
     let d = Date.now() + (performance ? performance.now() : 0); // use high-precision timer if available
     return 'zzzzzzzz-zzzz-4zzz-yzzz-zzzzzzzzzzzz'.replace(/[zy]/g, c => {
@@ -71,8 +81,6 @@ export class UuidPool extends Widget implements UuidPoolModel {
       return (c === 'z' ? r : (r & 0x3 | 0x8)).toString(16);
     });
   }
-
-  // ----- Static functions -----
 
   /**
    * Creates a new UuidPool widget, i.e. without model adapter attached.

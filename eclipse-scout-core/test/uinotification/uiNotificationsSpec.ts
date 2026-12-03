@@ -592,7 +592,7 @@ describe('uiNotifications', () => {
       let aaaHandler = () => undefined;
       uiNotifications.subscribe('aaa', aaaHandler);
       expect(pollers().size).toBe(1);
-      expect(jasmine.Ajax.requests.count()).toBe(1);
+      expect(jasmine.Ajax.requests.filter('api/ui-notifications').length).toBe(1);
 
       let poller = pollers().get('main');
       expect(poller.status).toBe(BackgroundJobPollingStatus.RUNNING);
@@ -600,16 +600,16 @@ describe('uiNotifications', () => {
       let bbbHandler = () => undefined;
       uiNotifications.subscribe('bbb', bbbHandler);
       expect(pollers().size).toBe(1); // still 1
-      expect(jasmine.Ajax.requests.count()).toBe(2); // Existing request is canceled and a new one started
+      expect(jasmine.Ajax.requests.filter('api/ui-notifications').length).toBe(2); // Existing request is canceled and a new one started
 
       uiNotifications.unsubscribe('aaa', aaaHandler);
       expect(pollers().size).toBe(1); // still 1
-      expect(jasmine.Ajax.requests.count()).toBe(3); // Existing request is canceled and a new one started
+      expect(jasmine.Ajax.requests.filter('api/ui-notifications').length).toBe(3); // Existing request is canceled and a new one started
 
       uiNotifications.unsubscribe('bbb', bbbHandler);
       expect(pollers().size).toBe(0);
       expect(poller.status).toBe(BackgroundJobPollingStatus.STOPPED);
-      expect(jasmine.Ajax.requests.count()).toBe(3); // No new poll request must be started
+      expect(jasmine.Ajax.requests.filter('api/ui-notifications').length).toBe(3); // No new poll request must be started
 
       uiNotifications.unsubscribe('bbb', bbbHandler); // should not fail if already unsubscribed
     });
@@ -626,7 +626,7 @@ describe('uiNotifications', () => {
       uiNotifications.unsubscribe('aaa', aaaHandler);
       expect(pollers().size).toBe(0);
       expect(poller.status).toBe(BackgroundJobPollingStatus.STOPPED);
-      expect(jasmine.Ajax.requests.count()).toBe(1); // No new poll request must be started
+      expect(jasmine.Ajax.requests.filter('api/ui-notifications').length).toBe(1); // No new poll request must be started
     });
 
     it('stops the poller even if unsubscribe was called right after subscriptionStart', async () => {
@@ -657,7 +657,7 @@ describe('uiNotifications', () => {
       uiNotifications.unsubscribe('aaa', aaaHandler);
       expect(poller.status).toBe(BackgroundJobPollingStatus.STOPPED);
       expect(pollers().size).toBe(0);
-      expect(jasmine.Ajax.requests.count()).toBe(1); // No new poll request must be started
+      expect(jasmine.Ajax.requests.filter('api/ui-notifications').length).toBe(1); // No new poll request must be started
     });
 
     it('unregisters the topics in the poller to not send them as data anymore', () => {

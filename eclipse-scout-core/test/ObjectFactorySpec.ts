@@ -8,11 +8,25 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import {Action, Button, NumberField, ObjectFactory, objectFactoryHints, ObjectModel, ObjectModelWithId, ObjectWithId, ObjectWithType, scout, StringField} from '../src/index';
-import {LocaleSpecHelper} from '../src/testing/index';
+import {Action, Button, NumberField, ObjectFactory, objectFactoryHints, ObjectModel, ObjectModelWithId, ObjectWithId, ObjectWithType, scout, StringField, System, systems} from '../src/index';
+import {LocaleSpecHelper, SystemsMock} from '../src/testing/index';
 
 describe('ObjectFactory', () => {
   let session: SandboxSession;
+  let systemsMapOrig: Map<string, System>;
+
+  beforeAll(() => {
+    systemsMapOrig = new Map(systems._systemsMap);
+    // unregister mock installed by JasmineScout
+    SystemsMock.unregister();
+  });
+
+  afterAll(() => {
+    // re-register mock
+    SystemsMock.register();
+    systems._systemsMap = systemsMapOrig;
+  });
+
   beforeEach(() => {
     setFixtures(sandbox());
     session = sandboxSession();

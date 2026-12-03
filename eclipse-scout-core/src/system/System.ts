@@ -19,28 +19,33 @@ export class System implements SystemModel, ObjectWithType {
 
   objectType: string;
   name: string;
-  baseUrl: string;
-  hasUiBackend: boolean;
+  baseUrl = 'api';
+  hasUiBackend = false;
+  cancellable = true;
 
-  protected _endpointUrls: Map<string, string>;
+  protected _endpointUrls = new Map<string, string>();
 
   /**
    * The default system name. It is configured to have a UI backend (see {@link setHasUiBackend}).
    */
   static MAIN_SYSTEM = 'main';
 
-  constructor() {
-    this.name = null;
-    this.baseUrl = 'api';
-    this.hasUiBackend = false;
-    this._endpointUrls = new Map();
-  }
-
   init(model: InitModelOf<this>) {
     scout.assertParameter('name', model.name);
     this.name = model.name;
-    this.hasUiBackend = scout.nvl(model.hasUiBackend, model.name === System.MAIN_SYSTEM);
+    this.update({
+      ...model,
+      hasUiBackend: scout.nvl(model.hasUiBackend, this.name === System.MAIN_SYSTEM)
+    });
+  }
+
+  /**
+   * Updates all properties with the ones from the given model.
+   */
+  update(model: Omit<InitModelOf<System>, 'name'>) {
+    this.hasUiBackend = scout.nvl(model.hasUiBackend, this.hasUiBackend);
     this.baseUrl = scout.nvl(model.baseUrl, this.baseUrl);
+    this.cancellable = scout.nvl(model.cancellable, this.cancellable);
     if (model.endpointUrls) {
       for (const [key, value] of Object.entries(model.endpointUrls)) {
         if (value) {
@@ -63,6 +68,13 @@ export class System implements SystemModel, ObjectWithType {
    */
   setHasUiBackend(hasUiBackend: boolean) {
     this.hasUiBackend = hasUiBackend;
+  }
+
+  /**
+   * Specifies if the system supports cancellation.
+   */
+  setCancellable(cancellable: boolean) {
+    this.cancellable = cancellable;
   }
 
   /**
@@ -131,9 +143,15 @@ export interface SystemModel extends ObjectModel<System> {
    */
   baseUrl?: string;
   /**
-   * Specifies if the system has a Scout UI server running. If {@code true} the {@link System.getConfigEndpointUrls} returns the path to the UI instead (config properties are loaded from the UI).
+   * Specifies if the system has a Scout UI server running. If `true` the {@link System.getConfigEndpointUrls} returns the path to the UI instead (config properties are loaded from the UI).
    */
   hasUiBackend?: boolean;
+  /**
+   * Specifies if the system supports cancellation, i.e. requests may be cancelled using a cancellation request.
+   *
+   * Default is `true`.
+   */
+  cancellable?: boolean;
   /**
    * A map with initial endpoint URLs. The key is the endpoint name, the value the system relative URL.
    */
