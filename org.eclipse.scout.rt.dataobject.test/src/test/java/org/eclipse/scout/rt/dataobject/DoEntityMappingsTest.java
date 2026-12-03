@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -216,7 +216,7 @@ public class DoEntityMappingsTest {
     Holder<Boolean> addContributionToggle = new Holder<>(false);
 
     DoEntityMappings<EntityMapperFixtureDo, EntityMapperFixture> mappings = new DoEntityMappings<>();
-    mappings.withContribution(EntityMapperContributionFixtureDo.class, (contributionDo) -> addContributionToggle.getValue(), this::initContributionMappings);
+    mappings.withContribution(EntityMapperContributionFixtureDo.class, contributionDo -> addContributionToggle.getValue(), this::initContributionMappings);
 
     EntityMapperFixtureDo sourceDo = BEANS.get(EntityMapperFixtureDo.class);
     sourceDo.putContribution(BEANS.get(EntityMapperContributionFixtureDo.class).withContributedValue(2L));
@@ -264,7 +264,7 @@ public class DoEntityMappingsTest {
     Holder<Boolean> addContributionToggle = new Holder<>(false);
 
     DoEntityMappings<EntityMapperFixtureDo, EntityMapperFixture> mappings = new DoEntityMappings<>();
-    mappings.withContribution(EntityMapperContributionFixtureDo.class, EntityMapperSubPeerFixture.class, (contributionDo) -> addContributionToggle.getValue(), this::initSubPeerContributionMappings);
+    mappings.withContribution(EntityMapperContributionFixtureDo.class, EntityMapperSubPeerFixture.class, contributionDo -> addContributionToggle.getValue(), this::initSubPeerContributionMappings);
 
     EntityMapperFixtureDo sourceDo = BEANS.get(EntityMapperFixtureDo.class);
     sourceDo.putContribution(BEANS.get(EntityMapperContributionFixtureDo.class).withContributedSubPeerValue(2L));

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -68,7 +68,7 @@ public class UiNotificationResource implements IRestResource {
     httpReq.getAsyncContext().addListener(clientDisconnectedListener);
 
     getRegistry().getOrWait(topics, userId)
-        .thenApply((notifications) -> {
+        .thenApply(notifications -> {
           if (asyncResponse.isSuspended() && !clientDisconnectedListener.isDisconnected()) {
             logResponse(notifications, topics, userId);
             return asyncResponse.resume((new UiNotificationResponse().withNotifications(notifications)));
