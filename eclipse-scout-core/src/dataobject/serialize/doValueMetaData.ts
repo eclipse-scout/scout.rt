@@ -114,9 +114,16 @@ export const doValueMetaData = {
    * Checks if `actualType` is instanceof `declaredType`.
    */
   assertTypesCompatible(actualType: Constructor, declaredType: Constructor) {
-    if (actualType && declaredType && actualType !== declaredType && !declaredType.isPrototypeOf(actualType)) {
+    if (!doValueMetaData.areTypesCompatible(actualType, declaredType)) {
       throw new Error(`Incompatible types: actual type '${doValueMetaData.toTypeLabel(actualType)}' is not assignable to declared type '${doValueMetaData.toTypeLabel(declaredType)}'.`);
     }
+  },
+
+  /**
+   * @returns false if both types are given and `actualType` is not instanceof `declaredType`.
+   */
+  areTypesCompatible(actualType: Constructor, declaredType: Constructor): boolean {
+    return !actualType || !declaredType || actualType === declaredType || declaredType.isPrototypeOf(actualType);
   },
 
   /**
