@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -42,6 +42,24 @@ public class TableCompactHandlerTest {
     m_table.getThirdColumn().setValue(row, "third");
     m_table.getFourthColumn().setValue(row, "fourth");
     m_table.getFifthColumn().setValue(row, "fifth");
+  }
+
+  @Test
+  public void testHandle_DisplayableChangedLater() {
+    IColumn<?> column = m_table.getInvisibleFirstColumn();
+    TableCompactHandler handler = new TableCompactHandler(m_table);
+    handler.handle(true);
+    assertTrue(m_table.getFirstColumn().isCompacted());
+    assertTrue(column.isCompacted());
+
+    column.setDisplayable(true);
+    column.setVisible(true);
+    assertTrue(column.isCompacted());
+    assertTrue(handler.buildBean(m_table.getRow(0)).getTitle().contains("invisible"));
+
+    handler.handle(false);
+    assertFalse(m_table.getFirstColumn().isCompacted());
+    assertFalse(column.isCompacted());
   }
 
   @Test
