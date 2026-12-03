@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -702,7 +702,7 @@ public class MailHelperTest {
     MailHelper mailHelper = BEANS.get(MailHelper.class);
 
     String defaultFilenameWithoutFileExtension = UUID.randomUUID().toString();
-    Function<String, String> defaultFilenameFunction = (fileExtension) -> StringUtility.join(".", defaultFilenameWithoutFileExtension, fileExtension);
+    Function<String, String> defaultFilenameFunction = fileExtension -> StringUtility.join(".", defaultFilenameWithoutFileExtension, fileExtension);
 
     MimeBodyPart part = new MimeBodyPart();
     assertEquals(defaultFilenameWithoutFileExtension + ".txt", mailHelper.getAttachmentFilename(part, defaultFilenameFunction)); // no filename or content type header, but MimeBodyPart#getContentType returns text/plain as fallback
