@@ -59,7 +59,7 @@ public interface ITableCompactHandler {
   boolean isUseOnlyVisibleColumns();
 
   /**
-   * By default, invisible columns are not processed. This can be changed by setting the flag to true.<br>
+   * By default, invisible columns are not processed. This can be changed by setting the flag to false.<br>
    */
   ITableCompactHandler withUseOnlyVisibleColumns(boolean useOnlyVisibleColumns);
 
