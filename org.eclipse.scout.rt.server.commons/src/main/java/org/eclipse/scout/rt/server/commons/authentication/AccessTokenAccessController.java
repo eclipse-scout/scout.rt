@@ -21,9 +21,9 @@ import jakarta.servlet.http.HttpSession;
 import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.security.IPrincipalProducer2;
 import org.eclipse.scout.rt.platform.util.StringUtility;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthToken;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenPrincipalProducer;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenVerifier;
+import org.eclipse.scout.rt.security.authentication.DefaultAuthToken;
+import org.eclipse.scout.rt.security.authentication.DefaultAuthTokenPrincipalProducer;
+import org.eclipse.scout.rt.security.authentication.DefaultAuthTokenVerifier;
 
 /**
  * Access controller to continue filter-chain if a valid {@link DefaultAuthToken#HTTP_HEADER_NAME} access token is provided with the request.

@@ -7,16 +7,19 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-package org.eclipse.scout.rt.shared.authentication;
+package org.eclipse.scout.rt.security.authentication;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import javax.security.auth.Subject;
 
 import org.eclipse.scout.rt.platform.ApplicationScoped;
 import org.eclipse.scout.rt.platform.BEANS;
+import org.eclipse.scout.rt.platform.config.AbstractBinaryConfigProperty;
+import org.eclipse.scout.rt.platform.config.AbstractPositiveLongConfigProperty;
 import org.eclipse.scout.rt.platform.config.CONFIG;
 import org.eclipse.scout.rt.platform.security.JwtPrincipal;
 import org.eclipse.scout.rt.platform.security.SamlPrincipal;
@@ -24,8 +27,6 @@ import org.eclipse.scout.rt.platform.security.SecurityUtility;
 import org.eclipse.scout.rt.platform.security.User;
 import org.eclipse.scout.rt.platform.util.CollectionUtility;
 import org.eclipse.scout.rt.platform.util.StringUtility;
-import org.eclipse.scout.rt.shared.SharedConfigProperties.AuthTokenPrivateKeyProperty;
-import org.eclipse.scout.rt.shared.SharedConfigProperties.AuthTokenTimeToLiveProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -133,4 +134,39 @@ public class DefaultAuthTokenSigner {
   protected byte[] signature(DefaultAuthToken token) {
     return SecurityUtility.createSignature(getPrivateKey(), token.write(false).getBytes(StandardCharsets.UTF_8));
   }
+
+  public static class AuthTokenTimeToLiveProperty extends AbstractPositiveLongConfigProperty {
+
+    @Override
+    public Long getDefaultValue() {
+      return TimeUnit.MINUTES.toMillis(10);
+    }
+
+    @Override
+    public String description() {
+      return "Number of milliseconds a signature on a request from the UI server to the backend server is valid (TTL for the authentication token). If a request is not received within this time, it is rejected.\n"
+          + "By default this property is set to 10 minutes.";
+    }
+
+    @Override
+    public String getKey() {
+      return "scout.auth.tokenTtl";
+    }
+  }
+
+  public static class AuthTokenPrivateKeyProperty extends AbstractBinaryConfigProperty {
+
+    @Override
+    public String getKey() {
+      return "scout.auth.privateKey";
+    }
+
+    @Override
+    @SuppressWarnings("findbugs:VA_FORMAT_STRING_USES_NEWLINE")
+    public String description() {
+      return String.format("Specifies the Base64 encoded private key for signing requests from the UI server to the backend server. By validating the signature the server can ensure the request is trustworthy.\n" +
+          "New public-private-key-pairs can be created by invoking the class '%s' on the command line.", SecurityUtility.class.getName());
+    }
+  }
+
 }
