@@ -263,6 +263,7 @@ export const dataObjects = {
    * @returns `null` if objectOrModel is `null` or `undefined`, the input objectOrModel if it is the expected DO, or a new DO otherwise.
    * @throws Error if a new DO should be created but the given `objectOrModel` does not match the `doClass`:
    * e.g. a DO of another class, a model with an incompatible `_type` or a value which is no model (primitive, array).
+   * In contrast, `scout.create(doClass, model)` ignores an incompatible `_type` of the model (see {@link BaseDoEntity.init}).
    */
   ensure: (<T extends BaseDoEntity>(objectOrModel: NoInfer<T> | InitModelOf<T>, doClass?: Constructor<T>): T => {
     if (objects.isNullOrUndefined(objectOrModel)) {

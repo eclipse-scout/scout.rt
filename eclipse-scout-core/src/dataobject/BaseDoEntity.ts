@@ -24,15 +24,30 @@ export class BaseDoEntity implements DoEntity {
 
   /**
    * Shallow copies all properties of the model to this instance. The model may be a pojo (which is deserialized first) or a {@link BaseDoEntity}.
-   * A {@link _type} of the model overrides the type of this instance given by the {@link typeName} decorator.
+   * A {@link _type} of the model overrides the type of this instance given by the {@link typeName} decorator, unless the model resolves to a data object class
+   * which is incompatible with the class of this instance. In that case the {@link _type}, {@link _typeVersion} and `objectType` of the model are ignored.
+   * Use {@link dataObjects.ensure} to fail on an incompatible model instead.
    * The {@link _contributions} array is not shared with the model: it contains the same contributions, but is a new array.
    */
   init(model: InitModelOf<this>) {
+    const compatible = !model || doValueMetaData.areTypesCompatible(doValueMetaData.detectDataObjectClass(model), this.constructor as Constructor);
     if (objects.isPojo(model)) {
+      if (!compatible) {
+        model = {...model};
+        delete model._type;
+        delete model._typeVersion;
+        delete model['objectType'];
+      }
       const tmpInstance = dataObjects.deserialize(model, this.constructor as ObjectType<this>, {deserializeBaseDoEntity: false /* do not create deep copies for BaseDoEntities*/});
       $.extend(this, tmpInstance);
     } else if (model instanceof BaseDoEntity) {
+      const type = this._type;
+      const typeVersion = this._typeVersion;
       $.extend(this, model);
+      if (!compatible) {
+        this._type = type;
+        this._typeVersion = typeVersion;
+      }
       if (model._contributions) {
         this._contributions = [...model._contributions];
       }

@@ -32,6 +32,34 @@ describe('BaseDoEntity', () => {
       expect(copy['nested']).toBe(nested); // nested is not deep cloned but instance is copied over (shallow)
     });
 
+    it('ignores an incompatible _type of the model', () => {
+      const fromPojo = scout.create(BaseDoEntityFixture01Do, {_type: 'scout.BaseDoEntityFixture02', _typeVersion: 'scout-1.0.0', a: 1} as any);
+      expect(fromPojo).toBeInstanceOf(BaseDoEntityFixture01Do);
+      expect(fromPojo._type).toBe('scout.BaseDoEntityFixture01');
+      expect(fromPojo._typeVersion).toBeUndefined();
+      expect(fromPojo['a']).toBe(1);
+
+      const fromDo = scout.create(BaseDoEntityFixture01Do, scout.create(BaseDoEntityFixture02Do, {_typeVersion: 'scout-1.0.0', a: 2} as any));
+      expect(fromDo).toBeInstanceOf(BaseDoEntityFixture01Do);
+      expect(fromDo._type).toBe('scout.BaseDoEntityFixture01');
+      expect(fromDo._typeVersion).toBeUndefined();
+      expect(fromDo['a']).toBe(2);
+    });
+
+    it('ignores an incompatible objectType of the model', () => {
+      const dataObject = scout.create(BaseDoEntityFixture01Do, {_type: 'scout.Unknown', objectType: 'scout.BaseDoEntityFixture02Do', a: 1} as any);
+      expect(dataObject).toBeInstanceOf(BaseDoEntityFixture01Do);
+      expect(dataObject._type).toBe('scout.BaseDoEntityFixture01');
+      expect(dataObject['objectType']).toBeUndefined();
+      expect(dataObject['a']).toBe(1);
+    });
+
+    it('keeps a compatible _type and _typeVersion of the model', () => {
+      const dataObject = scout.create(BaseDoEntityFixture01Do, {_type: 'scout.BaseDoEntityFixture01', _typeVersion: 'scout-1.0.0'} as any);
+      expect(dataObject._type).toBe('scout.BaseDoEntityFixture01');
+      expect(dataObject._typeVersion).toBe('scout-1.0.0');
+    });
+
     it('does not share the contributions array with a DO model', () => {
       const contribution = scout.create(BaseDoEntityFixture02Do);
       const model = scout.create(BaseDoEntity);
