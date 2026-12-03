@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -121,7 +121,7 @@ public class DefaultAuthToken {
    * hex byte value
    */
   protected void writeByte(ByteArrayOutputStream out, byte b) {
-    int i = ((int) b) & 0xff;
+    int i = b & 0xff;
     if (DIRECT_WRITE_BYTES.contains(i)) {
       out.write(i);
     }

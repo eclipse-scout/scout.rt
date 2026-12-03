@@ -526,7 +526,7 @@ public class NamespaceVersionedModel<T extends INamespaceVersioned> {
 
   @SuppressWarnings("unchecked")
   public static <T extends INamespaceVersioned> Builder<T> newBuilder() {
-    return (Builder<T>) BEANS.get(Builder.class);
+    return BEANS.get(Builder.class);
   }
 
   @Bean

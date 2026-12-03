@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -356,7 +356,7 @@ public class OrderedCollection<ORDERED extends IOrdered> implements Iterable<ORD
       return addAllFirst(cleanObjects);
     }
 
-    return insertAfter(cleanObjects, lower, lower.getOrder(), (reference.getOrder() - lower.getOrder()) / (double) (cleanObjects.size() + 1));
+    return insertAfter(cleanObjects, lower, lower.getOrder(), (reference.getOrder() - lower.getOrder()) / (cleanObjects.size() + 1));
   }
 
   public boolean addAllAfter(Collection<? extends ORDERED> objectsToAdd, ORDERED reference) {
@@ -376,7 +376,7 @@ public class OrderedCollection<ORDERED extends IOrdered> implements Iterable<ORD
       return addAllLast(cleanObjects);
     }
 
-    return insertAfter(cleanObjects, reference, reference.getOrder(), (higher.getOrder() - reference.getOrder()) / (double) (cleanObjects.size() + 1));
+    return insertAfter(cleanObjects, reference, reference.getOrder(), (higher.getOrder() - reference.getOrder()) / (cleanObjects.size() + 1));
   }
 
   public boolean addAllAt(Collection<? extends ORDERED> objectsToAdd, int index) {
@@ -473,7 +473,7 @@ public class OrderedCollection<ORDERED extends IOrdered> implements Iterable<ORD
       // 2. insert objects
       int i = 1;
       for (ORDERED o : objectsToAdd) {
-        o.setOrder(baseOrder + (double) i * delta);
+        o.setOrder(baseOrder + i * delta);
         it.add(o);
         i++;
       }

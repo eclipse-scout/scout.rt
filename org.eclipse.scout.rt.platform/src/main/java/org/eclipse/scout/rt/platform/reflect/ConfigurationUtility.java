@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -64,13 +64,13 @@ public final class ConfigurationUtility {
       if (filter.isAssignableFrom(candidate)) {
         if (candidate.isAnnotationPresent(Order.class)) {
           Order order = (Order) candidate.getAnnotation(Order.class);
-          orderedClassesMap.put(new CompositeObject(order.value(), i), (Class<T>) candidate);
+          orderedClassesMap.put(new CompositeObject(order.value(), i), candidate);
         }
         else {
           if (!candidate.isAnnotationPresent(Replace.class)) {
             LOG.error("missing @Order annotation: {}", candidate.getName());
           }
-          orderedClassesMap.put(new CompositeObject(Double.MAX_VALUE, i), (Class<T>) candidate);
+          orderedClassesMap.put(new CompositeObject(Double.MAX_VALUE, i), candidate);
         }
         i++;
       }

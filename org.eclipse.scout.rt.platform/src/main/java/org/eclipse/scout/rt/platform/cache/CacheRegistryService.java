@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -24,7 +24,7 @@ public class CacheRegistryService implements ICacheRegistryService {
   @SuppressWarnings("unchecked")
   @Override
   public <K, V> ICache<K, V> registerIfAbsent(ICache<K, V> cache) {
-    return (ICache<K, V>) getMap().computeIfAbsent(cache.getCacheId(), id -> cache);
+    return getMap().computeIfAbsent(cache.getCacheId(), id -> cache);
   }
 
   @SuppressWarnings("unchecked")
