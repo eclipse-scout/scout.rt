@@ -119,11 +119,11 @@ export abstract class Call implements CallModel, ObjectWithType {
    *     | (promise)
    *     |   ^
    *     v   |
-   *   +--------+           +---------+           .---------------.  (yes)            .---------------.  (no)
-   *   | call() | . . . . . | _call() | ------>  <    success?     > ------------->  <    aborted?     > ------> [RESOLVE]
-   *   +--------+           +---------+           '---------------'                   '---------------'
-   *                             ^                       |(no)                              |(yes)
-   *                             |                       |                                  +-------> [REJECT]
+   *   +--------+           +---------+           .---------------.  (yes)
+   *   | call() | . . . . . | _call() | ------>  <    success?     > ------> [RESOLVE]
+   *   +--------+           +---------+           '---------------'
+   *                             ^                       |(no)
+   *                             |                       |
    *                             |                       v
    *                             |                .---------------.  (yes)
    *                             |               <    aborted?     > ------> [REJECT]
@@ -186,14 +186,6 @@ export abstract class Call implements CallModel, ObjectWithType {
   protected abstract _callImpl(): PromiseLike<any>;
 
   protected _onCallDone(result?: any) {
-    // Aborted after the response arrived -> REJECT
-    if (this.aborted) {
-      $.log.isTraceEnabled() && $.log.trace(this.logPrefix + 'Call aborted');
-      this._setResult(new AbortError());
-      this._reject();
-      return;
-    }
-
     // Call successful -> RESOLVE
     this._resolve();
   }

@@ -228,14 +228,14 @@ describe('Call', () => {
       expect(call.implCalls).toBe(1);
     });
 
-    it('rejects with an AbortError if aborted after the request completed', async () => {
+    it('does not reject with an AbortError if aborted after the request completed', async () => {
       let call = scout.create(ControlledCall);
       call.abortRunningCall = false; // aborting a completed request has no effect
       let promise = call.call();
       call.abort();
       call.implDeferred.resolve('data');
 
-      await expectAsync(promise).toBeRejectedWith(jasmine.any(AbortError));
+      await expectAsync(promise).toBeResolvedTo('data');
     });
   });
 });
