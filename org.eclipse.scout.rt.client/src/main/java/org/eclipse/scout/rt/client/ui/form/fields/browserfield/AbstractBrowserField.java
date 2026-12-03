@@ -416,7 +416,7 @@ public abstract class AbstractBrowserField extends AbstractFormField implements 
    */
   protected Map<String, ContentSecurityPolicy> getContentSecurityPoliciesInternal() {
     //noinspection unchecked
-    return (Map<String, ContentSecurityPolicy>) propertySupport.getProperty(PROP_CSP, Map.class);
+    return propertySupport.getProperty(PROP_CSP, Map.class);
   }
 
   protected boolean setContentSecurityPoliciesInternal(Map<String, ContentSecurityPolicy> csp) {

@@ -173,7 +173,7 @@ public class JmsMessageReader<DTO> {
   protected Map<String, String> readContext(final String property) throws JMSException {
     final String json = readProperty(property);
     @SuppressWarnings("unchecked")
-    Map<String, String> context = (Map<String, String>) m_contextDataObjectMapper.readValue(json, HashMap.class);
+    Map<String, String> context = m_contextDataObjectMapper.readValue(json, HashMap.class);
     if (context == null) {
       return Collections.emptyMap();
     }

@@ -736,7 +736,7 @@ public class JSONObject {
     }
 
     long longValue = number.longValue();
-    if (doubleValue == (double) longValue) {
+    if (doubleValue == longValue) {
       return Long.toString(longValue);
     }
 

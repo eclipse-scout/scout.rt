@@ -1059,7 +1059,7 @@ public class FormDataStatementBuilder implements DataModelConstants {
     }
     List<String> bindNames = new ArrayList<>(bindValues.size());
     for (int i = 0; i < bindValues.size(); i++) {
-      bindNames.add("" + (char) (((int) 'a') + i));
+      bindNames.add("" + (char) (('a') + i));
     }
     AliasMapper aliasMap = getAliasMapper();
     ComposerEntityNodeData parentEntityNode = getParentNodeOfType(node, ComposerEntityNodeData.class);

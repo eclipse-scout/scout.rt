@@ -261,7 +261,7 @@ public class JsonPopupManager<T extends PopupManager> extends AbstractJsonProper
       addAnchorWithoutJsonAdapter(newAnchor);
 
       // old and new anchor do both have a json adapter or do both not have a json adapter -> no need to update the property
-      boolean isNewAnchorWithoutJsonAdapter = getAnchorsWithoutJsonAdapter().contains((IWidget) evt.getNewValue());
+      boolean isNewAnchorWithoutJsonAdapter = getAnchorsWithoutJsonAdapter().contains(evt.getNewValue());
       if (isOldAnchorWithoutJsonAdapter == isNewAnchorWithoutJsonAdapter) {
         return;
       }

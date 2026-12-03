@@ -188,7 +188,7 @@ public class FixedPatternLogbackLayout extends LayoutBase<ILoggingEvent> {
     if (!mdcPropertyMap.isEmpty()) {
       List<String> mdcKeys = mdcPropertyMap.keySet().stream()
           .filter(mdc -> !m_mdcExclusions.contains(mdc)) // omit excluded MDC keys
-          .sorted(Comparator.comparing(mdcKey -> m_mdcOrders.getOrDefault((String) mdcKey, Integer.MAX_VALUE)).thenComparing(mdcKey -> (String) mdcKey))
+          .sorted(Comparator.comparing(mdcKey -> m_mdcOrders.getOrDefault(mdcKey, Integer.MAX_VALUE)).thenComparing(mdcKey -> (String) mdcKey))
           .toList();
 
       StringBuilder mdcBuilder = new StringBuilder();

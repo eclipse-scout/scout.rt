@@ -54,7 +54,7 @@ public class DoMapEntity<T> extends DoEntity {
    */
   @SuppressWarnings("unchecked")
   public static <T> DoMapEntity<T> of(Map<String, T> source) {
-    DoMapEntity<T> doMapEntity = (DoMapEntity<T>) BEANS.get(DoMapEntity.class);
+    DoMapEntity<T> doMapEntity = BEANS.get(DoMapEntity.class);
     return doMapEntity.putAll(source);
   }
 
