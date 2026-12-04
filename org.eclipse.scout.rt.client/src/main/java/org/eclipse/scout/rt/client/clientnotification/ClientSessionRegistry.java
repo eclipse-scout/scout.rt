@@ -206,6 +206,7 @@ public class ClientSessionRegistry implements IClientSessionRegistry, IGlobalSes
         case SessionEvent.TYPE_STARTED -> sessionStarted((IClientSession) source);
         case SessionEvent.TYPE_STOPPED -> sessionStopped((IClientSession) source);
         default -> {
+          // nop
         }
       }
     }

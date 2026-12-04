@@ -96,8 +96,8 @@ public class FormToStore extends AbstractForm {
         throw vetoException;
       }
       default -> {
+        // nothing to do
       }
-      //nothing to do
     }
   }
 
