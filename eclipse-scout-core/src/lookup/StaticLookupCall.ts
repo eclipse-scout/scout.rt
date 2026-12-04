@@ -7,19 +7,18 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {arrays, InitModelOf, LocalLookupCall, LookupRow, objects, scout, StaticLookupCallModel} from '../index';
+
+import {arrays, InitModelOf, LookupRow, PrepopulatedLookupCall, scout, StaticLookupCallModel} from '../index';
 
 /**
  * Base class for lookup calls with static or local data. Implement the _data() and _dataToLookupRow()
  * functions to provide data for lookup calls. Results are resolved as a Promise, the delay
  * property controls how long it takes until the promise is resolved. You can set it to a higher value for testing purposes.
  */
-export class StaticLookupCall<TKey> extends LocalLookupCall<TKey> implements StaticLookupCallModel<TKey> {
+export class StaticLookupCall<TKey> extends PrepopulatedLookupCall<TKey> implements StaticLookupCallModel<TKey> {
   declare model: StaticLookupCallModel<TKey>;
 
   data: any[];
-
-  protected _sortIndexCache: Map<TKey, number>;
 
   constructor() {
     super();
@@ -28,60 +27,21 @@ export class StaticLookupCall<TKey> extends LocalLookupCall<TKey> implements Sta
 
   protected override _init(model: InitModelOf<this>) {
     super._init(model);
-    if (!this.data) {
-      // data may either be provided by the model or by implementing the _data function
-      this.data = this._data();
-    }
+    // data may either be provided by the model or by implementing the _data function
+    this.refreshData(this.data);
   }
 
   refreshData(data?: any[]) {
-    if (data === undefined) {
-      this.data = this._data();
-    } else {
-      this.data = data;
-    }
-    this._sortIndexCache = null;
+    this.data = data ?? this._data();
+    this._updateLookupRows();
   }
 
-  protected override _getSortIndex(key: TKey): number {
-    this._sortIndexCache = this._sortIndexCache ?? new Map<TKey, number>(this.data.map((data, index) => [data[0], index]));
-    return this._sortIndexCache.get(key);
+  protected _updateLookupRows() {
+    let lookupRows = arrays.ensure(this.data).map(data => this._dataToLookupRow(data));
+    this.setLookupRows(lookupRows);
   }
 
   // --------------------
-
-  protected override _lookupRowsByAll(): LookupRow<TKey>[] {
-    let datas = this.data;
-    return this._limitMaxRows(this._mapAndFilterData(datas));
-  }
-
-  protected override _lookupRowsByText(text: string): LookupRow<TKey>[] {
-    let regex = this._createSearchPattern(text);
-    let datas = this.data.filter(data => regex.test(data[1]));
-    return this._limitMaxRows(this._mapAndFilterData(datas));
-  }
-
-  protected override _lookupRowByKey(key: TKey): LookupRow<TKey> {
-    let data = arrays.find(this.data, data => objects.equals(data[0], key));
-    return data ? this._dataToLookupRow(data) : null;
-  }
-
-  protected override _lookupRowsByRec(rec: TKey): LookupRow<TKey>[] {
-    let datas = this.data.reduce((aggr, data) => {
-      if (objects.equals(data[2], rec)) {
-        aggr.push(data);
-      }
-      return aggr;
-    }, []);
-    return this._limitMaxRows(this._mapAndFilterData(datas));
-  }
-
-  // --------------------
-
-  protected _mapAndFilterData(datas: any[]): LookupRow<TKey>[] {
-    let lookupRows = datas.map(data => this._dataToLookupRow(data));
-    return this._filterLookupRows(lookupRows);
-  }
 
   /**
    * Implement this function to convert a single data array into an instance of LookupRow.

@@ -7,8 +7,8 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {LocalLookupCallModel} from '../index';
+import {PrepopulatedLookupCallModel} from '../index';
 
-export interface StaticLookupCallModel<TKey> extends LocalLookupCallModel<TKey> {
+export interface StaticLookupCallModel<TKey> extends PrepopulatedLookupCallModel<TKey> {
   data?: any[];
 }
