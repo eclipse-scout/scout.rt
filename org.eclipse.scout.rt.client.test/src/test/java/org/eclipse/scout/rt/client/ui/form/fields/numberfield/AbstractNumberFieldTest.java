@@ -99,6 +99,7 @@ public class AbstractNumberFieldTest extends AbstractNumberField<BigDecimal> {
       fail(msg);
     }
     catch (RuntimeException expected) {
+      // expected
     }
   }
 
@@ -108,6 +109,7 @@ public class AbstractNumberFieldTest extends AbstractNumberField<BigDecimal> {
       fail(msg);
     }
     catch (RuntimeException expected) {
+      // expected
     }
   }
 
