@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const scoutBuildConstants = require('./constants');
 const {DataObjectContext, DataObjectContextPlugin} = require('./data-object/DataObjectContext');
+const CycloneDxRspackPlugin = require('./build/CycloneDxRspackPlugin');
 const FileListPlugin = require('./build/FileListPlugin');
 const TypeScriptCheckPlugin = require('./build/TypeScriptCheckPlugin');
 const {CopyRspackPlugin, LightningCssMinimizerRspackPlugin, ProgressPlugin, SourceMapDevToolPlugin, SwcJsMinimizerRspackPlugin} = require('@rspack/core');
@@ -22,7 +23,8 @@ const DEFAULT_TS_CONFIG_FILE = require.resolve('@eclipse-scout/tsconfig');
  * @param {boolean} args.progress true, to show build progress in percentage. Default is true if the output is a terminal.
  * @param {boolean} args.profile true, to show timing information for each build step. Requires args.progress. Default is false.
  * @param {boolean} args.watch true, if build runs in watch mode. Default is false.
- * @param {boolean} args.cyclonedxSkip true, if no CycloneDX SBOM should be created. Default is false.
+ * @param {boolean} args.cyclonedxSkip true, if no CycloneDX SBOM should be created. Default is false. The SBOM is only created in production builds by the default run.
+ * @param {string} args.cyclonedxVersion CycloneDX spec version to use. Default is '1.6'.
  * @param {[]} args.resDirArray an array containing directories which should be copied to dist/res. Default is none.
  * @param {object} args.tsOptions TypeScript options: configFile (the tsconfig used to check the types and to resolve modules, default is tsconfig.json of the module)
  * @param {object} args.swcOptions options merged into the options of the builtin:swc-loader which transpiles the TypeScript code
@@ -222,8 +224,14 @@ module.exports = (env, args) => {
     ];
 
     const cyclonedxSkip = ('' + nvl(args.cyclonedxSkip, 'false')) === 'true';
-    if (!cyclonedxSkip) {
-      // FIXME [mvi] 27.1: create the CycloneDX SBOM (bom.json) with an rspack plugin, supporting args.cyclonedxVersion (default '1.6')
+    const isDefaultRun = nvl(args.run, scoutBuildConstants.run.default) === scoutBuildConstants.run.default;
+    // one SBOM per module, created by the default run
+    if (!cyclonedxSkip && isDefaultRun) {
+      config.plugins.push(new CycloneDxRspackPlugin({
+        specVersion: nvl(args.cyclonedxVersion, '1.6'),
+        // outside the output folder: not part of the jar, the npm package or the file list
+        outputLocation: path.resolve(scoutBuildConstants.outDir.target, 'cyclonedx')
+      }));
     }
   }
 
@@ -273,6 +281,16 @@ function withEmitDeclarations(plugin, emitDeclarations) {
 }
 
 /**
+ * @returns {object} a copy of the given CycloneDxRspackPlugin for libraries: the dependencies are externals, so they and their runtime dependencies are added to the SBOM. Other plugins are returned unchanged.
+ */
+function toLibrarySbomPlugin(plugin) {
+  if (!(plugin instanceof CycloneDxRspackPlugin)) {
+    return plugin;
+  }
+  return new CycloneDxRspackPlugin({...plugin.options, rootComponentType: 'library', externalDependencies: true});
+}
+
+/**
  * Converts the given base config to a library config meaning that all dependencies declared in the package.json are externalized by default.
  *
  * @param {object} config base config to convert to a library config
@@ -305,7 +323,8 @@ function libraryConfig(config, options = {}) {
 
   const plugins = config.plugins
     .filter(plugin => !(plugin instanceof FileListPlugin)) // the file list is not necessary in library mode
-    .map(plugin => withEmitDeclarations(plugin, true)); // Libraries emit their declarations (if enabled in the tsconfig.json) relative to the module directory.
+    .map(plugin => withEmitDeclarations(plugin, true)) // Libraries emit their declarations (if enabled in the tsconfig.json) relative to the module directory.
+    .map(toLibrarySbomPlugin);
 
   return {
     ...config,
