@@ -201,7 +201,7 @@ public class HybridManager extends AbstractPropertyObserver {
 
   protected Map<String, IWidget> getWidgetsInternal() {
     // noinspection unchecked
-    return (Map<String, IWidget>) propertySupport.getProperty(PROP_WIDGETS, Map.class);
+    return propertySupport.getProperty(PROP_WIDGETS, Map.class);
   }
 
   // listeners

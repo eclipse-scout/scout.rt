@@ -148,6 +148,10 @@
     <master_test_forkCount>1</master_test_forkCount>
 
     <scout.excludeTestCategories /> <!-- may be set as a system property to disable test with test category (defined in platform.test) -->
+
+    <sonar.test.exclusions>
+      org.eclipse.scout.json/src/test/java/org/json/**
+    </sonar.test.exclusions>
   </properties>
 
   <dependencyManagement>

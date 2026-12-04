@@ -89,6 +89,7 @@ public class JmsMessageWriter {
       case MESSAGE_TYPE_TEXT -> writeTextMessage((TextMessage) m_message, (String) transportObject);
       case MESSAGE_TYPE_BYTES -> writeBytesMessage((BytesMessage) m_message, (byte[]) transportObject);
       case MESSAGE_TYPE_NO_PAYLOAD -> {
+        // nop
       }
       default -> throw new PlatformException("Unsupported transport type '{}'", m_marshaller.getMessageType());
     }

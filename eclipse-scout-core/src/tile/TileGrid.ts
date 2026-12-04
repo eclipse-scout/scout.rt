@@ -226,7 +226,7 @@ export class TileGrid<TTile extends Tile = Tile> extends Widget implements TileG
 
   protected _initTile(tile: (TTile | PlaceholderTile)) {
     tile.setSelectable(this.selectable);
-    tile.setSelected(this.selectedTiles.indexOf(tile as TTile) >= 0);
+    tile.setSelected(this.selectedTiles.includes(tile as TTile));
     tile.setMovableProducer(() => this.movableProducer(tile));
     tile.setResizableProducer(() => this.resizableProducer(tile));
 
@@ -1299,7 +1299,7 @@ export class TileGrid<TTile extends Tile = Tile> extends Widget implements TileG
     this.filteredElementsDirty = false;
 
     if (result) {
-      if (result.newlyHidden.some(tile => tile === this.focusedTile)) {
+      if (result.newlyHidden.includes(this.focusedTile)) {
         this.setFocusedTile(null);
       }
       // Non visible tiles must be deselected

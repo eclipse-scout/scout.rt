@@ -108,7 +108,7 @@ public class NamespaceVersionedModel<T extends INamespaceVersioned> {
 
     collectDirectDependencies(collector);
 
-    Map<T, Set<T>> itemDependencies = new HashMap<>(collector.size());
+    Map<T, Set<T>> itemDependencies = HashMap.newHashMap(collector.size());
     for (Entry<T, Set<T>> entry : collector.entrySet()) {
       itemDependencies.put(entry.getKey(), new HashSet<>(entry.getValue()));
     }
@@ -526,7 +526,7 @@ public class NamespaceVersionedModel<T extends INamespaceVersioned> {
 
   @SuppressWarnings("unchecked")
   public static <T extends INamespaceVersioned> Builder<T> newBuilder() {
-    return (Builder<T>) BEANS.get(Builder.class);
+    return BEANS.get(Builder.class);
   }
 
   @Bean

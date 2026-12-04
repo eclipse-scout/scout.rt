@@ -353,12 +353,10 @@ export class VennChartRenderer extends AbstractSvgChartRenderer {
     }
 
     // update venn and draw labels
-    for (let i = 0; i < showVenn.length; i++) {
-      let venn = showVenn[i];
+    for (let venn of showVenn) {
       this._updateVenn(venn, animated);
 
-      for (let j = 0; j < venn.labels.length; j++) {
-        let label = venn.labels[j];
+      for (let label of venn.labels) {
         this._drawLabel(label.text, label.x, label.y, animated);
       }
     }

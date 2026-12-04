@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -64,13 +64,13 @@ public final class ConfigurationUtility {
       if (filter.isAssignableFrom(candidate)) {
         if (candidate.isAnnotationPresent(Order.class)) {
           Order order = (Order) candidate.getAnnotation(Order.class);
-          orderedClassesMap.put(new CompositeObject(order.value(), i), (Class<T>) candidate);
+          orderedClassesMap.put(new CompositeObject(order.value(), i), candidate);
         }
         else {
           if (!candidate.isAnnotationPresent(Replace.class)) {
             LOG.error("missing @Order annotation: {}", candidate.getName());
           }
-          orderedClassesMap.put(new CompositeObject(Double.MAX_VALUE, i), (Class<T>) candidate);
+          orderedClassesMap.put(new CompositeObject(Double.MAX_VALUE, i), candidate);
         }
         i++;
       }
@@ -308,7 +308,7 @@ public final class ConfigurationUtility {
     Set<Class<? extends T>> replacingClasses = getReplacingLeafClasses(classes);
     if (replacingClasses.isEmpty()) {
       // there are no replacing classes
-      return new HashMap<>(0);
+      return HashMap.newHashMap(0);
     }
 
     // compute resulting replacement mapping
@@ -349,7 +349,7 @@ public final class ConfigurationUtility {
    */
   public static <T> Set<Class<? extends T>> getReplacingLeafClasses(List<? extends Class<? extends T>> classes) {
     // gather all replacing and replaced classes (i.e. those annotated with @Replace and their super classes)
-    Set<Class<? extends T>> replacingClasses = new HashSet<>(classes.size());
+    Set<Class<? extends T>> replacingClasses = HashSet.newHashSet(classes.size());
     Set<Class<?>> replacedClasses = new HashSet<>();
     for (Class<? extends T> c : classes) {
       if (c.isAnnotationPresent(Replace.class)) {

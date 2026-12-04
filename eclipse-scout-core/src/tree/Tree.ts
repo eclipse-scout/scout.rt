@@ -339,7 +339,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
   }
 
   isSelectedNode(node: TreeNode): boolean {
-    return this.selectedNodes.indexOf(node) > -1;
+    return this.selectedNodes.includes(node);
   }
 
   protected _updateSelectionPath() {
@@ -619,8 +619,6 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
   }
 
   protected _renderNodesInRange(range: Range) {
-    let prepend = false;
-
     let nodes = this.visibleNodesFlat;
     if (nodes.length === 0) {
       return;
@@ -630,9 +628,6 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
     range = maxRange.intersect(range);
     if (this.viewRangeRendered.size() > 0 && !range.intersect(this.viewRangeRendered).equals(new Range(0, 0))) {
       throw new Error('New range must not intersect with existing.');
-    }
-    if (range.to <= this.viewRangeRendered.from) {
-      prepend = true;
     }
     let newRange = this.viewRangeRendered.union(range);
     if (newRange.length === 2) {
@@ -676,11 +671,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
       this.$fillAfter = this.$data.appendDiv('tree-data-fill');
     }
 
-    let fillAfterDimensions = {
-      height: 0,
-      width: 0
-    };
-    fillAfterDimensions = this._calculateFillerDimension(new Range(this.viewRangeRendered.to, this.visibleNodesFlat.length));
+    let fillAfterDimensions = this._calculateFillerDimension(new Range(this.viewRangeRendered.to, this.visibleNodesFlat.length));
     this.$fillAfter.cssHeight(fillAfterDimensions.height);
     if (this.isHorizontalScrollingEnabled()) {
       this.$fillAfter.cssWidth(fillAfterDimensions.width);
@@ -1232,7 +1223,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
       this.prevSelectedNode.$node.removeClass('animate-prev-selected');
     }
 
-    this.selectedNodes.forEach(this._removeNodeSelection, this);
+    this.selectedNodes.forEach(this._removeNodeSelection.bind(this));
   }
 
   protected _removeNodeSelection(node: TreeNode) {
@@ -1532,7 +1523,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
 
     if (this.isBreadcrumbStyleActive()) {
       // Do not allow to collapse a selected node
-      if (!expanded && this.selectedNodes.indexOf(node) > -1) {
+      if (!expanded && this.selectedNodes.includes(node)) {
         this.setNodeExpanded(node, true, opts);
         return;
       }
@@ -1941,7 +1932,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
    */
   isChildOfSelectedNodes(node: TreeNode): boolean {
     while (node) {
-      if (this.selectedNodes.indexOf(node.parentNode) > -1) {
+      if (this.selectedNodes.includes(node.parentNode)) {
         return true;
       }
       node = node.parentNode;
@@ -1981,7 +1972,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
         this.insertNodes[0] = insertAt;
       },
       containsNode: function(node) {
-        return this.insertNodes.indexOf(node) !== -1;
+        return this.insertNodes.includes(node);
       }
     };
   }
@@ -2265,7 +2256,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
   }
 
   isNodeSelected(node: TreeNode): boolean {
-    return this.selectedNodes.indexOf(node) > -1;
+    return this.selectedNodes.includes(node);
   }
 
   protected _computeNodePaddingLeft(node: TreeNode): number {
@@ -2329,7 +2320,6 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
     let currNode = node;
     let parentNodes = [];
 
-    currNode = node;
     let nodesToInsert: TreeNode[] = [];
     while (currNode.parentNode) {
       parentNodes.push(currNode.parentNode);
@@ -2340,7 +2330,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
     }
 
     for (let i = parentNodes.length - 1; i >= 0; i--) {
-      if (nodesToInsert.indexOf(parentNodes[i]) !== -1) {
+      if (nodesToInsert.includes(parentNodes[i])) {
         this._addToVisibleFlatList(parentNodes[i], false);
       }
       if (!parentNodes[i].expanded) {
@@ -2411,7 +2401,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
       if (parentNode.childNodes.length > 0) {
         treeNodes.forEach(entry => {
           // only insert node if not already existing
-          if (parentNode.childNodes.indexOf(entry) < 0) {
+          if (!parentNode.childNodes.includes(entry)) {
             arrays.insert(parentNode.childNodes, entry, entry.childNodeIndex);
           }
         });
@@ -2434,7 +2424,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
       if (this.nodes.length > 0) {
         treeNodes.forEach(entry => {
           // only insert node if not already existing
-          if (this.nodes.indexOf(entry) < 0) {
+          if (!this.nodes.includes(entry)) {
             arrays.insert(this.nodes, entry, entry.childNodeIndex);
           }
         });
@@ -2555,7 +2545,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
           throw new Error('Unexpected parent. Node.parent: ' + node.parentNode + ', parentNode: ' + parentNode);
         }
         arrays.remove(p.childNodes, node);
-        if (parentNodesToReindex.indexOf(p) === -1) {
+        if (!parentNodesToReindex.includes(p)) {
           parentNodesToReindex.push(p);
         }
       } else {
@@ -3044,7 +3034,7 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
   }
 
   protected _updateItemPath(selectionChanged: boolean, ultimate?: TreeNode) {
-    let selectedNodes: TreeNode[], node: TreeNode, level: number;
+    let selectedNodes: TreeNode[], node: TreeNode;
     if (selectionChanged) {
       // first remove and select the selected
       this.groupedNodes = {};
@@ -3067,7 +3057,6 @@ export class Tree extends Widget implements TreeModel, Filterable<TreeNode> {
           });
         }
       }
-      level = node.level;
 
       // find grouping end (ultimate parent)
       while (node.parentNode) {

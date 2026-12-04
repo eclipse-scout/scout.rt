@@ -48,7 +48,7 @@ public class FutureSet {
   private IRegistrationHandle m_jobListenerRegistration;
 
   public FutureSet() {
-    m_futures = new HashSet<>(CONFIG.getPropertyValue(JobManagerCorePoolSizeProperty.class));
+    m_futures = HashSet.newHashSet(CONFIG.getPropertyValue(JobManagerCorePoolSizeProperty.class));
 
     final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
     m_readLock = lock.readLock();

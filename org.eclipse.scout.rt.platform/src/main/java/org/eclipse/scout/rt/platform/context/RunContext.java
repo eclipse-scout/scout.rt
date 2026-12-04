@@ -599,7 +599,7 @@ public class RunContext implements IAdaptable {
     m_diagnosticProcessors = new HashMap<>(currentRunContext.m_diagnosticProcessors);
 
     // Create a copy of the current 'thread-local' processors, and update their values to their current value.
-    m_threadLocalProcessors = new HashMap<>(currentRunContext.m_threadLocalProcessors.size());
+    m_threadLocalProcessors = HashMap.newHashMap(currentRunContext.m_threadLocalProcessors.size());
     for (final ThreadLocalProcessor<?> threadLocalProcessor : currentRunContext.m_threadLocalProcessors.values()) {
       @SuppressWarnings("unchecked") final ThreadLocal<Object> threadLocal = (ThreadLocal<Object>) threadLocalProcessor.getThreadLocal();
       m_threadLocalProcessors.put(threadLocal, new ThreadLocalProcessor<>(threadLocal, threadLocal.get()));

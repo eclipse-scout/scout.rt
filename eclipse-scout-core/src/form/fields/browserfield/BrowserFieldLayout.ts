@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -31,7 +31,7 @@ export class BrowserFieldLayout extends FormFieldLayout {
   protected _isIFrameReadable(): boolean {
     let field = this.browserField;
     let perms = field.sandboxPermissions;
-    if (field.sandboxEnabled && (perms && perms.indexOf('allow-same-origin') === -1)) {
+    if (field.sandboxEnabled && (perms && !perms.includes('allow-same-origin'))) {
       $.log.isWarnEnabled() && $.log.warn('Access to IFrame denied, cannot read height.' +
         ' Reason: sandbox is enabled or "allow-same-origin" is not set');
       return false;

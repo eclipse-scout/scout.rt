@@ -26,7 +26,7 @@ export const dragAndDrop = {
   scoutTypeToDragTypeMapping(scoutTypesArray: DropType | DropType[]): Array<string> {
     scoutTypesArray = arrays.ensure(scoutTypesArray);
     let ret = [];
-    if (scoutTypesArray.indexOf(DropType.FILE_TRANSFER) >= 0) {
+    if (scoutTypesArray.includes(DropType.FILE_TRANSFER)) {
       ret.push('Files');
     }
     return ret;

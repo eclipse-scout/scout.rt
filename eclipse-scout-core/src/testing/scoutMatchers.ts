@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -70,8 +70,8 @@ export const jasmineScoutMatchers = {
 
       let actualEvents = [];
       if (actual) {
-        for (let i = 0; i < actual.events.length; i++) {
-          actualEvents.push(actual.events[i]);
+        for (const event of actual.events) {
+          actualEvents.push(event);
         }
       }
 
@@ -104,8 +104,8 @@ export const jasmineScoutMatchers = {
 
       let actualEvents = [];
       if (actual) {
-        for (let i = 0; i < actual.events.length; i++) {
-          actualEvents.push(actual.events[i]);
+        for (const event of actual.events) {
+          actualEvents.push(event);
         }
       }
 
@@ -138,8 +138,8 @@ export const jasmineScoutMatchers = {
 
       let actualEventTypes = [];
       if (actual) {
-        for (let i = 0; i < actual.events.length; i++) {
-          actualEventTypes.push(actual.events[i].type);
+        for (const event of actual.events) {
+          actualEventTypes.push(event.type);
         }
       }
 

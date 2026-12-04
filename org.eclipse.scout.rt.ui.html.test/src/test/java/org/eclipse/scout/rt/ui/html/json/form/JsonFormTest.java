@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -157,7 +157,7 @@ public class JsonFormTest {
     // --- 1 ---
 
     // Assume the adapter was somehow attached (including the child adapters)
-    formAdapter = m_uiSession.getOrCreateJsonAdapter(form, m_uiSession.getRootJsonAdapter());
+    m_uiSession.getOrCreateJsonAdapter(form, m_uiSession.getRootJsonAdapter());
 
     // Now set the field visibleGranted=false, then start it -> field should not be included in response
     form.getStringField().setVisibleGranted(false);

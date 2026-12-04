@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -90,6 +90,7 @@ public class AbstractLongFieldTest extends AbstractLongField {
       fail("Expected an exception when parsing a string not representing a number.");
     }
     catch (RuntimeException expected) {
+      // expected
     }
   }
 
@@ -101,6 +102,7 @@ public class AbstractLongFieldTest extends AbstractLongField {
       fail("Expected an exception when parsing a string representing a decimal value.");
     }
     catch (RuntimeException expected) {
+      // expected
     }
     Assert.assertEquals("parsing failed", Long.valueOf(12), parseValueInternal(formatWithFractionDigits(12.0, 1)));
 

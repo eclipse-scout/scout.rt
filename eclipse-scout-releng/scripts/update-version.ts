@@ -80,7 +80,7 @@ function updateDependencyConstraints(dependencies: Dependencies, workspaceModule
     return;
   }
 
-  const regex = new RegExp('-snapshot\\s*<');
+  const regex = /-snapshot\s*</;
   for (const [moduleName, version] of Object.entries(dependencies)) {
     if (regex.test(version)) {
       if ((updateWorkspaceDependencies && workspaceModuleNames.includes(moduleName)) || (!updateWorkspaceDependencies && !workspaceModuleNames.includes(moduleName))) {

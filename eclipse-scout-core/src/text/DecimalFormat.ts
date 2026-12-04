@@ -82,7 +82,7 @@ export class DecimalFormat {
     } else {
       // No, there is no negative subpattern, so the positive prefix/suffix are used for both positive and negative numbers.
       // Check if there is a minus sign in the prefix/suffix.
-      if (this.positivePrefix.indexOf(SYMBOLS.minusSign) !== -1 || this.positiveSuffix.indexOf(SYMBOLS.minusSign) !== -1) {
+      if (this.positivePrefix.includes(SYMBOLS.minusSign) || this.positiveSuffix.includes(SYMBOLS.minusSign)) {
         // Yes, there is a minus sign in the prefix/suffix. Use this a negativePrefix/Suffix and remove the minus sign from the posistivePrefix/Suffix.
         this.negativePrefix = this.positivePrefix.replace(SYMBOLS.minusSign, locale.decimalFormatSymbols.minusSign);
         this.negativeSuffix = this.positiveSuffix.replace(SYMBOLS.minusSign, locale.decimalFormatSymbols.minusSign);
@@ -147,14 +147,14 @@ export class DecimalFormat {
       let matches = r.exec(pattern);
       if (matches !== null) {
         // Ignore single quotes (for special, quoted characters - e.g. Java quotes percentage sign like '%')
-        result.prefix = matches[1].replace(new RegExp('\'([^\']+)\'', 'g'), '$1');
+        result.prefix = matches[1].replace(/'([^']+)'/g, '$1');
       }
       // Find suffix (anything before the first 'digit-like' character)
       r = new RegExp('^.*[' + digitLikeCharacters + '](.*?)$');
       matches = r.exec(pattern);
       if (matches !== null) {
         // Ignore single quotes (for special, quoted characters - e.g. Java quotes percentage sign like '%')
-        result.suffix = matches[1].replace(new RegExp('\'([^\']+)\'', 'g'), '$1');
+        result.suffix = matches[1].replace(/'([^']+)'/g, '$1');
       }
       return result;
     }

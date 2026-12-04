@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -130,7 +130,7 @@ function removeJsDocTypes(func) {
       return comment;
     }
     str = str.replace(/\r\n +$/, '\r\n'); // remove whitespaces at the end (keep new line)
-    str = str.replaceAll(/\r\n/g, '\r\n *'); // add * again
+    str = str.replaceAll('\r\n', '\r\n *'); // add * again
     str = str.replace(/\r\n \*$/, '\r\n'); // Remove last * that was added by the line before. It will be added automatically by the block comment.
     if (str.trim() === '*') {
       // Remove empty comments

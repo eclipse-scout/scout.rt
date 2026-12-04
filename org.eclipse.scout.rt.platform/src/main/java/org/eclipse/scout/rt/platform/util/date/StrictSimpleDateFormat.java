@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -116,7 +116,7 @@ public class StrictSimpleDateFormat extends SimpleDateFormat {
 
   protected void verifyParsedDate(String source, Date parsedDate) throws ParseException {
     String pattern = toPattern();
-    String patternWithoutQuotedStrings = pattern.replaceAll("''", "").replaceAll("'[^']*'", "");
+    String patternWithoutQuotedStrings = pattern.replace("''", "").replaceAll("'[^']*'", "");
     if (StringUtility.containsRegEx(patternWithoutQuotedStrings, "[zZX]")) {
       // If the pattern contains a time zone character, we cannot reliably check if the input string matches the date
       // pattern by simply formatting the parsed date again, because the time zone used in the input string does not

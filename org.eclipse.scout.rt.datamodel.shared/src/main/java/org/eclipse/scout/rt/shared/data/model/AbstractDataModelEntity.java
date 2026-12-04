@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -464,7 +464,7 @@ public abstract class AbstractDataModelEntity extends AbstractPropertyObserver i
     List<IDataModelEntity> contributedEntities = m_contributionHolder.getContributionsByClass(IDataModelEntity.class);
     int numEntities = configuredEntities.size() + contributedEntities.size();
 
-    Set<IDataModelEntity> newConfiguredInstances = new HashSet<>(numEntities);
+    Set<IDataModelEntity> newConfiguredInstances = HashSet.newHashSet(numEntities);
     OrderedCollection<IDataModelEntity> entities = new OrderedCollection<>();
     for (Class<? extends IDataModelEntity> c : configuredEntities) {
       //check if a parent is of same type, in that case use reference

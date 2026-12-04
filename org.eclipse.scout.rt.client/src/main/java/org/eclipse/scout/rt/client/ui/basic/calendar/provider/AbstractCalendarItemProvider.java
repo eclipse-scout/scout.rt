@@ -272,7 +272,7 @@ public abstract class AbstractCalendarItemProvider extends AbstractPropertyObser
     ensureItemsLoadedInternal(minDate, maxDate);
     Set<ICalendarItem> allItems = propertySupport.getPropertySet(PROP_ITEMS);
     if (CollectionUtility.hasElements(allItems)) {
-      Set<ICalendarItem> list = new HashSet<>(allItems.size());
+      Set<ICalendarItem> list = HashSet.newHashSet(allItems.size());
       for (ICalendarItem item : allItems) {
         if (item.isIntersecting(minDate, maxDate)) {
           list.add(item);

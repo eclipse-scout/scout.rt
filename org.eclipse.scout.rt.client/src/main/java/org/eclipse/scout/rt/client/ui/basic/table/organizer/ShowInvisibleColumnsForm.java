@@ -138,7 +138,7 @@ public class ShowInvisibleColumnsForm extends AbstractForm implements IShowInvis
           try {
             getTable().setTableChanging(true);
             getTable().discardAllRows();
-            rowList = getTable().addRows(rowList);
+            getTable().addRows(rowList);
           }
           finally {
             getTable().setTableChanging(false);

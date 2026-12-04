@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -61,7 +61,7 @@ public class TableRowDataMapper implements ITableRowDataMapper {
       Collections.addAll(props, BeanUtility.getFastPropertyDescriptors(contribution, Object.class, filter));
     }
 
-    m_propertyDescriptorByColumn = new HashMap<>(props.size());
+    m_propertyDescriptorByColumn = HashMap.newHashMap(props.size());
     for (FastPropertyDescriptor rowDataPropertyDesc : props) {
       IColumn column = findColumn(columnSet, rowDataPropertyDesc);
       if (column != null) {

@@ -816,7 +816,7 @@ public abstract class AbstractTable extends AbstractWidget implements ITable, IC
     }
 
     return Arrays.stream(s.split("[\n\r]"))
-        .map(line -> line.replaceAll("\t", " "))
+        .map(line -> line.replace("\t", " "))
         .map(String::trim)
         .filter(line -> !line.isEmpty())
         .collect(Collectors.joining(" "));

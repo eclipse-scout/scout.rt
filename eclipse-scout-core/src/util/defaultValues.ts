@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -79,7 +79,7 @@ export const defaultValues = {
         throw new Error('Object type \'' + objectType + '\' has ambiguous parent object types.');
       }
       targetMap[objectType] = newCurrentParentObjectTypes;
-    }, this);
+    });
   },
 
   /**
@@ -90,8 +90,8 @@ export const defaultValues = {
    */
   applyTo(object: Record<string, any> | Record<string, any>[], objectType?: string) {
     if (Array.isArray(object)) {
-      for (let i = 0; i < object.length; i++) {
-        defaultValues.applyTo(object[i], objectType);
+      for (const element of object) {
+        defaultValues.applyTo(element, objectType);
       }
     } else if (typeof object === 'object') {
       objectType = objectType || object.objectType;
@@ -118,8 +118,7 @@ export const defaultValues = {
       // Unknown type, nothing to apply
       return;
     }
-    for (let i = 0; i < objectTypeHierarchy.length; i++) {
-      let t = objectTypeHierarchy[i];
+    for (let t of objectTypeHierarchy) {
       let defaults = defaultValues._defaults[t];
       defaultValues._extendWithDefaults(object, defaults);
     }
@@ -150,9 +149,9 @@ export const defaultValues = {
         // Special case: "array of default objects": If the property value is an array of objects and
         // the default value is an object, extend each object in the array with the default value.
         let objectArray = object[realProp];
-        for (let i = 0; i < objectArray.length; i++) {
-          if (objects.isObject(objectArray[i])) {
-            defaultValues._extendWithDefaults(objectArray[i], defaults[prop]);
+        for (const element of objectArray) {
+          if (objects.isObject(element)) {
+            defaultValues._extendWithDefaults(element, defaults[prop]);
           }
         }
       }

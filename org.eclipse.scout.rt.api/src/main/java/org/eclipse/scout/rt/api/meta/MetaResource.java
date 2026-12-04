@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -101,7 +101,7 @@ public class MetaResource implements IRestResource {
   @Produces(MediaType.TEXT_PLAIN + ";charset=utf-8")
   @ApiExposed
   public String echo(@Context Request request, @Context UriInfo uriInfo) {
-    Function<MultivaluedMap<String, String>, String> mapToString = (map) -> {
+    Function<MultivaluedMap<String, String>, String> mapToString = map -> {
       if (map.isEmpty()) {
         return "(empty)";
       }

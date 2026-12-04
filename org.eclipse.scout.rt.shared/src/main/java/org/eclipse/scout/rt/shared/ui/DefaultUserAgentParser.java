@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -65,7 +65,7 @@ public class DefaultUserAgentParser implements IUserAgentParser {
   public String createIdentifier(UserAgent userAgent) {
     String uiDeviceId = userAgent.getUiDeviceId();
     if (uiDeviceId.contains(DELIMITER)) {
-      uiDeviceId = uiDeviceId.replaceAll("\\" + DELIMITER, "_");
+      uiDeviceId = uiDeviceId.replace(DELIMITER, "_");
       LOG.warn("Character which is used as delimiter has been found in uiDeviceId. Replaced with '_'. Old uiDeviceId: {}. New uiDeviceId: {}", userAgent.getUiDeviceId(), uiDeviceId);
     }
     return StringUtility.concatenateTokens(

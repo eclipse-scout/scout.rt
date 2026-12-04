@@ -113,7 +113,7 @@ export class TableHeader extends Widget implements TableHeaderModel {
 
   protected _renderColumns() {
     let visibleColumns = this._visibleColumns();
-    visibleColumns.forEach(this._renderColumn, this);
+    visibleColumns.forEach(this._renderColumn.bind(this));
     if (visibleColumns.length === 0) {
       // If there are no columns, make the filler visible and make sure the header is as large as normally using nbsp
       this.$filler.css('visibility', 'visible').html('&nbsp;').addClass('empty');
@@ -193,7 +193,7 @@ export class TableHeader extends Widget implements TableHeaderModel {
   }
 
   protected _removeColumns() {
-    this._renderedColumns.slice().forEach(this._removeColumn, this);
+    this._renderedColumns.slice().forEach(this._removeColumn.bind(this));
     this._updateTabbableItems();
   }
 
@@ -307,7 +307,7 @@ export class TableHeader extends Widget implements TableHeaderModel {
   }
 
   protected _installHeaderItemTooltips() {
-    this._visibleColumns().forEach(this._installHeaderItemTooltip, this);
+    this._visibleColumns().forEach(this._installHeaderItemTooltip.bind(this));
   }
 
   protected _uninstallHeaderItemTooltip(column: Column<any>) {
@@ -315,7 +315,7 @@ export class TableHeader extends Widget implements TableHeaderModel {
   }
 
   protected _uninstallHeaderItemTooltips() {
-    this._visibleColumns().forEach(this._uninstallHeaderItemTooltip, this);
+    this._visibleColumns().forEach(this._uninstallHeaderItemTooltip.bind(this));
   }
 
   protected _headerItemTooltipText($col: JQuery): string {
@@ -573,7 +573,7 @@ export class TableHeader extends Widget implements TableHeaderModel {
   }
 
   onSortingChanged() {
-    this._visibleColumns().forEach(this._renderColumnState, this);
+    this._visibleColumns().forEach(this._renderColumnState.bind(this));
   }
 
   protected _onTableColumnMoved(event: TableColumnMovedEvent) {

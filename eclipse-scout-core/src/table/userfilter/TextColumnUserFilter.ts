@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -37,7 +37,7 @@ export class TextColumnUserFilter extends ColumnUserFilter {
   override acceptByFields(key: any, normKey: number | string, row: TableRow): boolean {
     let filterFieldText = strings.nvl(this.freeText).toLowerCase(),
       rowText = strings.nvl(this.column.cellTextForTextFilter(row)).toLowerCase();
-    return rowText.indexOf(filterFieldText) > -1;
+    return rowText.includes(filterFieldText);
   }
 
   override filterFieldsTitle(): string {

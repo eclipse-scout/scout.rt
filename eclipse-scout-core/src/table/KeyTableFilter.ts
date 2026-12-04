@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -26,11 +26,11 @@ export class KeyTableFilter implements Filter<TableRow> {
   }
 
   accept(row: TableRow): boolean {
-    if (!this.active || arrays.empty(this.acceptedKeys) || this.alwaysAcceptedRowIds.indexOf(row.id) !== -1) {
+    if (!this.active || arrays.empty(this.acceptedKeys) || this.alwaysAcceptedRowIds.includes(row.id)) {
       return true;
     }
     let key = this.keySupplier(row);
-    return this.acceptedKeys.indexOf(key) !== -1;
+    return this.acceptedKeys.includes(key);
   }
 
   setAcceptedKeys(...acceptedKeys: any[]) {

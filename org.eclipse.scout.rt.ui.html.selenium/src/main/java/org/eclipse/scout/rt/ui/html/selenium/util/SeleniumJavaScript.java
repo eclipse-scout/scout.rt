@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -45,11 +45,11 @@ public final class SeleniumJavaScript {
     try (InputStream is = test.getClass().getClassLoader().getResourceAsStream("selenium.js")) {
       String js = IOUtility.readStringUTF8(is);
       String scriptAsJsString = "'" + js
-          .replaceAll("\\r", "") // remove \r
+          .replace("\r", "") // remove \r
           .replaceAll("\\n$", "") // remove trailing \n
-          .replaceAll("\\\\", "\\\\\\\\") // escape backslashes
-          .replaceAll("'", "\\\\'") // escape single quotes
-          .replaceAll("\\n", "\\\\n' + \n'") + // split content at line breaks (but preserve them to allow single-line comments)
+          .replace("\\", "\\\\") // escape backslashes
+          .replace("'", "\\'") // escape single quotes
+          .replace("\n", "\\n' + \n'") + // split content at line breaks (but preserve them to allow single-line comments)
           "'";
       executeScript(test, "$('body').prependElement('<script>').text(" + scriptAsJsString + ");");
       LOG.info("Injected selenium.js");

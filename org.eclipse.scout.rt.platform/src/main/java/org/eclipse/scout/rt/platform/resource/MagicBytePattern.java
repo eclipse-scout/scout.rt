@@ -62,13 +62,13 @@ public class MagicBytePattern {
    */
   public MagicBytePattern(int pos, String hexMagic) {
     Assertions.assertNotNullOrEmpty(hexMagic, "hexMagic must not be empty");
-    hexMagic = hexMagic.replaceAll(" ", "");
+    hexMagic = hexMagic.replace(" ", "");
     Assertions.assertEqual(hexMagic.length() % 2, 0, "hexMagic must contain an even number of chars");
 
     hexMagic = hexMagic.toLowerCase();
 
     m_pos = pos;
-    m_bytes = HexUtility.decode(hexMagic.replaceAll("xx", "00"));
+    m_bytes = HexUtility.decode(hexMagic.replace("xx", "00"));
     m_skips = new boolean[m_bytes.length];
 
     int patternPos = 0;
