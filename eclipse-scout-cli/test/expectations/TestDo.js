@@ -409,6 +409,9 @@ export class MixinSubclass extends (class extends BaseDoEntity {
     noDoProp;
 }
 ;
+import "./Test2Do";
+import "libbuilt";
+import "lib";
 window["scout"]["DataObjectInventory"].get().add(TestDo, "test.Test", "test.TestDo");
 window["scout"]["DataObjectInventory"].get().add(SecondInSameFileDo, "test.SecondInSameFile", "test.SecondInSameFileDo");
 window["scout"]["DataObjectInventory"].get().add(ThirdInSameFileDo, "test.ThirdInSameFile", "test.ThirdInSameFileDo");
