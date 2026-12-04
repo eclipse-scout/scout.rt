@@ -135,6 +135,7 @@ export const IMPORTED_TYPE_NAME = 'test.ImportedTypeName';
 export const TYPE_NAMES = {
     NESTED: 'test.NestedTypeName'
 };
+import "lib";
 window["scout"]["DataObjectInventory"].get().add(Test2Do, "test.Test2", "test.Test2Do");
 window["scout"]["DataObjectInventory"].get().add(TestSpecialTypesDo, "test.TestSpecialTypes", "test.TestSpecialTypesDo");
 window["scout"]["DataObjectInventory"].get().add(DerivedFromAbstractDo, "test.DerivedFromAbstract", "test.DerivedFromAbstractDo");

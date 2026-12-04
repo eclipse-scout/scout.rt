@@ -75,7 +75,7 @@ describe('DataObjectTransformer', () => {
       it('only inserts code', async () => {
         const source = fs.readFileSync(fixtureFile, 'utf-8');
         const {code, map} = await transformer.transform(fixtureFile, true);
-        const inserted = /@\(\(value, context\) => \{ context\.metadata\["scout\.m\.t"] = .*?; }\) | window\["scout"]\["DataObjectInventory"]\.get\(\)\.add\([^)]*\);/g;
+        const inserted = /@\(\(value, context\) => \{ context\.metadata\["scout\.m\.t"] = .*?; }\) | import "[^"]*";| window\["scout"]\["DataObjectInventory"]\.get\(\)\.add\([^)]*\);/g;
         const withoutLastSemicolon = text => text.replace(/;(\s*)$/, '$1');
         assert.equal(withoutLastSemicolon(code.replace(inserted, '')), withoutLastSemicolon(source));
         assert.deepEqual(map.sources, [fixtureFile.replaceAll('\\', '/')]); // magic-string uses '/' as separator
@@ -119,6 +119,41 @@ describe('DataObjectTransformer', () => {
     const {code} = await transform(source, fileName, transformer.context, false);
     assert.match(code, /\{"prop": String}\); }\) export class AccessorDo/);
     assert.doesNotMatch(code, /"acc"/);
+  });
+
+  it('imports the module of a data object used as attribute type once, also if it is imported as type only', async () => {
+    const fileName = path.join(FIXTURES_DIR, 'TypeOnlyImportDo.ts');
+    const source = 'import type {Test2Do} from \'./Test2Do\';\nimport {BaseDoEntity} from \'@eclipse-scout/core\';\nexport class TypeOnlyImportDo extends BaseDoEntity {\n  first: Test2Do;\n  list: Test2Do[];\n}\n';
+    const {code} = await transform(source, fileName, transformer.context, false);
+    assert.match(code, /^}; import "\.\/Test2Do";\n$/m);
+    assert.equal(code.match(/import "/g).length, 1);
+  });
+
+  it('imports the module a type alias containing a data object is imported from', async () => {
+    const fileName = path.join(FIXTURES_DIR, 'AliasImportDo.ts');
+    const source = 'import {ImportedDoAlias} from \'./Test2Do\';\nimport {BaseDoEntity} from \'@eclipse-scout/core\';\nexport class AliasImportDo extends BaseDoEntity {\n  alias: ImportedDoAlias;\n}\n';
+    const {code} = await transform(source, fileName, transformer.context, false);
+    assert.match(code, /^}; import "\.\/Test2Do";\n$/m);
+  });
+
+  it('does not import the modules of interfaces, enums, literal types and data objects of the same file', async () => {
+    const fileName = path.join(FIXTURES_DIR, 'NoImportDo.ts');
+    const source = 'import {ImportedDoInterface, ImportedLiteralUnion, ImportedStringEnum} from \'./Test2Do\';\nimport {BaseDoEntity} from \'@eclipse-scout/core\';\n'
+      + 'export class LocalDo extends BaseDoEntity {\n}\n'
+      + 'export class NoImportDo extends BaseDoEntity {\n  ifc: ImportedDoInterface;\n  literal: ImportedLiteralUnion;\n  enumValue: ImportedStringEnum;\n  local: LocalDo;\n}\n';
+    const {code} = await transform(source, fileName, transformer.context, false);
+    assert.match(code, /"ifc": "test\.ImportedDoInterface"/);
+    assert.match(code, /"local": "test\.LocalDo"/);
+    assert.doesNotMatch(code, /import "/);
+  });
+
+  it('does not import the modules of data objects extending a class of the transformed file', async () => {
+    const fileName = path.join(FIXTURES_DIR, 'CircularSuperDo.ts');
+    const {code} = await transform(fs.readFileSync(fileName, 'utf-8'), fileName, transformer.context, false);
+    assert.match(code, /"child": "test\.CircularSubDo"/);
+    assert.match(code, /"grandChildren": \{ objectType: Array, typeArgs: \["test\.CircularSubSubDo"] }/);
+    assert.match(code, /^}; import "\.\/Test2Do";\n$/m);
+    assert.doesNotMatch(code, /import "\.\/CircularSubDo"/);
   });
 
   it('returns the files of the used declarations as dependencies', async () => {

@@ -43,6 +43,10 @@ export type ImportedLiteralUnion = 'x' | 'y';
 
 export type ImportedDoAlias = Test2Do;
 
+export interface ImportedDoInterface {
+  value: string;
+}
+
 export const IMPORTED_TYPE_NAME = 'test.ImportedTypeName';
 
 export const TYPE_NAMES = {

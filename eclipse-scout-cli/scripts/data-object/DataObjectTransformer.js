@@ -14,6 +14,7 @@ const {
   isPropertyDeclaration, isPropertySignatureDeclaration, isQualifiedName, isSatisfiesExpression, isStringLiteral, isTemplateExpression, isTypeAliasDeclaration, isTypeLiteralNode, isTypeOperatorNode,
   isTypeQueryNode, isTypeReferenceNode, isUnionTypeNode, isVariableDeclaration, SyntaxKind
 } = require('typescript/ast');
+const path = require('path');
 const {Meaning} = require('./TypeReferenceResolver');
 const {scoutNamespace} = require('../constants');
 const CONSTANT_PATTERN = new RegExp('^[A-Z_0-9]+$');
@@ -36,6 +37,9 @@ const TYPE_META_DATA_KEY = 'scout.m.t'; // key of the data types in the class me
  * The data types of the attributes of a superclass are inherited (prototype of the object holding the data types).
  * A class is a DO if it has a @typeName decorator or extends BaseDoEntity directly or indirectly.
  * Only DOs with a @typeName decorator are registered in the DataObjectInventory.
+ * The modules of the DOs used as attribute types are imported for their side effects (e.g. import "./OtherDo";), as the data types only contain the objectType (see _createTypeReferenceValue):
+ * otherwise, the bundler would omit a DO only used as type and it could not be resolved when (de)serializing.
+ * DOs extending a class of the transformed file are not imported: the import would be circular and the subclass would be evaluated before its superclass.
  * This allows to transfer the TypeScript data type information to the runtime which is used when (de)serializing a data object (see doValueMetaData).
  *
  * The file is analyzed syntactically. The decorators and the DataObjectInventory registrations are inserted as text into the TS source.
@@ -51,6 +55,9 @@ module.exports = class DataObjectTransformer {
     this.sourceFile = sourceFile;
     this.moduleResolver = moduleResolver;
     this.doInventoryAddStatements = [];
+    this.dataObjectImports = new Set(); // names of the modules imported for the DOs used as attribute types (see _addDataObjectImport)
+    this.importableClasses = new Map(); // ClassDeclaration -> boolean: true if the module of the class is imported when it is used as attribute type (see _isImportableDataObjectClass)
+    this.aliasImportModule = null; // name of the module the type alias being resolved is imported from by the transformed file
     this.currentClassTypeParams = null;
     this.resolvingTypeParams = new Set(); // to detect recursive type parameter constraints
     this.resolvingTypeAliases = new Set(); // to detect recursive type aliases
@@ -68,11 +75,12 @@ module.exports = class DataObjectTransformer {
         changed = await this._transformClass(statement, magicString) || changed;
       }
     }
-    if (this.doInventoryAddStatements.length) {
-      // add auto-register DO statements after the last statement of the file and terminate it if it has no semicolon
+    const statements = [...Array.from(this.dataObjectImports, module => `import ${this._stringLiteral(module)};`), ...this.doInventoryAddStatements];
+    if (statements.length) {
+      // add the imports and auto-register DO statements after the last statement of the file and terminate it if it has no semicolon
       const lastStatement = this.sourceFile.statements.at(-1);
       const separator = this._isTerminated(lastStatement) ? ' ' : '; ';
-      this._insertAfter(magicString, lastStatement.end, separator + this.doInventoryAddStatements.join(' '));
+      this._insertAfter(magicString, lastStatement.end, separator + statements.join(' '));
       changed = true;
     }
     return changed;
@@ -333,20 +341,27 @@ module.exports = class DataObjectTransformer {
       return this._createTypeParamTypeValue(name);
     }
 
+    let declaration = null;
     if (this._isDeclaredInFile(typeName, name)) {
-      const declaration = await this._findDeclaration(typeName, name, Meaning.TYPE);
+      declaration = await this._findDeclaration(typeName, name, Meaning.TYPE);
       if (declaration && isEnumDeclaration(declaration)) {
         return this._toPrimitiveTypeValue(this._evaluateEnum(declaration));
       }
       if (declaration && isTypeAliasDeclaration(declaration)) {
-        return this._createTypeAliasTypeValue(typeArguments, declaration);
+        const outerAliasImportModule = this.aliasImportModule;
+        this.aliasImportModule = outerAliasImportModule ?? this._getImportedModule(typeName, name);
+        try {
+          return await this._createTypeAliasTypeValue(typeArguments, declaration);
+        } finally {
+          this.aliasImportModule = outerAliasImportModule;
+        }
       }
     } else if (WRAPPER_TYPES.has(name)) {
       const typeArg = typeArguments?.[0];
       return typeArg ? this._createTypeValue(typeArg) : null;
     }
 
-    const objectType = await this._createTypeReferenceValue(typeName);
+    const objectType = await this._createTypeReferenceValue(typeName, declaration);
     if (!objectType || !typeArguments?.length) {
       // no type arguments: directly use the type reference (constructor ref or objectType string)
       return objectType;
@@ -715,9 +730,10 @@ module.exports = class DataObjectTransformer {
    * Or a string literal with the Scout objectType for the type (e.g. "myApp.MySpecialDo").
    *
    * @param typeName {EntityName}
+   * @param declaration {Declaration|null} The declaration of the referenced type. null for global types or if it cannot be found.
    * @returns {Promise<string|null>} null for global types which are not supported (e.g. Promise).
    */
-  async _createTypeReferenceValue(typeName) {
+  async _createTypeReferenceValue(typeName, declaration) {
     const name = typeName.text;
     if (!this._isDeclaredInFile(typeName, name)) {
       // global type
@@ -731,12 +747,13 @@ module.exports = class DataObjectTransformer {
       return null;
     }
 
+    await this._addDataObjectImport(typeName, name, declaration);
     const exportInfo = await this._detectExportInfoFor(typeName, name);
     // Use the objectType as string instead of a constructor reference because:
-    // - TS interfaces and ambient classes (.d.ts) do not exist at runtime.
-    // - Overwrites in the ObjectFactory are taken into account.
-    // - TS removes imports which are only used as type.
-    // - The metadata is evaluated on class definition: referenced classes might not be initialized yet (circular imports or declared further down in the same file).
+    // - TS interfaces do not exist at runtime.
+    // - Types unknown to the DataObjectInventory are resolved using the namespace, which considers replacements.
+    // - Type-only imports (import type) are removed by the transpiler.
+    // - The decorator is evaluated during the class definition: the class itself, classes declared further down in the same file and classes of circular imports are not initialized yet.
     return this._stringLiteral(this._createObjectType(exportInfo.namespace, exportInfo.exportName));
   }
 
@@ -752,6 +769,59 @@ module.exports = class DataObjectTransformer {
    */
   _createObjectType(namespace, className) {
     return (!namespace || namespace === scoutNamespace) ? className : namespace + '.' + className;
+  }
+
+  /**
+   * Remembers the module to import if the given type is a DO declared in another file: the module the transformed file imports the type
+   * or the type alias containing it from (e.g. './OtherDo' or '@eclipse-scout/core').
+   * @param typeName {EntityName}
+   * @param name {string} The name of the referenced type.
+   * @param declaration {Declaration|null} The declaration of the referenced type.
+   */
+  async _addDataObjectImport(typeName, name, declaration) {
+    if (!declaration || !isClassDeclaration(declaration)) {
+      return;
+    }
+    const module = this.aliasImportModule ?? this._getImportedModule(typeName, name);
+    if (module && !this.dataObjectImports.has(module) && await this._isImportableDataObjectClass(declaration)) {
+      this.dataObjectImports.add(module);
+    }
+  }
+
+  /**
+   * @param declaration {ClassDeclaration}
+   * @returns {Promise<boolean>} true if the class is a DO declared in another file which neither is nor extends a class of the transformed file.
+   */
+  async _isImportableDataObjectClass(declaration) {
+    let importable = this.importableClasses.get(declaration);
+    if (importable === undefined) {
+      const classes = new Set(); // receives the class and its superclasses
+      importable = !this._isInTransformedFile(declaration)
+        && await this._isDataObjectClass(declaration, classes, this.dependencies)
+        && ![...classes].some(clazz => this._isInTransformedFile(clazz));
+      this.importableClasses.set(declaration, importable);
+    }
+    return importable;
+  }
+
+  /**
+   * @param node {Node}
+   * @returns {boolean} true if the node is declared in the transformed file, also if it was parsed separately (e.g. when resolving an import of another file).
+   */
+  _isInTransformedFile(node) {
+    return path.normalize(node.getSourceFile().fileName) === path.normalize(this.sourceFile.fileName);
+  }
+
+  /**
+   * @param node {Node}
+   * @param name {string}
+   * @returns {string|undefined} the name of the module the given name is imported from, if the node is in the transformed file.
+   */
+  _getImportedModule(node, name) {
+    if (node.getSourceFile() !== this.sourceFile) {
+      return undefined;
+    }
+    return this._getTypeReferenceResolver(node).detectExportInfoOf(name)?.module;
   }
 
   /**
