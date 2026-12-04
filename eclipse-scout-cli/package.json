@@ -38,6 +38,7 @@
   "dependencies": {
     "typescript": "7.1.0-beta",
     "@rspack/core": "2.3.4",
+    "@swc/helpers": "0.5.24",
     "jasmine-ajax": "5.0.0",
     "jasmine-browser-runner": "5.0.0",
     "jasmine-core": "7.0.2",

@@ -73,9 +73,11 @@ export class MaxRowCountContributionDo extends BaseDoEntity {
   estimateRowCountHint: boolean;
 }
 
-@typeName(LimitedResultInfoContributionDo.TYPE_NAME)
+const LIMITED_RESULT_INFO_TYPE_NAME = 'scout.LimitedResultInfoContribution';
+
+@typeName(LIMITED_RESULT_INFO_TYPE_NAME)
 export class LimitedResultInfoContributionDo extends BaseDoEntity {
-  static TYPE_NAME = 'scout.LimitedResultInfoContribution';
+  static TYPE_NAME = LIMITED_RESULT_INFO_TYPE_NAME;
 
   limitedResult: boolean;
   maxRowCount: number;

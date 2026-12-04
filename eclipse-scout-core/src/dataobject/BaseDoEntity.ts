@@ -23,7 +23,7 @@ export class BaseDoEntity implements DoEntity {
   _contributions?: BaseDoEntity[];
 
   constructor() {
-    this._type = Reflect.getMetadata(TYPE_NAME_META_DATA_KEY, this.constructor);
+    this._type = this.constructor[Symbol.metadata]?.[TYPE_NAME_META_DATA_KEY] as string;
   }
 
   /**
