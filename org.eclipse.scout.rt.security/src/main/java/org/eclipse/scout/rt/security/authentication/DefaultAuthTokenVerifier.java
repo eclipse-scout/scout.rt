@@ -15,7 +15,7 @@ import org.eclipse.scout.rt.platform.ApplicationScoped;
 import org.eclipse.scout.rt.platform.BEANS;
 
 /**
- * Verifies authentication tokens.
+ * Verifies authentication tokens.  FIXME PBZ deps prefix weg? MacAuthToken....   "hash"-er
  */
 public class DefaultAuthTokenVerifier extends AbstractAuthTokenVerifier {
 

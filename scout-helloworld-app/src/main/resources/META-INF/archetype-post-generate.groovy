@@ -121,7 +121,7 @@ def generateKeyPairSafe() {
  *
  * @return A string array of length=2 containing the base64 encoded private key at index zero and the base64 encoded public key at index 1.
  */
-static def generateKeyPair() {
+static def generateKeyPair() {    // FIXME PBZ deps check & update
   KeyPairGenerator keyGen = KeyPairGenerator.getInstance("EC")
   AlgorithmParameterSpec spec = new ECGenParameterSpec("secp256r1")
   keyGen.initialize(spec, new SecureRandom())
