@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -883,7 +883,7 @@ public final class CollectionUtility {
       for (String s : a) {
         Object o;
         // remove escaped ','
-        s = s.replaceAll("%2C", ",");
+        s = s.replace("%2C", ",");
         if ("null".equalsIgnoreCase(s)) {
           o = null;
         }
@@ -973,7 +973,7 @@ public final class CollectionUtility {
       return o.toString();
     }
     if (quoteStrings) {
-      return "'" + o.toString().replaceAll(",", "%2C") + "'";
+      return "'" + o.toString().replace(",", "%2C") + "'";
     }
     else {
       return o.toString();
