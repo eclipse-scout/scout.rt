@@ -438,7 +438,34 @@ describe('DataObjectDeserializer', () => {
     expect(foo.abstractPropDate).toEqual(dates.parseJsonDate('2013-05-25 22:30:00.000Z'));
     expect(foo.propDate).toEqual(dates.parseJsonDate('2013-05-25 22:30:00.000Z'));
   });
+
+  describe('with a data object replaced by an object factory', () => {
+    beforeEach(() => {
+      ObjectFactory.get().register(ReplacedFixtureDo, () => new ReplacementFixtureDo());
+    });
+
+    afterEach(() => {
+      ObjectFactory.get().unregister(ReplacedFixtureDo);
+    });
+
+    it('converts the attributes of the replacement', () => {
+      const json = '{"_type": "scout.ReplacedFixture", "date": "2024-07-15 13:51:39.708Z", "additionalDate": "2024-07-16 13:51:39.708Z"}';
+      const replacement = dataObjects.parse(json, ReplacedFixtureDo) as ReplacementFixtureDo;
+      expect(replacement).toBeInstanceOf(ReplacementFixtureDo);
+      expect(replacement.date).toEqual(dates.parseJsonDate('2024-07-15 13:51:39.708Z'));
+      expect(replacement.additionalDate).toEqual(dates.parseJsonDate('2024-07-16 13:51:39.708Z'));
+    });
+  });
 });
+
+@typeName('scout.ReplacedFixture')
+export class ReplacedFixtureDo extends BaseDoEntity {
+  date: Date;
+}
+
+export class ReplacementFixtureDo extends ReplacedFixtureDo {
+  additionalDate: Date;
+}
 
 export abstract class AbstractFixture01Do extends BaseDoEntity {
   abstractPropDate: Date;

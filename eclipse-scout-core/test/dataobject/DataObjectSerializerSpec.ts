@@ -15,8 +15,8 @@ describe('DataObjectSerializer', () => {
 
   beforeAll(() => {
     ObjectFactory.get().registerNamespace('scout', {
-      Fixture01Do, Fixture02Do, Fixture03Do, Fixture04Do, Fixture05Do, Fixture06Do
-    }, {allowedReplacements: ['Fixture01Do', 'Fixture02Do', 'Fixture03Do', 'Fixture04Do', 'Fixture05Do', 'Fixture06Do']});
+      Fixture01Do, Fixture02Do, Fixture03Do, Fixture04Do, Fixture05Do, Fixture06Do, SerializerReplacedFixtureDo, SerializerReplacementFixtureDo, SerializerNestedFixtureDo
+    }, {allowedReplacements: ['Fixture01Do', 'Fixture02Do', 'Fixture03Do', 'Fixture04Do', 'Fixture05Do', 'Fixture06Do', 'SerializerReplacedFixtureDo', 'SerializerReplacementFixtureDo', 'SerializerNestedFixtureDo']});
 
     // remove Fixture04Do and Fixture05Do
     const doInventory = DataObjectInventory.get();
@@ -297,6 +297,15 @@ describe('DataObjectSerializer', () => {
     return scout.create(Fixture01Do, model);
   }
 
+  it('uses the attribute data types of a subclass instance, e.g. a replacement created by an object factory', () => {
+    const replacement = new SerializerReplacementFixtureDo();
+    replacement.nested = {value: 'a'} as SerializerNestedFixtureDo; // pojo because it must not have an _type here!
+    expect(dataObjects.serialize(replacement)).toEqual({
+      _type: 'scout.SerializerReplacedFixture',
+      nested: {_type: 'scout.SerializerNestedFixture', value: 'a'}
+    });
+  });
+
   function _createFixture02Do(date: string, obj: Fixture03Do, ifc: FixtureDoIfc): Fixture02Do {
     return scout.create(Fixture02Do, {
       nestedDate: dates.parseJsonDate(date),
@@ -309,6 +318,19 @@ describe('DataObjectSerializer', () => {
     return scout.create(Fixture03Do, {nestedNestedDate: dates.parseJsonDate(date)});
   }
 });
+
+@typeName('scout.SerializerReplacedFixture')
+export class SerializerReplacedFixtureDo extends BaseDoEntity {
+}
+
+export class SerializerReplacementFixtureDo extends SerializerReplacedFixtureDo {
+  nested: SerializerNestedFixtureDo;
+}
+
+@typeName('scout.SerializerNestedFixture')
+export class SerializerNestedFixtureDo extends BaseDoEntity {
+  value: string;
+}
 
 @typeName('scout.Fixture04')
 export class Fixture04Do extends BaseDoEntity {
