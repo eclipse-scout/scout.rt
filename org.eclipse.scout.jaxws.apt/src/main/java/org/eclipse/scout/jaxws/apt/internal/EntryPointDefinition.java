@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -143,7 +143,7 @@ public class EntryPointDefinition {
    * @return <code>true</code> if there is an authentication handler to be installed.
    */
   public boolean isAuthenticationEnabled() {
-    return !NullAuthenticationMethod.class.getName().replaceAll("\\$", "\\.").equals(getAuthMethod().replaceAll("\\$", "\\."));
+    return !NullAuthenticationMethod.class.getName().replace("$", ".").equals(getAuthMethod().replace("$", "."));
   }
 
   /**

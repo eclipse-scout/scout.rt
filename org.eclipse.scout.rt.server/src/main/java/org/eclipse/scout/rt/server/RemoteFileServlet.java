@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -58,7 +58,7 @@ public class RemoteFileServlet extends HttpServlet {
       return "";
     }
 
-    value = value.replaceAll("\\\\", "/"); //$NON-NLS-1$
+    value = value.replace("\\", "/"); //$NON-NLS-1$
     while (value.startsWith("/")) {
       value = value.substring(1);
     }
@@ -96,10 +96,10 @@ public class RemoteFileServlet extends HttpServlet {
 
     // @rn aho, 15.7.2008: iff a directory is requested (e.g. root directory
     // "/") then try index.*-files.
-    if (StringUtility.isNullOrEmpty(pathInfo) || pathInfo.replaceAll("\\\\", "/").endsWith("/")) { //$NON-NLS-1$ //$NON-NLS-2$
+    if (StringUtility.isNullOrEmpty(pathInfo) || pathInfo.replace("\\", "/").endsWith("/")) { //$NON-NLS-1$ //$NON-NLS-2$
       String prefix = "/"; //$NON-NLS-1$
-      if (pathInfo != null && pathInfo.replaceAll("\\\\", "/").endsWith("/")) {
-        prefix = pathInfo.replaceAll("\\\\", "/"); //$NON-NLS-1$ //$NON-NLS-2$
+      if (pathInfo != null && pathInfo.replace("\\", "/").endsWith("/")) {
+        prefix = pathInfo.replace("\\", "/"); //$NON-NLS-1$ //$NON-NLS-2$
       }
       fileList = Arrays.asList(
           prefix + "index.html", //$NON-NLS-1$

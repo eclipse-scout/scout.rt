@@ -115,7 +115,7 @@ public class HtmlHelper {
     s = BEANS.get(HtmlEntities.class).unescapeAll(s);
 
     // convert non-breaking spaces to normal spaces
-    s = s.replaceAll("\u00A0", " ");
+    s = s.replace("\u00A0", " ");
 
     return s;
   }
