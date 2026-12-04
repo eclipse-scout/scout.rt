@@ -301,6 +301,7 @@ public class IOUtilityTest {
       fail("Exptected a ProcessingException for non existing file.");
     }
     catch (ProcessingException expected) {
+      // expected
     }
   }
 
@@ -410,6 +411,7 @@ public class IOUtilityTest {
         fail("Exptected a ProcessingException for non existing file.");
       }
       catch (ProcessingException expected) {
+        // expected
       }
       finally {
         pw.close();
