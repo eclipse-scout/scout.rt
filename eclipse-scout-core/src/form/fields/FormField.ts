@@ -561,7 +561,8 @@ export class FormField extends Widget implements FormFieldModel {
     let maskedDescription = this.masked ? this.session.text('YouAreNotAllowedToReadThisData') : null;
     let errorSeverity = status?.severity === Status.Severity.ERROR;
     // no status description when severity is ERROR, to make it consistent with the visual behavior
-    let statusMessageOrTooltip = errorSeverity ? null : status?.message || this.tooltipText;
+    let tooltipText = this.tooltipHtmlEnabled ? strings.plainText(this.tooltipText) : this.tooltipText;
+    let statusMessageOrTooltip = errorSeverity ? null : status?.message || tooltipText;
     let description = strings.join(' ', maskedDescription, statusMessageOrTooltip) || null;
     if (errorSeverity && this.fieldStatus.tooltip?.$content) {
       aria.invalid($field, true);

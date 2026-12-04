@@ -1227,6 +1227,11 @@ describe('FormField', () => {
       expect(formField.$field.attr('aria-description')).toBe('hello');
       expect(formField.$field.attr('aria-describedby')).toBeFalsy();
 
+      formField.setTooltipHtmlEnabled(true);
+      formField.setTooltipText("this is <b>bold</b> and this ist <i>italic</i>");
+      expect(formField.$field.attr('aria-description')).toBe('this is bold and this ist italic');
+
+      formField.setTooltipHtmlEnabled(false);
       formField.setTooltipText(null);
       expect(formField.$field.attr('aria-description')).toBeFalsy();
     });
