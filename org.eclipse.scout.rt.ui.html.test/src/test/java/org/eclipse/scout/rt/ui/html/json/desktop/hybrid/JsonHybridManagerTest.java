@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -10,7 +10,6 @@
 package org.eclipse.scout.rt.ui.html.json.desktop.hybrid;
 
 import static org.junit.Assert.*;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
@@ -123,7 +122,7 @@ public class JsonHybridManagerTest {
     JsonHybridManager<HybridManager> jsonHybridManager = createJsonHybridManagerSpy();
     String id = createId();
     jsonHybridManager.handleUiEvent(createHybridActionJsonEvent(jsonHybridManager, id, "scout.Ping"));
-    verify(jsonHybridManager).handleModelHybridEvent(eq(HybridEvent.createHybridActionEndEvent(getHybridManager(), id)));
+    verify(jsonHybridManager).handleModelHybridEvent(HybridEvent.createHybridActionEndEvent(getHybridManager(), id));
   }
 
   @Test
@@ -199,8 +198,8 @@ public class JsonHybridManagerTest {
     DummyDo dummyDo = BEANS.get(DummyDo.class).withDummy(42);
 
     form.doOk();
-    verify(jsonHybridManager).handleModelHybridEvent(eq(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "save", dummyDo)));
-    verify(jsonHybridManager).handleModelHybridEvent(eq(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "close")));
+    verify(jsonHybridManager).handleModelHybridEvent(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "save", dummyDo));
+    verify(jsonHybridManager).handleModelHybridEvent(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "close"));
 
     assertEquals(0, getHybridManager().getWidgets().size());
   }
@@ -224,11 +223,11 @@ public class JsonHybridManagerTest {
     form.getDummyField().setValue(null);
 
     form.doReset();
-    verify(jsonHybridManager).handleModelHybridEvent(eq(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "reset", dummyDo)));
+    verify(jsonHybridManager).handleModelHybridEvent(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "reset", dummyDo));
 
     form.doOk();
-    verify(jsonHybridManager, never()).handleModelHybridEvent(eq(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "save", dummyDo)));
-    verify(jsonHybridManager).handleModelHybridEvent(eq(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "close")));
+    verify(jsonHybridManager, never()).handleModelHybridEvent(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "save", dummyDo));
+    verify(jsonHybridManager).handleModelHybridEvent(HybridEvent.createHybridWidgetEvent(getHybridManager(), id, "close"));
 
     assertEquals(0, getHybridManager().getWidgets().size());
   }

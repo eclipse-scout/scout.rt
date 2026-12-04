@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -98,10 +98,10 @@ public class FormBasedAccessControllerTest {
     doReturn(printWriter).when(resp).getWriter();
 
     if (usernameSupplier != null) {
-      doReturn(usernameSupplier.get()).when(req).getParameter(eq("user"));
+      doReturn(usernameSupplier.get()).when(req).getParameter("user");
     }
     if (passwordSupplier != null) {
-      doReturn(passwordSupplier.get()).when(req).getParameter(eq("password"));
+      doReturn(passwordSupplier.get()).when(req).getParameter("password");
     }
 
     formBasedAccessController.handleAuthRequest(req, resp);
@@ -168,21 +168,21 @@ public class FormBasedAccessControllerTest {
     Principal principal = null;
     if (firstChallengeCompleted) {
       principal = mock(Principal.class);
-      doReturn(principal).when(session).getAttribute(eq(ServletFilterHelper.SESSION_ATTRIBUTE_FOR_2FA_PRINCIPAL));
+      doReturn(principal).when(session).getAttribute(ServletFilterHelper.SESSION_ATTRIBUTE_FOR_2FA_PRINCIPAL);
     }
 
     if (usernameSupplier != null && principal != null) {
       doReturn(usernameSupplier.get()).when(principal).getName();
     }
     if (tokenSupplier != null) {
-      doReturn(tokenSupplier.get()).when(req).getParameter(eq("token"));
+      doReturn(tokenSupplier.get()).when(req).getParameter("token");
     }
 
     formBasedAccessController.handleAuthRequest(req, resp);
 
     if (successful) {
       verify(resp, never()).sendError(anyInt());
-      verify(session, times(1)).setAttribute(eq(ServletFilterHelper.SESSION_ATTRIBUTE_FOR_PRINCIPAL), eq(principal));
+      verify(session, times(1)).setAttribute(ServletFilterHelper.SESSION_ATTRIBUTE_FOR_PRINCIPAL, principal);
     }
     else {
       verify(resp, times(1)).sendError(HttpURLConnection.HTTP_FORBIDDEN);
