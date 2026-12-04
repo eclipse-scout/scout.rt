@@ -5,11 +5,10 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * SPDX-License-Identifier: EPL-2.0
  */
 import {
-  Deferred, fields, FullModelOf, InitModelOf, keys, LookupCall, LookupResult, LookupRow, ObjectOrModel, PrepopulatedLookupCall, ProposalChooser, QueryBy, scout, SmartField, SmartFieldModel, SmartFieldMultiline, SmartFieldPopup,
-  SmartFieldTouchPopup, StaticLookupCall, Status, strings, ValidationFailedStatus
+  BaseDoEntity, Deferred, fields, FullModelOf, InitModelOf, keys, LookupCall, LookupResult, LookupRow, ObjectOrModel, PrepopulatedLookupCall, ProposalChooser, QueryBy, scout, SmartField, SmartFieldModel, SmartFieldMultiline,
+  SmartFieldPopup, SmartFieldTouchPopup, StaticLookupCall, Status, strings, ValidationFailedStatus
 } from '../../../../src/index';
 import {ColumnDescriptorDummyLookupCall, DelayedStaticLookupCall, DummyLookupCall, FormSpecHelper, JQueryTesting, MicrotaskStaticLookupCall, SpecSmartField} from '../../../../src/testing/index';
 import $ from 'jquery';
@@ -1318,6 +1317,43 @@ describe('SmartField', () => {
         lookupRows: [1, 2, 3, 4, 5]
       });
       expect((field.popup as SmartFieldPopup<number>).proposalChooser.content.selectionHandler.mouseMoveSelectionEnabled).toBeFalse();
+    });
+
+    it('selects current value', async () => {
+      const field = createFieldWithLookupCall();
+      field.render();
+      field.$field.focus();
+      field.setValue(2);
+      await field.when('lookupCallDone');
+      await field.openPopup(true);
+
+      const selectedRows = (field.popup as SmartFieldPopup<number>).proposalChooser.content.selectedRows;
+      expect(selectedRows.length).toBe(1);
+      expect(selectedRows[0].lookupRow.key).toBe(2);
+    });
+
+    it('selects current value (BaseDoEntity)', async () => {
+      const field = scout.create(SmartField, {
+        parent: session.desktop,
+        lookupCall: {
+          objectType: StaticLookupCall,
+          data: [
+            [scout.create(BaseDoEntity, {id: 1} as any), 'Foo'],
+            [scout.create(BaseDoEntity, {id: 2} as any), 'Bar'],
+            [scout.create(BaseDoEntity, {id: 3} as any), 'Baz']
+          ]
+        }
+      });
+      field.render();
+      field.$field.focus();
+      // key is equal but not identical to the key of the lookup row in the proposal chooser
+      field.setValue(scout.create(BaseDoEntity, {id: 2} as any));
+      await field.when('lookupCallDone');
+      await field.openPopup(true);
+
+      const selectedRows = (field.popup as SmartFieldPopup<BaseDoEntity>).proposalChooser.content.selectedRows;
+      expect(selectedRows.length).toBe(1);
+      expect(selectedRows[0].lookupRow.text).toBe('Bar');
     });
   });
 
