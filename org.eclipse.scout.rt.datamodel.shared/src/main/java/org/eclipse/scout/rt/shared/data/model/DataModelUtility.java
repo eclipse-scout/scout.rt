@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -255,7 +255,7 @@ public final class DataModelUtility {
     if (s == null) {
       return null;
     }
-    Map<String, String> map = new HashMap<>(1);
+    Map<String, String> map = HashMap.newHashMap(1);
     for (String e : PAT_SEMI_COLON.split(s)) {
       Matcher m = PAT_NVPAIR.matcher(e);
       if (m.matches()) {

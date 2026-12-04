@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -60,7 +60,7 @@ public final class UriUtility {
    */
   public static Map<String, String> getQueryParameters(URL url, String encoding) {
     if (url == null || url.getQuery() == null) {
-      return new HashMap<>(0);
+      return HashMap.newHashMap(0);
     }
     return getQueryParameters(url.toString(), encoding);
   }
@@ -87,14 +87,14 @@ public final class UriUtility {
    */
   public static Map<String, String> getQueryParameters(URI uri, String encoding) {
     if (uri == null || uri.getQuery() == null) {
-      return new HashMap<>(0);
+      return HashMap.newHashMap(0);
     }
     return getQueryParameters(uri.toString(), encoding);
   }
 
   private static Map<String, String> getQueryParameters(String uri, String encoding) {
     String[] params = getQueryString(uri).split("&");
-    Map<String, String> result = new HashMap<>(params.length);
+    Map<String, String> result = HashMap.newHashMap(params.length);
     for (String param : params) {
       if (StringUtility.isNullOrEmpty(param)) {
         continue;

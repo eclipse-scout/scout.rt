@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -274,7 +274,7 @@ public class BlockingCondition implements IBlockingCondition {
     }
 
     // Register the execution hints, and remember the hints registered. That are hints not already associated with the future.
-    final Set<String> associatedExecutionHints = new HashSet<>(executionHints.length);
+    final Set<String> associatedExecutionHints = HashSet.newHashSet(executionHints.length);
     for (final String executionHint : executionHints) {
       if (future.addExecutionHint(executionHint)) {
         associatedExecutionHints.add(executionHint);
