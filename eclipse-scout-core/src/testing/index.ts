@@ -24,6 +24,7 @@ export * from './text/LocaleSpecHelper';
 export * from './menu/MenuSpecHelper';
 export * from './prefs/SpecUiPreferencesStore';
 export * from './security/accessSpecHelper';
+export * from './system/SystemsMock';
 export * from './tree/TreeSpecHelper';
 export * from './table/TableSpecHelper';
 export * from './form/FormSpecHelper';
