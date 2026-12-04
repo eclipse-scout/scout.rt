@@ -188,13 +188,18 @@ export class ObjectFactory {
   }
 
   protected _ensureObjectType(scoutObject: any): boolean {
-    let hints = Reflect.getMetadata(ObjectFactory.HINTS_META_DATA_KEY, scoutObject) as ObjectFactoryHints;
-    return scout.nvl(hints?.ensureObjectType, true);
+    return scout.nvl(this._getHints(scoutObject)?.ensureObjectType, true);
   }
 
   protected _ensureUniqueId(scoutObject: any, options?: ObjectFactoryOptions): boolean {
-    let hints = Reflect.getMetadata(ObjectFactory.HINTS_META_DATA_KEY, scoutObject) as ObjectFactoryHints;
-    return scout.nvl(hints?.ensureId, false);
+    return scout.nvl(this._getHints(scoutObject)?.ensureId, false);
+  }
+
+  /**
+   * @returns the hints of the {@link objectFactoryHints} decorator of the class of the given object or of a superclass.
+   */
+  protected _getHints(scoutObject: any): ObjectFactoryHints {
+    return scoutObject.constructor?.[Symbol.metadata]?.[ObjectFactory.HINTS_META_DATA_KEY] as ObjectFactoryHints;
   }
 
   resolveTypedObjectType<T>(objectType: ObjectType<T>): ObjectType<T> {
@@ -380,8 +385,7 @@ export type ObjectFactoryHints = {
  * It is possible to override existing hints by extending from the class having hints and adding the decorator with the customized hints to the subclass.
  */
 export function objectFactoryHints(hints: ObjectFactoryHints) {
-  return <T extends Constructor | AbstractConstructor>(BaseClass: T) => {
-    Reflect.defineMetadata(ObjectFactory.HINTS_META_DATA_KEY, hints, BaseClass.prototype);
-    return BaseClass;
+  return (value: Constructor | AbstractConstructor, context: ClassDecoratorContext) => {
+    context.metadata[ObjectFactory.HINTS_META_DATA_KEY] = hints;
   };
 }

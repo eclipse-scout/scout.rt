@@ -72,7 +72,6 @@
   },
   "dependencies": {
     "jquery": "4.1.0",
-    "reflect-metadata": "0.2.2",
     "sourcemapped-stacktrace": "1.1.11"
   }
 }

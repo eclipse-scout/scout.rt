@@ -11,7 +11,7 @@
 // Ensure types are imported for JQuery, also for projects using Scout.
 // Important: these directives must be on top of a file and can only be preceded by single or multi-line comments and empty lines.
 /// <reference types="jquery" preserve="true" />
-import 'reflect-metadata/lite';
+import './util/symbolMetadata';
 import {ObjectFactory} from './ObjectFactory';
 
 export * from './dataobject/DataObjectInventory';

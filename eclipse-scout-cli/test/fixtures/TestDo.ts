@@ -64,7 +64,7 @@ export class SecondInSameFileDo<T> extends BaseDoEntity {
   recordType: Record<string, Test2Do>;
 }
 
-@typeName(ThirdInSameFileDo.TYPE_NAME)
+@typeName('test.ThirdInSameFile')
 export class ThirdInSameFileDo extends BaseDoEntity {
   num: number;
   static TYPE_NAME = 'test.ThirdInSameFile';

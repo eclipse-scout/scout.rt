@@ -7,189 +7,225 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
-    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
-    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
-    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
-    return c > 3 && r && Object.defineProperty(target, key, r), r;
+var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
+    function accept(f) { if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected"); return f; }
+    var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
+    var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
+    var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
+    var _, done = false;
+    for (var i = decorators.length - 1; i >= 0; i--) {
+        var context = {};
+        for (var p in contextIn) context[p] = p === "access" ? {} : contextIn[p];
+        for (var p in contextIn.access) context.access[p] = contextIn.access[p];
+        context.addInitializer = function (f) { if (done) throw new TypeError("Cannot add initializers after decoration has completed"); extraInitializers.push(accept(f || null)); };
+        var result = (0, decorators[i])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key], context);
+        if (kind === "accessor") {
+            if (result === void 0) continue;
+            if (result === null || typeof result !== "object") throw new TypeError("Object expected");
+            if (_ = accept(result.get)) descriptor.get = _;
+            if (_ = accept(result.set)) descriptor.set = _;
+            if (_ = accept(result.init)) initializers.unshift(_);
+        }
+        else if (_ = accept(result)) {
+            if (kind === "field") initializers.unshift(_);
+            else descriptor[key] = _;
+        }
+    }
+    if (target) Object.defineProperty(target, contextIn.name, descriptor);
+    done = true;
+};
+var __runInitializers = (this && this.__runInitializers) || function (thisArg, initializers, value) {
+    var useValue = arguments.length > 2;
+    for (var i = 0; i < initializers.length; i++) {
+        value = useValue ? initializers[i].call(thisArg, value) : initializers[i].call(thisArg);
+    }
+    return useValue ? value : void 0;
 };
 /* eslint-disable */
-import {BaseDoEntity, typeName} from '../../../eclipse-scout-core/src';
-import {IMPORTED_TYPE_NAME, Test2Do, TYPE_NAMES} from './Test2Do'; // reference to class in own module
-import {BuiltDo} from 'libbuilt'; // reference to a built module (declaration files only)
-import {LibDo as RenamedLibDo} from 'lib';
-
-let TestDo = class TestDo extends BaseDoEntity {
-    num;
-    id;
-    bool;
-    arr1;
-    arr2;
-    stringLiteralType;
-    secondInSameFileDo;
-    set;
-    map;
-    noType;
-    anyType;
-    unknownType;
-    voidType;
-    ifcType;
-    unionType;
-    intersectionType;
-    initNum = 10;
-    initNegativeNum = -1.5;
-    initString = 'abc';
-    initTemplate = `abc`;
-    initBool = false;
-    initSet = new Set();
-    initMap = new Map();
-    initDate = new Date();
-    initDo = new Test2Do();
-    initGenericDo = new SecondInSameFileDo();
-    initArr = [1, 2];
-    initMixedArr = [1, 'a'];
-    initEmptyArr = [];
-    initAs = [];
-    initTypePrecedence = null;
-    initNull = null;
-    static ignoredBecauseStatic;
-    ignoredBecauseProtected;
-    _ignoredBecauseProtectedLike;
-    $ignoredBecauseJQueryLike;
-};
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], TestDo.prototype, "num", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TestDo.prototype, "id", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Boolean)
-], TestDo.prototype, "bool", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [String] })
-], TestDo.prototype, "arr1", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [{ objectType: Array, typeArgs: [Number] }] })
-], TestDo.prototype, "arr2", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TestDo.prototype, "stringLiteralType", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: "test.SecondInSameFileDo", typeArgs: [{ objectType: Array, typeArgs: [Boolean] }] })
-], TestDo.prototype, "secondInSameFileDo", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Set, typeArgs: [String] })
-], TestDo.prototype, "set", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Map, typeArgs: [String, Number] })
-], TestDo.prototype, "map", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", "test.DoInterface")
-], TestDo.prototype, "ifcType", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], TestDo.prototype, "initNum", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], TestDo.prototype, "initNegativeNum", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TestDo.prototype, "initString", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TestDo.prototype, "initTemplate", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Boolean)
-], TestDo.prototype, "initBool", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Set, typeArgs: [String] })
-], TestDo.prototype, "initSet", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Map, typeArgs: [String, { objectType: Array, typeArgs: [Number] }] })
-], TestDo.prototype, "initMap", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Date)
-], TestDo.prototype, "initDate", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", "test.Test2Do")
-], TestDo.prototype, "initDo", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: "test.SecondInSameFileDo", typeArgs: [Boolean] })
-], TestDo.prototype, "initGenericDo", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [Number] })
-], TestDo.prototype, "initArr", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [null] })
-], TestDo.prototype, "initMixedArr", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [null] })
-], TestDo.prototype, "initEmptyArr", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [String] })
-], TestDo.prototype, "initAs", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TestDo.prototype, "initTypePrecedence", void 0);
-TestDo = __decorate([
-    typeName('test.Test')
-], TestDo);
+import { BaseDoEntity, typeName } from '../../../eclipse-scout-core/src';
+import { IMPORTED_TYPE_NAME, Test2Do, TYPE_NAMES } from './Test2Do'; // reference to class in own module
+import { BuiltDo } from 'libbuilt'; // reference to a built module (declaration files only)
+import { LibDo as RenamedLibDo } from 'lib';
+let TestDo = (() => {
+    let _classDecorators = [((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), { "num": Number, "id": String, "bool": Boolean, "arr1": { objectType: Array, typeArgs: [String] }, "arr2": { objectType: Array, typeArgs: [{ objectType: Array, typeArgs: [Number] }] }, "stringLiteralType": String, "secondInSameFileDo": { objectType: "test.SecondInSameFileDo", typeArgs: [{ objectType: Array, typeArgs: [Boolean] }] }, "set": { objectType: Set, typeArgs: [String] }, "map": { objectType: Map, typeArgs: [String, Number] }, "ifcType": "test.DoInterface", "initNum": Number, "initNegativeNum": Number, "initString": String, "initTemplate": String, "initBool": Boolean, "initSet": { objectType: Set, typeArgs: [String] }, "initMap": { objectType: Map, typeArgs: [String, { objectType: Array, typeArgs: [Number] }] }, "initDate": Date, "initDo": "test.Test2Do", "initGenericDo": { objectType: "test.SecondInSameFileDo", typeArgs: [Boolean] }, "initArr": { objectType: Array, typeArgs: [Number] }, "initMixedArr": { objectType: Array, typeArgs: [null] }, "initEmptyArr": { objectType: Array, typeArgs: [null] }, "initAs": { objectType: Array, typeArgs: [String] }, "initTypePrecedence": String }); }), typeName('test.Test')];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = BaseDoEntity;
+    var TestDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            TestDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+        num;
+        id;
+        bool;
+        arr1;
+        arr2;
+        stringLiteralType;
+        secondInSameFileDo;
+        set;
+        map;
+        noType;
+        anyType;
+        unknownType;
+        voidType;
+        ifcType;
+        unionType;
+        intersectionType;
+        initNum = 10;
+        initNegativeNum = -1.5;
+        initString = 'abc';
+        initTemplate = `abc`;
+        initBool = false;
+        initSet = new Set();
+        initMap = new Map();
+        initDate = new Date();
+        initDo = new Test2Do();
+        initGenericDo = new SecondInSameFileDo();
+        initArr = [1, 2];
+        initMixedArr = [1, 'a'];
+        initEmptyArr = [];
+        initAs = [];
+        initTypePrecedence = null;
+        initNull = null;
+        static ignoredBecauseStatic;
+        ignoredBecauseProtected;
+        _ignoredBecauseProtectedLike;
+        $ignoredBecauseJQueryLike;
+    };
+    return TestDo = _classThis;
+})();
 export { TestDo };
 export const SECOND_TYPE_NAME = 'test.SecondInSameFile';
 export const UNRELATED_CONSTANT = 'test.Unrelated'; // declared between the type name constant and its usage
-let SecondInSameFileDo = class SecondInSameFileDo extends BaseDoEntity {
-    recordType;
-};
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: "Record", typeArgs: [String, "test.Test2Do"] })
-], SecondInSameFileDo.prototype, "recordType", void 0);
-SecondInSameFileDo = __decorate([
-    typeName(SECOND_TYPE_NAME)
-], SecondInSameFileDo);
+let SecondInSameFileDo = (() => {
+    let _classDecorators = [((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), { "recordType": { objectType: "Record", typeArgs: [String, "test.Test2Do"] } }); }), typeName(SECOND_TYPE_NAME)];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = BaseDoEntity;
+    var SecondInSameFileDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            SecondInSameFileDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+        recordType;
+    };
+    return SecondInSameFileDo = _classThis;
+})();
 export { SecondInSameFileDo };
-let ThirdInSameFileDo = class ThirdInSameFileDo extends BaseDoEntity {
-    num;
-    static TYPE_NAME = 'test.ThirdInSameFile';
-};
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], ThirdInSameFileDo.prototype, "num", void 0);
-ThirdInSameFileDo = __decorate([
-    typeName(ThirdInSameFileDo.TYPE_NAME)
-], ThirdInSameFileDo);
+let ThirdInSameFileDo = (() => {
+    let _classDecorators = [((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), { "num": Number }); }), typeName('test.ThirdInSameFile')];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = BaseDoEntity;
+    var ThirdInSameFileDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            ThirdInSameFileDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+        }
+        num;
+        static TYPE_NAME = 'test.ThirdInSameFile';
+        static {
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+    };
+    return ThirdInSameFileDo = _classThis;
+})();
 export { ThirdInSameFileDo };
-let WithGenericDoPropertyDo = class WithGenericDoPropertyDo extends BaseDoEntity {
-    items;
-};
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: ["test.ThirdInSameFileDo"] })
-], WithGenericDoPropertyDo.prototype, "items", void 0);
-WithGenericDoPropertyDo = __decorate([
-    typeName('test.WithGenericDoProperty')
-], WithGenericDoPropertyDo);
+let WithGenericDoPropertyDo = (() => {
+    let _classDecorators = [((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), { "items": { objectType: Array, typeArgs: ["test.ThirdInSameFileDo"] } }); }), typeName('test.WithGenericDoProperty')];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = BaseDoEntity;
+    var WithGenericDoPropertyDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            WithGenericDoPropertyDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+        items;
+    };
+    return WithGenericDoPropertyDo = _classThis;
+})();
 export { WithGenericDoPropertyDo };
-let ImportedTypeNameDo = class ImportedTypeNameDo extends BaseDoEntity {
-};
-ImportedTypeNameDo = __decorate([
-    typeName(IMPORTED_TYPE_NAME)
-], ImportedTypeNameDo);
+let ImportedTypeNameDo = (() => {
+    let _classDecorators = [typeName(IMPORTED_TYPE_NAME)];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = BaseDoEntity;
+    var ImportedTypeNameDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            ImportedTypeNameDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+    };
+    return ImportedTypeNameDo = _classThis;
+})();
 export { ImportedTypeNameDo };
-let NestedTypeNameDo = class NestedTypeNameDo extends BaseDoEntity {
-};
-NestedTypeNameDo = __decorate([
-    typeName(TYPE_NAMES.NESTED)
-], NestedTypeNameDo);
+let NestedTypeNameDo = (() => {
+    let _classDecorators = [typeName(TYPE_NAMES.NESTED)];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = BaseDoEntity;
+    var NestedTypeNameDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            NestedTypeNameDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+    };
+    return NestedTypeNameDo = _classThis;
+})();
 export { NestedTypeNameDo };
 var TypeNameEnum;
 (function (TypeNameEnum) {
     TypeNameEnum["ENUM"] = "test.EnumTypeName";
 })(TypeNameEnum || (TypeNameEnum = {}));
-let EnumTypeNameDo = class EnumTypeNameDo extends BaseDoEntity {
-};
-EnumTypeNameDo = __decorate([
-    typeName(TypeNameEnum.ENUM)
-], EnumTypeNameDo);
+let EnumTypeNameDo = (() => {
+    let _classDecorators = [typeName(TypeNameEnum.ENUM)];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = BaseDoEntity;
+    var EnumTypeNameDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            EnumTypeNameDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+    };
+    return EnumTypeNameDo = _classThis;
+})();
 export { EnumTypeNameDo };
 var StringEnum;
 (function (StringEnum) {
@@ -215,194 +251,149 @@ class Permission {
         ALL: 100
     };
 }
-let TypeResolutionDo = class TypeResolutionDo extends BaseDoEntity {
-    unconstrainedTypeParam;
-    defaultTypeParam;
-    recursiveConstraint;
-    stringEnum;
-    numericEnum;
-    mixedEnum;
-    importedEnum;
-    literalUnion;
-    importedLiteralUnion;
-    numberAlias;
-    doAlias;
-    importedDoAlias;
-    doArrayAlias;
-    genericAlias;
-    recursiveAlias;
-    mixedUnion;
-    nullable;
-    optional;
-    literalNumber;
-    literalBoolean;
-    readonlyArray;
-    readonlyArrayType;
-    readonlySet;
-    partial;
-    parenthesized;
-    literalArray;
-    literalSet;
-    promise;
-    globalFile;
-    idLike;
-    idLikeUnion;
-    idFromConstant;
-    typeofConstant;
-    enumObject;
-    staticEnumObject;
-    builtEnum;
-    builtEnumObject;
-    builtStaticEnumObject;
-    builtIdFromConstant;
-    builtDoAlias;
-    renamedDo;
-    renamedEnum;
-    renamedExternalDo;
-};
-__decorate([
-    Reflect.metadata("scout.m.t", Date)
-], TypeResolutionDo.prototype, "defaultTypeParam", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: "test.Comparable", typeArgs: [null] })
-], TypeResolutionDo.prototype, "recursiveConstraint", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TypeResolutionDo.prototype, "stringEnum", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], TypeResolutionDo.prototype, "numericEnum", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TypeResolutionDo.prototype, "importedEnum", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TypeResolutionDo.prototype, "literalUnion", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TypeResolutionDo.prototype, "importedLiteralUnion", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], TypeResolutionDo.prototype, "numberAlias", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", "test.ThirdInSameFileDo")
-], TypeResolutionDo.prototype, "doAlias", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", "test.Test2Do")
-], TypeResolutionDo.prototype, "importedDoAlias", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: ["test.ThirdInSameFileDo"] })
-], TypeResolutionDo.prototype, "doArrayAlias", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [null] })
-], TypeResolutionDo.prototype, "recursiveAlias", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Date)
-], TypeResolutionDo.prototype, "nullable", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", "test.ThirdInSameFileDo")
-], TypeResolutionDo.prototype, "optional", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], TypeResolutionDo.prototype, "literalNumber", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Boolean)
-], TypeResolutionDo.prototype, "literalBoolean", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [String] })
-], TypeResolutionDo.prototype, "readonlyArray", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [Number] })
-], TypeResolutionDo.prototype, "readonlyArrayType", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Set, typeArgs: [String] })
-], TypeResolutionDo.prototype, "readonlySet", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", "test.ThirdInSameFileDo")
-], TypeResolutionDo.prototype, "partial", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [String] })
-], TypeResolutionDo.prototype, "parenthesized", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Array, typeArgs: [String] })
-], TypeResolutionDo.prototype, "literalArray", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: Set, typeArgs: [String] })
-], TypeResolutionDo.prototype, "literalSet", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", File)
-], TypeResolutionDo.prototype, "globalFile", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: "test.SecondInSameFileDo", typeArgs: [String] })
-], TypeResolutionDo.prototype, "idLike", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: "test.SecondInSameFileDo", typeArgs: [String] })
-], TypeResolutionDo.prototype, "idLikeUnion", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: "test.SecondInSameFileDo", typeArgs: [String] })
-], TypeResolutionDo.prototype, "idFromConstant", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TypeResolutionDo.prototype, "typeofConstant", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TypeResolutionDo.prototype, "enumObject", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], TypeResolutionDo.prototype, "staticEnumObject", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TypeResolutionDo.prototype, "builtEnum", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TypeResolutionDo.prototype, "builtEnumObject", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], TypeResolutionDo.prototype, "builtStaticEnumObject", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", { objectType: "test.SecondInSameFileDo", typeArgs: [String] })
-], TypeResolutionDo.prototype, "builtIdFromConstant", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", "ns.LibDo")
-], TypeResolutionDo.prototype, "builtDoAlias", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", "test.Test2Do")
-], TypeResolutionDo.prototype, "renamedDo", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], TypeResolutionDo.prototype, "renamedEnum", void 0);
-__decorate([
-    Reflect.metadata("scout.m.t", "ns.LibDo")
-], TypeResolutionDo.prototype, "renamedExternalDo", void 0);
-TypeResolutionDo = __decorate([
-    typeName('test.TypeResolution')
-], TypeResolutionDo);
+let TypeResolutionDo = (() => {
+    let _classDecorators = [((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), { "defaultTypeParam": Date, "recursiveConstraint": { objectType: "test.Comparable", typeArgs: [null] }, "stringEnum": String, "numericEnum": Number, "importedEnum": String, "literalUnion": String, "importedLiteralUnion": String, "numberAlias": Number, "doAlias": "test.ThirdInSameFileDo", "importedDoAlias": "test.Test2Do", "doArrayAlias": { objectType: Array, typeArgs: ["test.ThirdInSameFileDo"] }, "recursiveAlias": { objectType: Array, typeArgs: [null] }, "nullable": Date, "optional": "test.ThirdInSameFileDo", "literalNumber": Number, "literalBoolean": Boolean, "readonlyArray": { objectType: Array, typeArgs: [String] }, "readonlyArrayType": { objectType: Array, typeArgs: [Number] }, "readonlySet": { objectType: Set, typeArgs: [String] }, "partial": "test.ThirdInSameFileDo", "parenthesized": { objectType: Array, typeArgs: [String] }, "literalArray": { objectType: Array, typeArgs: [String] }, "literalSet": { objectType: Set, typeArgs: [String] }, "globalFile": File, "idLike": { objectType: "test.SecondInSameFileDo", typeArgs: [String] }, "idLikeUnion": { objectType: "test.SecondInSameFileDo", typeArgs: [String] }, "idFromConstant": { objectType: "test.SecondInSameFileDo", typeArgs: [String] }, "typeofConstant": String, "enumObject": String, "staticEnumObject": Number, "builtEnum": String, "builtEnumObject": String, "builtStaticEnumObject": Number, "builtIdFromConstant": { objectType: "test.SecondInSameFileDo", typeArgs: [String] }, "builtDoAlias": "ns.LibDo", "renamedDo": "test.Test2Do", "renamedEnum": String, "renamedExternalDo": "ns.LibDo" }); }), typeName('test.TypeResolution')];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = BaseDoEntity;
+    var TypeResolutionDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            TypeResolutionDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+        unconstrainedTypeParam;
+        defaultTypeParam;
+        recursiveConstraint;
+        stringEnum;
+        numericEnum;
+        mixedEnum;
+        importedEnum;
+        literalUnion;
+        importedLiteralUnion;
+        numberAlias;
+        doAlias;
+        importedDoAlias;
+        doArrayAlias;
+        genericAlias;
+        recursiveAlias;
+        mixedUnion;
+        nullable;
+        optional;
+        literalNumber;
+        literalBoolean;
+        readonlyArray;
+        readonlyArrayType;
+        readonlySet;
+        partial;
+        parenthesized;
+        literalArray;
+        literalSet;
+        promise;
+        globalFile;
+        idLike;
+        idLikeUnion;
+        idFromConstant;
+        typeofConstant;
+        enumObject;
+        staticEnumObject;
+        builtEnum;
+        builtEnumObject;
+        builtStaticEnumObject;
+        builtIdFromConstant;
+        builtDoAlias;
+        renamedDo;
+        renamedEnum;
+        renamedExternalDo;
+    };
+    return TypeResolutionDo = _classThis;
+})();
 export { TypeResolutionDo };
 // DOs detected by inheritance (no typeName decorator)
-export class ImportedSubclassDo extends Test2Do {
-    importedSubclassProp;
-}
-__decorate([
-    Reflect.metadata("scout.m.t", Date)
-], ImportedSubclassDo.prototype, "importedSubclassProp", void 0);
-export class LocalSubclassDo extends ImportedSubclassDo {
-    localSubclassProp;
-}
-__decorate([
-    Reflect.metadata("scout.m.t", Number)
-], LocalSubclassDo.prototype, "localSubclassProp", void 0);
-export class RenamedSubclassDo extends RenamedLibDo {
-    renamedSubclassProp;
-}
-__decorate([
-    Reflect.metadata("scout.m.t", String)
-], RenamedSubclassDo.prototype, "renamedSubclassProp", void 0);
-export class BuiltSubclassDo extends BuiltDo {
-    builtSubclassProp;
-}
-__decorate([
-    Reflect.metadata("scout.m.t", Boolean)
-], BuiltSubclassDo.prototype, "builtSubclassProp", void 0);
+let ImportedSubclassDo = (() => {
+    let _classDecorators = [((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), { "importedSubclassProp": Date }); })];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = Test2Do;
+    var ImportedSubclassDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            ImportedSubclassDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+        importedSubclassProp;
+    };
+    return ImportedSubclassDo = _classThis;
+})();
+export { ImportedSubclassDo };
+let LocalSubclassDo = (() => {
+    let _classDecorators = [((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), { "localSubclassProp": Number }); })];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = ImportedSubclassDo;
+    var LocalSubclassDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            LocalSubclassDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+        localSubclassProp;
+    };
+    return LocalSubclassDo = _classThis;
+})();
+export { LocalSubclassDo };
+let RenamedSubclassDo = (() => {
+    let _classDecorators = [((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), { "renamedSubclassProp": String }); })];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = RenamedLibDo;
+    var RenamedSubclassDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            RenamedSubclassDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+        renamedSubclassProp;
+    };
+    return RenamedSubclassDo = _classThis;
+})();
+export { RenamedSubclassDo };
+let BuiltSubclassDo = (() => {
+    let _classDecorators = [((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), { "builtSubclassProp": Boolean }); })];
+    let _classDescriptor;
+    let _classExtraInitializers = [];
+    let _classThis;
+    let _classSuper = BuiltDo;
+    var BuiltSubclassDo = class extends _classSuper {
+        static { _classThis = this; }
+        static {
+            const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+            BuiltSubclassDo = _classThis = _classDescriptor.value;
+            if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+            __runInitializers(_classThis, _classExtraInitializers);
+        }
+        builtSubclassProp;
+    };
+    return BuiltSubclassDo = _classThis;
+})();
+export { BuiltSubclassDo };
 // no DOs: properties remain untouched
 export class NoDo {
     noDoProp;
