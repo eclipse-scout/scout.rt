@@ -424,7 +424,7 @@ public final class CollectionUtility {
    */
   public static <T> HashSet<T> hashSet(Collection<? extends T> c) {
     if (c == null || c.isEmpty()) {
-      return new HashSet<>(0);
+      return HashSet.newHashSet(0);
     }
     return new HashSet<>(c);
   }
@@ -450,7 +450,7 @@ public final class CollectionUtility {
    */
   public static <T> LinkedHashSet<T> orderedHashSet(Collection<? extends T> c) {
     if (c == null || c.isEmpty()) {
-      return new LinkedHashSet<>(0);
+      return LinkedHashSet.newLinkedHashSet(0);
     }
     return new LinkedHashSet<>(c);
   }
@@ -586,7 +586,7 @@ public final class CollectionUtility {
 
   public static <T, U, V extends T, W extends U> Map<T, U> putObject(Map<T, U> map, V key, W value) {
     if (map == null) {
-      map = new HashMap<>(1);
+      map = HashMap.newHashMap(1);
     }
     map.put(key, value);
     return map;
@@ -701,11 +701,11 @@ public final class CollectionUtility {
    * @return An empty but modifiable {@link HashMap} with an initial capacity of <code>0</code>.
    */
   public static <T, U> HashMap<T, U> emptyHashMap() {
-    return new HashMap<>(0);
+    return HashMap.newHashMap(0);
   }
 
   public static <T, U> LinkedHashMap<T, U> emptyOrderedHashMap() {
-    return new LinkedHashMap<>(0);
+    return LinkedHashMap.newLinkedHashMap(0);
   }
 
   @SafeVarargs
@@ -730,7 +730,7 @@ public final class CollectionUtility {
       return emptyOrderedHashMap();
     }
 
-    LinkedHashMap<T, U> hashMap = new LinkedHashMap<>(0);
+    LinkedHashMap<T, U> hashMap = LinkedHashMap.newLinkedHashMap(0);
     for (Pair<T, U> entry : entries) {
       if (entry == null) {
         continue;
@@ -762,7 +762,7 @@ public final class CollectionUtility {
     if (values == null || values.length < 1) {
       return emptyHashSet();
     }
-    HashSet<T> set = new HashSet<>(values.length);
+    HashSet<T> set = HashSet.newHashSet(values.length);
     Collections.addAll(set, values);
     return set;
   }
@@ -772,7 +772,7 @@ public final class CollectionUtility {
       return emptyHashSet();
     }
 
-    HashSet<T> set = new HashSet<>(1);
+    HashSet<T> set = HashSet.newHashSet(1);
     set.add(value);
     return set;
   }
@@ -785,7 +785,7 @@ public final class CollectionUtility {
    * @return An empty but modifiable {@link HashSet} with an initial capacity of <code>0</code>.
    */
   public static <T> HashSet<T> emptyHashSet() {
-    return new HashSet<>(0);
+    return HashSet.newHashSet(0);
   }
 
   /**
