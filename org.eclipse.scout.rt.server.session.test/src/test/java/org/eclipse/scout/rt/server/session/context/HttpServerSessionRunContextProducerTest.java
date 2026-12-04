@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -93,10 +93,10 @@ public class HttpServerSessionRunContextProducerTest {
 
   protected HttpServletRequest createRequestMock(String serverSessionId, String clientSessionId) {
     HttpSession httpSession = mock(HttpSession.class);
-    when(httpSession.getAttribute(eq(HttpServerSessionRunContextProducer.SCOUT_SESSION_ID_KEY))).thenReturn(serverSessionId);
+    when(httpSession.getAttribute(HttpServerSessionRunContextProducer.SCOUT_SESSION_ID_KEY)).thenReturn(serverSessionId);
 
     HttpServletRequest req = mock(HttpServletRequest.class);
-    when(req.getHeader(eq("User-Agent"))).thenReturn(TEST_USER_AGENT_STRING);
+    when(req.getHeader("User-Agent")).thenReturn(TEST_USER_AGENT_STRING);
     when(req.getSession()).thenReturn(httpSession);
     when(req.getSession(anyBoolean())).thenReturn(httpSession);
     when(req.getHeader(SessionId.HTTP_HEADER_NAME)).thenReturn(clientSessionId);

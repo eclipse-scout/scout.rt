@@ -36,7 +36,7 @@ public abstract class AbstractRestProxyRequestHandlerTest {
     AbstractRestProxyRequestHandler handlerToTest = getHandlerToTest();
     AbstractRestProxyRequestHandler handler = MockUtil.isMock(handlerToTest) ? handlerToTest : spy(handlerToTest);
     HttpProxyRequestOptions options = mock(HttpProxyRequestOptions.class);
-    doReturn(options).when(handler).createHttpProxyRequestOptions(eq(req), eq(resp));
+    doReturn(options).when(handler).createHttpProxyRequestOptions(req, resp);
 
     HttpProxy proxy = mock(HttpProxy.class);
     when(handler.getProxy()).thenReturn(proxy);
@@ -46,7 +46,7 @@ public abstract class AbstractRestProxyRequestHandlerTest {
     verify(options, times(1)).withCustomRequestHeader(eq(ApiExposedFilter.HTTP_HEADER_NAME), any());
     verifyNoMoreInteractions(options);
 
-    verify(proxy, times(1)).proxy(eq(req), eq(resp), eq(options));
+    verify(proxy, times(1)).proxy(req, resp, options);
     verifyNoMoreInteractions(proxy);
   }
 
