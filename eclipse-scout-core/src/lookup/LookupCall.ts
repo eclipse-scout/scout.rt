@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -67,6 +67,10 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
     this.batch = batch;
   }
 
+  setActive(active: boolean) {
+    this.active = active;
+  }
+
   /**
    * @param maxRowCount - a positive number, _not_ null or undefined!
    */
@@ -77,7 +81,7 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
   /**
    * This method may be called directly on any {@link LookupCall}. For the key lookup an internal clone is created automatically.
    *
-   * You should not override this function. Instead override {@link _textByKey}.
+   * You should not override this function. Instead, override {@link _textByKey}.
    *
    * @returns a promise which returns a text of the lookup row resolved by {@link getByKey}.
    */
@@ -106,7 +110,7 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
   /**
    * This method may be called directly on any {@link LookupCall}. For the keys lookup an internal clone is created automatically.
    *
-   * You should not override this function. Instead override {@link _textsByKeys}.
+   * You should not override this function. Instead, override {@link _textsByKeys}.
    *
    * @returns A promise which returns an object that maps every {@link LookupRow} key to the text of the resolved {@link LookupRow}.
    */
@@ -143,7 +147,7 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
   /**
    * Only call this function if this LookupCall is not used again. Otherwise, use {@link cloneForAll().execute()} or {@link clone().getAll()}.
    *
-   * You should not override this function. Instead override {@link _getAll}.
+   * You should not override this function. Instead, override {@link _getAll}.
    */
   getAll(): JQuery.Promise<LookupResult<TKey>> {
     this.queryBy = QueryBy.ALL;
@@ -160,7 +164,7 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
   /**
    * Only call this function if this {@link LookupCall} is not used again. Otherwise, use {@link cloneForText(text).execute()} or {@link clone().getByText(text)}.
    *
-   * You should not override this function. Instead override {@link _getByText}.
+   * You should not override this function. Instead, override {@link _getByText}.
    */
   getByText(text: string): JQuery.Promise<LookupResult<TKey>> {
     this.queryBy = QueryBy.TEXT;
@@ -178,7 +182,7 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
   /**
    * Only call this function if this {@link LookupCall} is not used again. Otherwise, use {@link cloneForKey(key).execute()} or {@link clone().getByKey(parentKey)}.
    *
-   * You should not override this function. Instead override {@link _getByKey}.
+   * You should not override this function. Instead, override {@link _getByKey}.
    */
   getByKey(key: TKey): JQuery.Promise<LookupResult<TKey>> {
     this.queryBy = QueryBy.KEY;
@@ -196,7 +200,7 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
   /**
    * Only call this function if this {@link LookupCall} is not used again. Otherwise, use {@link cloneForKeys(keys).execute()} or {@link clone().getByKeys(keys)}.
    *
-   * You should not override this function. Instead override {@link _getByKeys}.
+   * You should not override this function. Instead, override {@link _getByKeys}.
    */
   getByKeys(keys: TKey[]): JQuery.Promise<LookupResult<TKey>> {
     this.queryBy = QueryBy.KEYS;
@@ -214,7 +218,7 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
   /**
    * Only call this function if this {@link LookupCall} is not used again. Otherwise, use {@link cloneForRec(parentKey).execute()} or {@link clone().getByRec(parentKey)}.
    *
-   * You should not override this function. Instead override {@link _getByRec}.
+   * You should not override this function. Instead, override {@link _getByRec}.
    *
    * Returns a result with lookup rows for the given parent key. This is used for incremental lookups.
    *
@@ -230,10 +234,10 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
     return this._getByRec(parentKey);
   }
 
-  protected _emptyRecResult(rec: TKey): JQuery.Promise<LookupResult<TKey>> {
+  protected _emptyRecResult(parentKey: TKey): JQuery.Promise<LookupResult<TKey>> {
     return $.resolvedPromise({
       queryBy: QueryBy.REC,
-      rec: rec,
+      rec: parentKey,
       lookupRows: []
     });
   }
@@ -241,7 +245,7 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
   /**
    * Override this method to implement.
    */
-  protected _getByRec(rec: TKey): JQuery.Promise<LookupResult<TKey>> {
+  protected _getByRec(parentKey: TKey): JQuery.Promise<LookupResult<TKey>> {
     throw new Error('_getByRec() not implemented');
   }
 

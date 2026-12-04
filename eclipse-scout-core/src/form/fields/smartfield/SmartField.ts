@@ -843,12 +843,12 @@ export class SmartField<TValue> extends ValueField<TValue> implements SmartField
   }
 
   /**
-   * @param browse [boolean] optional, whether to perform a lookupByAll (=browse) or a lookupByText.
-   *        By default the param is set to <code>true</code> if the search-text is not empty
-   * @param searchText [String] optional, when not set the search-text from the smart-field is used
-   * @param searchAlways [boolean] optional, only used when browse=false. When set to true the search
-   *        is always performed, event when the search-text has not changed. By default the param is
-   *        set to <code>false</code>.
+   * @param browse optional, whether to perform a lookupByAll (=browse) or a lookupByText.
+   *        By default, the param is set to true if the search-text is not empty
+   * @param searchText optional, when not set the search-text from the smart-field is used
+   * @param searchAlways optional, only used when browse=false. When set to true, the search
+   *        is always performed, even when the search-text has not changed. By default, the
+   *        param is set to false.
    */
   protected _lookupByTextOrAll(browse?: boolean, searchText?: string, searchAlways?: boolean): JQuery.Promise<any> {
     // default values
@@ -1108,6 +1108,13 @@ export class SmartField<TValue> extends ValueField<TValue> implements SmartField
   protected _onFieldMouseDown(event: JQuery.MouseDownEvent) {
     $.log.isDebugEnabled() && $.log.debug('(SmartField#_onFieldMouseDown)');
     this.activate(true);
+  }
+
+  protected override _onLabelClick(event: JQuery.ClickEvent) {
+    if (this.popup) {
+      return;
+    }
+    super._onLabelClick(event);
   }
 
   override activate(onField?: boolean) {
@@ -1502,6 +1509,16 @@ export class SmartField<TValue> extends ValueField<TValue> implements SmartField
       currentLookupCall.abort();
     }
     this.original()._currentLookupCall = lookupCall;
+
+    if (this.activeFilterEnabled) {
+      if (this.activeFilter === 'TRUE') {
+        lookupCall.setActive(true);
+      } else if (this.activeFilter === 'FALSE') {
+        lookupCall.setActive(false);
+      } else {
+        lookupCall.setActive(null);
+      }
+    }
     this.trigger('prepareLookupCall', {
       lookupCall: lookupCall
     });

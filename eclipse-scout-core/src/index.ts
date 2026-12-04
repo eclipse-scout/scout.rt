@@ -161,6 +161,7 @@ export * from './lookup/RestLookupCall';
 export * from './lookup/RestLookupCallModel';
 export * from './lookup/RemoteLookupCall';
 export * from './lookup/RemoteLookupRequest';
+export * from './lookup/LocalLookupCall';
 export * from './lookup/QueryBy';
 export * from './lookup/StaticLookupCall';
 export * from './lookup/StaticLookupCallModel';
