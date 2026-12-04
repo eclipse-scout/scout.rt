@@ -10,7 +10,6 @@
 package org.eclipse.scout.rt.ui.html;
 
 import static org.junit.Assert.*;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -101,7 +100,7 @@ public class ClientSessionIdHttpProxyRequestOptionsModifierTest {
 
   protected HttpServletRequest createRequest(HttpSession httpSession, String uiSessionId) {
     HttpServletRequest request = mock(HttpServletRequest.class);
-    when(request.getHeader(eq(IUiSession.ID_HTTP_HEADER_NAME))).thenReturn(uiSessionId);
+    when(request.getHeader(IUiSession.ID_HTTP_HEADER_NAME)).thenReturn(uiSessionId);
     when(request.getSession(false)).thenReturn(httpSession);
     return request;
   }

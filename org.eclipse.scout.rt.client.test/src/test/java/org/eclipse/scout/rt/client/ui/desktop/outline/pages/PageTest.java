@@ -116,7 +116,7 @@ public class PageTest {
     outline.addChildNode(outline.getRootNode(), p);
     p.setDetailFormVisible(false);
     assertFalse(p.isDetailFormVisible());
-    Mockito.verify(outline).firePageChanged(Mockito.eq(p));
+    Mockito.verify(outline).firePageChanged(p);
   }
 
   @Test
@@ -127,7 +127,7 @@ public class PageTest {
     outline.addChildNode(outline.getRootNode(), p);
     p.setTableVisible(false);
     assertFalse(p.isTableVisible());
-    Mockito.verify(outline).firePageChanged(Mockito.eq(p));
+    Mockito.verify(outline).firePageChanged(p);
   }
 
   @Test
