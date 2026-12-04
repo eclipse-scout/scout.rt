@@ -146,8 +146,8 @@ public class RemoteFileService implements IRemoteFileService {
     }
     else {
       String tmp = spec.getDirectory();
-      tmp = tmp.replaceAll("\\\\", "/");
-      tmp = tmp.replaceAll("//", "/");
+      tmp = tmp.replace("\\", "/");
+      tmp = tmp.replace("//", "/");
       folder = new File(getRootPath(), tmp);
     }
     String canonicalRoot;
@@ -178,7 +178,7 @@ public class RemoteFileService implements IRemoteFileService {
     if (locale == null || suffixSeparatorIndex == -1) {
       return filename;
     }
-    String localeText = locale.toString().replaceAll(LOCALE_DELIMITER + LOCALE_DELIMITER, LOCALE_DELIMITER);
+    String localeText = locale.toString().replace(LOCALE_DELIMITER + LOCALE_DELIMITER, LOCALE_DELIMITER);
     if (localeText.length() > LOCALE_TEXT_MAX_LENGTH) {
       return filename;
     }

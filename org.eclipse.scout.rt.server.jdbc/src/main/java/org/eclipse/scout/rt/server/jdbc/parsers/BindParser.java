@@ -171,7 +171,7 @@ public class BindParser {
       if (!matches("'")) {
         LOG.warn("expected ' at position {} of {}", m_pos.getIndex(), m_str);
       }
-      String text = m_str.substring(index + 1, m_pos.getIndex()).replaceAll("''", "'");
+      String text = m_str.substring(index + 1, m_pos.getIndex()).replace("''", "'");
       return text;
     }
     m_pos.setIndex(index);
