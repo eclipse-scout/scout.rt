@@ -150,7 +150,7 @@ public class TableCompactHandler implements ITableCompactHandler {
   }
 
   protected void compactColumns(boolean compact) {
-    for (IColumn<?> column : getTable().getColumnSet().getDisplayableColumns()) {
+    for (IColumn<?> column : getTable().getColumns()) {
       column.setCompacted(compact);
     }
     TableEvent e = new TableEvent(m_table, TableEvent.TYPE_COLUMN_STRUCTURE_CHANGED);
