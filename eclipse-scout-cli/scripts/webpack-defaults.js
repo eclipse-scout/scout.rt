@@ -72,6 +72,7 @@ module.exports = (env, args) => {
   const swcOptions = {
     ...args.swcOptions,
     jsc: {
+      externalHelpers: true, // import the helpers (e.g. for decorators) from @swc/helpers instead of inlining them in each file (reduces package size)
       ...args.swcOptions?.jsc,
       parser: {
         syntax: 'typescript',
@@ -79,7 +80,7 @@ module.exports = (env, args) => {
         ...args.swcOptions?.jsc?.parser
       },
       transform: {
-        legacyDecorator: true, // experimentalDecorators
+        decoratorVersion: '2023-11', // standard decorators including decorator metadata (context.metadata)
         ...args.swcOptions?.jsc?.transform
       }
     }
@@ -118,7 +119,11 @@ module.exports = (env, args) => {
         vm: false,
         zlib: false
       },
-      extensions: ['.ts', '.js', '.json']
+      extensions: ['.ts', '.js', '.json'],
+      alias: {
+        // the helpers imported by the transpiled TypeScript code, also for modules not depending on @swc/helpers themselves
+        '@swc/helpers': path.dirname(require.resolve('@swc/helpers/package.json'))
+      }
     },
     externals: {
       // Web Crypto API of the browser

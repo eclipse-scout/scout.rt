@@ -25,15 +25,15 @@ export interface DoEntity {
 
 /**
  * Class decorator function for data objects extending {@link BaseDoEntity}.
- * It stores the given typeName as metadata of the class. The constructor of {@link BaseDoEntity} writes it to the _type attribute of the data object instance.
+ * It stores the given typeName in the metadata of the class. The constructor of {@link BaseDoEntity} writes it to the _type attribute of the data object instance.
  * Subclasses without own typeName decorator inherit the typeName.
  * @param typeName The typeName (_type) of the data object.
  */
 export function typeName(typeName?: string) {
-  return (BaseClass: Constructor<BaseDoEntity> | AbstractConstructor<BaseDoEntity>) => {
-    if (!(BaseClass.prototype instanceof BaseDoEntity)) {
-      throw new Error(`The typeName decorator is only supported for classes extending BaseDoEntity: ${BaseClass.name}`);
+  return (value: Constructor<BaseDoEntity> | AbstractConstructor<BaseDoEntity>, context: ClassDecoratorContext) => {
+    if (!(value.prototype instanceof BaseDoEntity)) {
+      throw new Error(`The typeName decorator is only supported for classes extending BaseDoEntity: ${value.name}`);
     }
-    Reflect.defineMetadata(TYPE_NAME_META_DATA_KEY, typeName, BaseClass);
+    context.metadata[TYPE_NAME_META_DATA_KEY] = typeName;
   };
 }

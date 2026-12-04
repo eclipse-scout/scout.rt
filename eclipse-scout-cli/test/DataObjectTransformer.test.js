@@ -75,7 +75,7 @@ describe('DataObjectTransformer', () => {
       it('only inserts code', async () => {
         const source = fs.readFileSync(fixtureFile, 'utf-8');
         const {code, map} = await transformer.transform(fixtureFile, true);
-        const inserted = /(?<=\)) @Reflect\.metadata\("scout\.m\.t", [^)]*\)|@Reflect\.metadata\("scout\.m\.t", [^)]*\) | window\["scout"]\["DataObjectInventory"]\.get\(\)\.add\([^)]*\);/g;
+        const inserted = /@\(\(value, context\) => \{ context\.metadata\["scout\.m\.t"] = .*?; }\) | window\["scout"]\["DataObjectInventory"]\.get\(\)\.add\([^)]*\);/g;
         const withoutLastSemicolon = text => text.replace(/;(\s*)$/, '$1');
         assert.equal(withoutLastSemicolon(code.replace(inserted, '')), withoutLastSemicolon(source));
         assert.deepEqual(map.sources, [fixtureFile.replaceAll('\\', '/')]); // magic-string uses '/' as separator
@@ -109,15 +109,16 @@ describe('DataObjectTransformer', () => {
     const fileName = path.join(FIXTURES_DIR, 'UnaryDo.ts');
     const source = 'import {BaseDoEntity} from \'@eclipse-scout/core\';\nexport class UnaryDo extends BaseDoEntity {\n  neg = -1;\n  flag = !0;\n}\n';
     const {code} = await transform(source, fileName, transformer.context, false);
-    assert.match(code, /@Reflect\.metadata\("scout\.m\.t", Number\) neg = -1;/);
-    assert.doesNotMatch(code, /Number\) flag/);
+    assert.match(code, /\{"neg": Number}\); }\) export class UnaryDo/);
+    assert.doesNotMatch(code, /"flag"/);
   });
 
   it('does not add metadata to accessor properties', async () => {
     const fileName = path.join(FIXTURES_DIR, 'AccessorDo.ts');
     const source = 'import {BaseDoEntity} from \'@eclipse-scout/core\';\nexport class AccessorDo extends BaseDoEntity {\n  accessor acc: string;\n  prop: string;\n}\n';
     const {code} = await transform(source, fileName, transformer.context, false);
-    assert.match(code, /\n {2}accessor acc: string;\n {2}@Reflect\.metadata\("scout\.m\.t", String\) prop: string;/);
+    assert.match(code, /\{"prop": String}\); }\) export class AccessorDo/);
+    assert.doesNotMatch(code, /"acc"/);
   });
 
   it('returns the files of the used declarations as dependencies', async () => {
@@ -168,7 +169,7 @@ describe('DataObjectTransformer', () => {
     it('transforms data objects with an object literal as type parameter default', async () => {
       const source = 'import {BaseDoEntity} from \'@eclipse-scout/core\';\nexport class DefaultDo<T = {x: 1}> extends BaseDoEntity {\n  prop: string;\n}\n';
       const {code} = await runLoader(path.join(FIXTURES_DIR, 'DefaultDo.ts'), source);
-      assert.match(code, /@Reflect\.metadata\("scout\.m\.t", String\) prop: string;/);
+      assert.match(code, /\{"prop": String}\); }\) export class DefaultDo/);
     });
 
     it('creates a source map for changed files', async () => {

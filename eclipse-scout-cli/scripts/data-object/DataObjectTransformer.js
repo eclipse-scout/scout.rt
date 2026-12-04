@@ -25,13 +25,18 @@ const PRIMITIVE_KEYWORDS = new Map([[SyntaxKind.StringKeyword, 'String'], [Synta
 const MAX_EVALUATION_DEPTH = 10;
 const BASE_DO_ENTITY = 'BaseDoEntity';
 const NULL = 'null';
+const TYPE_META_DATA_KEY = 'scout.m.t'; // key of the data types in the class metadata (doValueMetaData.TYPE_META_DATA_KEY)
 
 /**
- * Transformer for DataObjects which injects @Reflect.metadata("scout.m.t", dataType) decorators to all DO attributes of a TS file.
+ * Transformer for DataObjects which injects a class decorator to all DOs of a TS file storing the data types of all DO attributes in the class metadata.
+ * The decorator expression is:
+ * <pre>
+ * ((value, context) => { context.metadata["scout.m.t"] = Object.assign(Object.create(context.metadata["scout.m.t"] ?? null), {"attr1": dataType1, "attr2": dataType2}); })
+ * </pre>
+ * The data types of the attributes of a superclass are inherited (prototype of the object holding the data types).
  * A class is a DO if it has a @typeName decorator or extends BaseDoEntity directly or indirectly.
  * Only DOs with a @typeName decorator are registered in the DataObjectInventory.
- * These decorators store the data type information from the TS property declaration.
- * This allows to transfer the TypeScript data type information to the runtime which is used when (de)serializing a data object.
+ * This allows to transfer the TypeScript data type information to the runtime which is used when (de)serializing a data object (see doValueMetaData).
  *
  * The file is analyzed syntactically. The decorators and the DataObjectInventory registrations are inserted as text into the TS source.
  * The data type values are JavaScript expressions (see _createTypeValue).
@@ -53,7 +58,7 @@ module.exports = class DataObjectTransformer {
   }
 
   /**
-   * @param magicString {MagicString} The source of the file. The metadata decorators and DataObjectInventory registrations are inserted into it.
+   * @param magicString {MagicString} The source of the file. The data type decorators and DataObjectInventory registrations are inserted into it.
    * @returns {Promise<boolean>} true if the source has been changed.
    */
   async transform(magicString) {
@@ -84,7 +89,7 @@ module.exports = class DataObjectTransformer {
   /**
    * @param node {ClassDeclaration}
    * @param magicString {MagicString}
-   * @returns {Promise<boolean>} true if decorators have been added.
+   * @returns {Promise<boolean>} true if a decorator has been added.
    */
   async _transformClass(node, magicString) {
     const typeNameDecorator = node.modifiers?.find(m => isDecorator(m) && isCallExpression(m.expression) && isIdentifier(m.expression.expression) && m.expression.expression.text === 'typeName');
@@ -101,7 +106,7 @@ module.exports = class DataObjectTransformer {
       }
       superClassFiles.forEach(file => this.dependencies.add(file));
     }
-    let changed = false;
+    const fieldTypes = [];
     this.currentClassTypeParams = this._buildTypeParamMap(node);
     try {
       for (const member of node.members) {
@@ -110,30 +115,30 @@ module.exports = class DataObjectTransformer {
         }
         const typeValue = await this._createTypeValueForProperty(member);
         if (typeValue) {
-          this._insertMetaDataDecorator(member, typeValue, magicString);
-          changed = true;
+          fieldTypes.push(`${this._stringLiteral(member.name.text)}: ${typeValue}`);
         }
       }
     } finally {
       this.currentClassTypeParams = null; // reset for next class
     }
-    return changed;
+    if (!fieldTypes.length) {
+      return false;
+    }
+    this._insertFieldTypesDecorator(node, fieldTypes, magicString);
+    return true;
   }
 
   /**
-   * Inserts the decorator <code>@Reflect.metadata("scout.m.t", typeValue)</code> after the existing decorators of the property.
-   * @param node {PropertyDeclaration}
-   * @param typeValue {string}
+   * Inserts the decorator storing the data types of the attributes in the class metadata before the existing decorators of the class.
+   * @param node {ClassDeclaration}
+   * @param fieldTypes {string[]} The properties of the object literal holding the data type by attribute name.
    * @param magicString {MagicString}
    */
-  _insertMetaDataDecorator(node, typeValue, magicString) {
-    const decorator = `@Reflect.metadata("scout.m.t", ${typeValue})`;
-    const lastDecorator = node.modifiers?.filter(m => isDecorator(m)).at(-1);
-    if (lastDecorator) {
-      this._insertAfter(magicString, lastDecorator.end, ' ' + decorator);
-    } else {
-      this._insertBefore(magicString, node.getStart(this.sourceFile), decorator + ' ');
-    }
+  _insertFieldTypesDecorator(node, fieldTypes, magicString) {
+    const key = this._stringLiteral(TYPE_META_DATA_KEY);
+    const decorator = `@((value, context) => { context.metadata[${key}] = Object.assign(Object.create(context.metadata[${key}] ?? null), {${fieldTypes.join(', ')}}); })`;
+    const firstDecorator = node.modifiers?.find(m => isDecorator(m));
+    this._insertBefore(magicString, firstDecorator ? firstDecorator.getStart(this.sourceFile) : node.getStart(this.sourceFile), decorator + ' ');
   }
 
   /**
@@ -197,7 +202,7 @@ module.exports = class DataObjectTransformer {
 
   /**
    * Reads the value passed to the typeName decorator.
-   * Supports string literals and references to string constants (e.g. TYPE_NAME, MyDo.TYPE_NAME or CONSTANTS.TYPE_NAME), also if imported.
+   * Supports string literals and references to string constants (e.g. TYPE_NAME or CONSTANTS.TYPE_NAME), also if imported.
    * @param typeNameDecorator {Decorator}
    * @returns {Promise<string|null>} null if the value cannot be detected statically.
    */
@@ -229,7 +234,7 @@ module.exports = class DataObjectTransformer {
   }
 
   /**
-   * Creates the value to be added to the @Reflect.metadata("scout.m.t", value) decorator for a property without type declaration.
+   * Creates the data type value of a property without type declaration.
    * The data type is detected from the initializer expression (e.g. prop = 10; or prop = new Set<string>();).
    * @param initializer {Expression|undefined} The initializer of a DO property.
    * @returns {Promise<string|null>} see _createTypeValue
@@ -278,7 +283,7 @@ module.exports = class DataObjectTransformer {
   }
 
   /**
-   * Creates the value to be added to the @Reflect.metadata("scout.m.t", value) decorator.
+   * Creates the data type value of a property.
    * @param typeNode {TypeNode} The data type node of a DO property.
    * @returns {Promise<string|null>} A JavaScript expression:
    *   A constructor reference for primitives like number, string, boolean.

@@ -15,12 +15,12 @@
     "useDefineForClassFields": true,
     // Emitting is enabled by the build, no need to emit anything during development
     "noEmit": true,
-    "experimentalDecorators": true,
     // The build transpiles each file on its own: report code requiring type information of other files (e.g. re-exported types without 'export type')
     "isolatedModules": true,
     "lib": [
       "dom",
-      "ES2023"
+      "ES2023",
+      "esnext.decorators"
     ]
   }
 }
