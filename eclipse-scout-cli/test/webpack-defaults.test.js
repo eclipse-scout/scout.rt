@@ -207,4 +207,50 @@ describe('webpack-defaults', () => {
       assert.deepEqual(entry, {'theme': './theme.less', 'theme-dark': './theme-dark.less'});
     });
   });
+
+  describe('CycloneDX SBOM', () => {
+    const CycloneDxRspackPlugin = require('../scripts/build/CycloneDxRspackPlugin');
+
+    function findSbomPlugin(config) {
+      return config.plugins.find(plugin => plugin instanceof CycloneDxRspackPlugin);
+    }
+
+    function createConfig(args) {
+      return baseConfig({}, {mode: 'production', progress: false, typeCheck: false, ...args});
+    }
+
+    it('creates the SBOM of an application in target/cyclonedx of the module in production builds', () => {
+      const plugin = findSbomPlugin(createConfig());
+      assert.equal(plugin.options.rootComponentType, 'application');
+      assert.equal(plugin.options.externalDependencies, false);
+      assert.equal(plugin.options.outputLocation, path.resolve('target', 'cyclonedx'));
+      assert.equal(plugin.options.specVersion, '1.6');
+    });
+
+    it('uses the given spec version', () => {
+      assert.equal(findSbomPlugin(createConfig({cyclonedxVersion: '1.5'})).options.specVersion, '1.5');
+    });
+
+    it('creates the SBOM in the default run only', () => {
+      assert.ok(findSbomPlugin(createConfig({run: 'default'})));
+      assert.equal(findSbomPlugin(createConfig({run: 'global'})), undefined);
+      assert.equal(findSbomPlugin(createConfig({run: 'testing'})), undefined);
+    });
+
+    it('creates no SBOM in development builds or if skipped', () => {
+      assert.equal(findSbomPlugin(createConfig({mode: 'development'})), undefined);
+      assert.equal(findSbomPlugin(createConfig({cyclonedxSkip: true})), undefined);
+      assert.equal(findSbomPlugin(createConfig({cyclonedxSkip: 'true'})), undefined);
+      assert.ok(findSbomPlugin(createConfig({cyclonedxSkip: 'false'})));
+    });
+
+    it('creates the SBOM of a library including its externals without changing the base config', () => {
+      const config = createConfig();
+      const libraryPlugin = findSbomPlugin(baseConfig.libraryConfig(config));
+      assert.equal(libraryPlugin.options.rootComponentType, 'library');
+      assert.equal(libraryPlugin.options.externalDependencies, true);
+      assert.equal(libraryPlugin.options.outputLocation, path.resolve('target', 'cyclonedx'));
+      assert.equal(findSbomPlugin(config).options.rootComponentType, 'application');
+    });
+  });
 });

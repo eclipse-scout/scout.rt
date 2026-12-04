@@ -24,6 +24,7 @@ const webpackConfigFileName = './webpack.config.js';
 const webpackCustomConfigFileName = './webpack.config.custom.js';
 const webpackYargsOptions = {
   boolean: ['progress', 'profile', 'clean', 'watch', 'cyclonedxSkip'],
+  string: ['cyclonedxVersion'],
   array: ['resDirArray', 'themes']
 };
 const buildYargsOptions = {
