@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -78,7 +78,7 @@ public class CodeResource implements IRestResource {
   }
 
   protected Map<String, CodeTypeDo> convertToMap(Collection<CodeTypeDo> codeTypes) {
-    Map<String, CodeTypeDo> result = new HashMap<>(codeTypes.size());
+    Map<String, CodeTypeDo> result = HashMap.newHashMap(codeTypes.size());
     codeTypes.forEach(codeTypeDo -> putToMap(codeTypeDo, result));
     return result;
   }

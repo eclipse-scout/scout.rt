@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -28,7 +28,7 @@ public class ExcludeFormFieldFilter implements IFormFieldFilter {
    */
   public ExcludeFormFieldFilter(IFormField... fields) {
     if (fields != null && fields.length > 0) {
-      m_excludedFields = new HashSet<>(fields.length);
+      m_excludedFields = HashSet.newHashSet(fields.length);
       for (IFormField f : fields) {
         if (f != null) {
           m_excludedFields.add(f.getFieldId());

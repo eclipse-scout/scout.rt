@@ -190,7 +190,7 @@ public final class StringUtility {
     return returnValue;
   }
 
-  private static final Set<String> BOOLEAN_TRUE = new HashSet<>(3);
+  private static final Set<String> BOOLEAN_TRUE = HashSet.newHashSet(3);
 
   static {
     BOOLEAN_TRUE.add("true");
@@ -198,7 +198,7 @@ public final class StringUtility {
     BOOLEAN_TRUE.add("1");
   }
 
-  private static final Set<String> BOOLEAN_FALSE = new HashSet<>(3);
+  private static final Set<String> BOOLEAN_FALSE = HashSet.newHashSet(3);
 
   static {
     BOOLEAN_FALSE.add("false");
