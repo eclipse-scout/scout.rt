@@ -75,7 +75,7 @@ export type PnpmDependencyMap = Record<string, PnpmDependency>;
 export interface PnpmDependency {
   /** Real package name. Differs from the map key for `npm:` aliases. */
   from: string;
-  /** Semver version (e.g. `26.2.1`) or a link (e.g. `link:scout.rt/eslint-config`). */
+  /** Semver version (e.g. `26.2.1`) or a link (e.g. `link:scout.rt/eclipse-scout-eslint`). */
   version: string;
   /** Tarball URL. Absent for `link:` versions. */
   resolved?: string;

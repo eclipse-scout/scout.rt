@@ -103,7 +103,7 @@
     <module>../eclipse-scout-core</module>
     <module>../eclipse-scout-releng</module>
     <module>../eclipse-scout-tsconfig</module>
-    <module>../eslint-config</module>
+    <module>../eclipse-scout-eslint</module>
 
     <module>../org.eclipse.scout.rt.oauth2</module>
     <module>../org.eclipse.scout.rt.opentelemetry.sdk</module>
@@ -612,7 +612,7 @@
       </dependency>
       <dependency>
         <groupId>org.eclipse.scout.rt</groupId>
-        <artifactId>eslint-config</artifactId>
+        <artifactId>eclipse-scout-eslint</artifactId>
         <version>27.1-SNAPSHOT</version>
       </dependency>
       <dependency>

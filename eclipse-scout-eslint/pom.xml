@@ -20,7 +20,7 @@
     <relativePath>../org.eclipse.scout.rt</relativePath>
   </parent>
 
-  <artifactId>eslint-config</artifactId>
+  <artifactId>eclipse-scout-eslint</artifactId>
   <name>${project.artifactId}</name>
 
   <properties>

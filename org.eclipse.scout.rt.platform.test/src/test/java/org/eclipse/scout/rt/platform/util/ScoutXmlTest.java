@@ -22,9 +22,9 @@ public class ScoutXmlTest extends AbstractScoutXmlTest {
         Path.of("eclipse-scout-chart"),
         Path.of("eclipse-scout-cli"),
         Path.of("eclipse-scout-core"),
+        Path.of("eclipse-scout-eslint"),
         Path.of("eclipse-scout-releng"),
         Path.of("eclipse-scout-tsconfig"),
-        Path.of("eslint-config"),
         Path.of("scout-hellojs-app"),
         Path.of("scout-helloworld-app"),
         Path.of("scout-jaxws-module"));
