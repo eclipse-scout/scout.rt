@@ -47,7 +47,7 @@ const scoutNamespace = 'scout';
 const testArgs = {
   string: ['filter', 'junitReportDir'],
   boolean: ['headless', 'openBrowser'],
-  number: ['port']
+  number: ['port', 'parallel']
 };
 
 const outDir = {
