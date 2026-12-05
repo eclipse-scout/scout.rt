@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -16,6 +16,7 @@ export interface DoNodeSerializer<TType> {
 
   /**
    * Specifies if this instance can serialize the given value.
+   * Never called for primitive values, `null`, `undefined` or {@link Date}s: these are converted by the {@link DataObjectSerializer} directly.
    * @param value The value that should be serialized.
    * @param metaData The optional metadata of the attribute the value comes from (as specified in the TypeScript source code).
    * @returns true if this instance can serialize the given value.
@@ -35,6 +36,7 @@ export interface DoNodeSerializer<TType> {
 
   /**
    * Specifies if this instance can deserialize the given value.
+   * Never called for primitive values, `null` or `undefined`: these are converted by the {@link DataObjectDeserializer} directly.
    * @param value The value that should be deserialized.
    * @param metaData The optional metadata of the attribute the value will be written to. Specifies the target data type as declared in the TypeScript source code.
    * @returns true if this instance can convert the given value into the data type specified by the metaData.

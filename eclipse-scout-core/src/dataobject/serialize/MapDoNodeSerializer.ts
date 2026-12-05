@@ -29,7 +29,7 @@ export class MapDoNodeSerializer implements DoNodeSerializer<object> {
 
   canDeserialize(value: any, metaData: DoValueMetaData): boolean {
     return 'Record' === metaData?.objectType
-      || (Map === metaData?.type && (!value || objects.isPojo(value)));
+      || (Map === metaData?.type && objects.isPojo(value));
   }
 
   deserialize(map: object, metaData: DoValueMetaData, deserializer: DataObjectDeserializer): object {
@@ -57,10 +57,6 @@ export class MapDoNodeSerializer implements DoNodeSerializer<object> {
   }
 
   protected _deserializeMap(map: Map<any, any>, mapKeyType: DoValueMetaData, mapValueType: DoValueMetaData, deserializer: DataObjectDeserializer): object {
-    if (!map) {
-      return map;
-    }
-
     const target = new Map();
     for (const [key, value] of Object.entries(map)) {
       const mapKey = deserializer.deserialize(key, mapKeyType);
@@ -70,10 +66,6 @@ export class MapDoNodeSerializer implements DoNodeSerializer<object> {
   }
 
   protected _deserializeRecord(record: Record<PropertyKey, any>, recordKeyType: DoValueMetaData, recordValueType: DoValueMetaData, deserializer: DataObjectDeserializer): object {
-    if (!record) {
-      return record;
-    }
-
     const target = {};
     for (const [key, value] of Object.entries(record)) {
       if (value !== undefined) {

@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {BaseDoEntity, Constructor, dataObjects, DoValueMetaData, doValueMetaData, InitModelOf, ObjectModel, objects, ObjectWithType, Predicate, scout} from '../../index';
+import {BaseDoEntity, Constructor, dataObjects, dates, DoValueMetaData, doValueMetaData, InitModelOf, numbers, ObjectModel, objects, ObjectWithType, Predicate, scout} from '../../index';
 
 export class DataObjectDeserializer implements DataObjectDeserializerModel, ObjectWithType {
 
@@ -31,17 +31,32 @@ export class DataObjectDeserializer implements DataObjectDeserializerModel, Obje
   }
 
   deserialize<T extends object>(value: any, valueMetaData?: DoValueMetaData<T>): T {
+    if (objects.isPrimitive(value)) {
+      return this._deserializePrimitive(value, valueMetaData);
+    }
     const deserializer = dataObjects.serializers.find(d => d.canDeserialize(value, valueMetaData));
     if (deserializer) {
       // use custom deserializer
       return deserializer.deserialize(value, valueMetaData, this);
     }
-    if (objects.isNullOrUndefined(value)) {
-      return value; // no value to convert
-    }
     if ((this.deserializeBaseDoEntity && value instanceof BaseDoEntity) || objects.isPojo(value)) {
       // nested object
       return this._deserializeObject(value, valueMetaData);
+    }
+    return value;
+  }
+
+  /**
+   * Converts a primitive value to the data type of the metadata: a string to a {@link Date} or a number. Other values are returned unchanged.
+   */
+  protected _deserializePrimitive(value: any, metaData?: DoValueMetaData): any {
+    if (typeof value === 'string') {
+      if (metaData?.type === Date) {
+        return dates.parseJsonDate(value);
+      }
+      if (metaData?.type === Number) {
+        return numbers.ensure(value);
+      }
     }
     return value;
   }
@@ -51,12 +66,11 @@ export class DataObjectDeserializer implements DataObjectDeserializerModel, Obje
     const resultObj = this._createResultObject(constructor);
     // the data types of the created object, which may be a subclass created by an object factory (replacement)
     const proto = Object.getPrototypeOf(resultObj);
-    Object.keys(rawObj)
-      // Ignore _typeVersion as it is handled later on.
-      .filter(key => key !== dataObjects._TYPE_VERSION_ATTRIBUTE_NAME)
-      .forEach(key => {
+    for (const key of Object.keys(rawObj)) {
+      if (key !== dataObjects._TYPE_VERSION_ATTRIBUTE_NAME) { // handled below
         resultObj[key] = this._convertFieldValue(proto, rawObj, key, rawObj[key]);
-      });
+      }
+    }
 
     const typeVersion = rawObj[dataObjects._TYPE_VERSION_ATTRIBUTE_NAME];
     if (typeVersion && this.retainTypeVersion(resultObj)) {

@@ -46,7 +46,7 @@ export class ValueDoSerializer implements DoNodeSerializer<object> {
   }
 
   canDeserialize(value: any, metaData: DoValueMetaData): boolean {
-    return value && this.isValueDo(value._type);
+    return this.isValueDo(value._type);
   }
 
   deserialize(valueDo: any, metaData: DoValueMetaData, deserializer: DataObjectDeserializer): object {
@@ -54,11 +54,11 @@ export class ValueDoSerializer implements DoNodeSerializer<object> {
       return valueDo;
     }
     const result = new ValueDo<any>();
-    result._type = valueDo?._type;
-    result.value = deserializer.deserialize(valueDo?.value, doValueMetaData.getFirstTypeArg(metaData) ?? this._typeNames.get(valueDo?._type));
-    result._contributions = deserializer.deserialize(valueDo?._contributions);
-    if (valueDo?._typeVersion && deserializer.retainTypeVersion(result)) {
-      result._typeVersion = valueDo?._typeVersion;
+    result._type = valueDo._type;
+    result.value = deserializer.deserialize(valueDo.value, doValueMetaData.getFirstTypeArg(metaData) ?? this._typeNames.get(valueDo._type));
+    result._contributions = deserializer.deserialize(valueDo._contributions);
+    if (valueDo._typeVersion && deserializer.retainTypeVersion(result)) {
+      result._typeVersion = valueDo._typeVersion;
     }
     return result;
   }

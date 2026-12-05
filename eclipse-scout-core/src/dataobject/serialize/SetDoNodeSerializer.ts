@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -23,15 +23,12 @@ export class SetDoNodeSerializer implements DoNodeSerializer<object> {
   }
 
   canDeserialize(value: any, metaData: DoValueMetaData): boolean {
-    return Set === metaData?.type && (!value || objects.isArray(value));
+    return Set === metaData?.type && objects.isArray(value);
   }
 
   deserialize(set: any[], metaData: DoValueMetaData, deserializer: DataObjectDeserializer): Set<any> {
     const setValueType = SetDoNodeSerializer.getSetValueType(metaData);
     const target = new Set();
-    if (!set) {
-      return target;
-    }
     set.forEach(v => target.add(deserializer.deserialize(v, setValueType)));
     return target;
   }
