@@ -525,5 +525,28 @@ describe('ObjectFactory', () => {
       // Remove nothing -> don't fail
       factory.removeFromNamespace([]);
     });
+
+    it('removes objects of the scout namespace', () => {
+      let factory = new ObjectFactory();
+      factory.registerNamespace('scout', {ObjectFactorySpecScoutObj: Obj});
+      expect(window['scout']['ObjectFactorySpecScoutObj']).toBe(Obj);
+      expect(factory.getObjectType(Obj)).toBe('ObjectFactorySpecScoutObj');
+
+      factory.removeFromNamespace([Obj]);
+      expect(window['scout']['ObjectFactorySpecScoutObj']).toBeUndefined();
+      expect(window['scout']).toBeDefined();
+      expect(factory.getObjectType(Obj)).toBeUndefined();
+    });
+
+    it('removes objects of a namespace containing the separator', () => {
+      let factory = new ObjectFactory();
+      factory.registerNamespace('osSpec.ns3', {Obj});
+      expect(window['osSpec.ns3']['Obj']).toBe(Obj);
+      expect(factory.getObjectType(Obj)).toBe('osSpec.ns3.Obj');
+
+      factory.removeFromNamespace([Obj]);
+      expect(window['osSpec.ns3']).toBeUndefined();
+      expect(factory.getObjectType(Obj)).toBeUndefined();
+    });
   });
 });
