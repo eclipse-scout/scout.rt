@@ -340,7 +340,9 @@ export class ObjectFactory {
     for (const objectType of objectTypes) {
       let name = this.getObjectType(objectType);
       if (name) {
-        let [namespace, objectName] = name.split('.');
+        const separatorIndex = name.lastIndexOf(ObjectFactory.NAMESPACE_SEPARATOR);
+        const namespace = separatorIndex < 0 ? 'scout' : name.substring(0, separatorIndex); // object types of the scout namespace have no namespace prefix
+        const objectName = name.substring(separatorIndex + 1);
         if (window[namespace]) {
           delete window[namespace][objectName];
 
