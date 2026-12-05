@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import {BaseDoEntity, DataObjectInventory, dataObjects, dates, ObjectFactory, scout, typeName} from '../../src/index';
+import {arrays, BaseDoEntity, DataObjectInventory, dataObjects, dates, ObjectFactory, scout, typeName} from '../../src/index';
 import {Fixture01Do, Fixture02Do, Fixture03Do, FixtureDoIfc} from './DataObjectDeserializerSpec';
 
 describe('DataObjectSerializer', () => {
@@ -56,6 +56,22 @@ describe('DataObjectSerializer', () => {
   it('can serialize objects without prototype', () => {
     let o1 = Object.create(null); // e.g. used by objects.createMap
     expect(dataObjects.serialize(o1)).toEqual({});
+  });
+
+  it('does not ask the serializers for primitive values', () => {
+    const serializer = {
+      canSerialize: jasmine.createSpy('canSerialize').and.returnValue(false),
+      serialize: () => null,
+      canDeserialize: () => false,
+      deserialize: () => null
+    };
+    dataObjects.serializers.unshift(serializer);
+    try {
+      expect(dataObjects.serialize({a: 'a', b: 1, c: true, d: null, e: undefined})).toEqual({a: 'a', b: 1, c: true, d: null});
+      expect(serializer.canSerialize).toHaveBeenCalledTimes(1); // the object only
+    } finally {
+      arrays.remove(dataObjects.serializers, serializer);
+    }
   });
 
   it('fails on cycles', () => {
