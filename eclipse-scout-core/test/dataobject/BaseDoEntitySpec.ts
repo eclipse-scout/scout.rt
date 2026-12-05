@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {BaseDoEntity, dates, ObjectFactory, scout, typeName} from '../../src/index';
+import {BaseDoEntity, dates, ObjectFactory, Point, scout, typeName} from '../../src/index';
 
 describe('BaseDoEntity', () => {
   beforeAll(() => {
@@ -178,6 +178,49 @@ describe('BaseDoEntity', () => {
       clone.propObj.dateProp = dates.parseJsonDate('2025-01-06 14:04:40.708Z');
       expect(fixture.propObj.dateProp).toEqual(dates.parseJsonDate('2025-01-06 11:04:40.708Z'));
       expect(fixture.equals(clone)).toBeFalse();
+    });
+
+    it('copies all properties recursively', () => {
+      const date = new Date(2026, 11, 5);
+      const nested = scout.create(BaseDoEntityFixture02Do, {dateProp: date});
+      const fixture = scout.create(BaseDoEntityFixture01Do, {arr: [1, 2]}) as any;
+      fixture.map = new Map<any, any>([[date, nested], ['key', [nested]]]);
+      fixture.set = new Set([nested]);
+      fixture.record = {a: nested, b: undefined};
+      fixture.point = new Point(1, 2);
+      fixture.objectType = 'scout.BaseDoEntityFixture01Do';
+
+      const clone = fixture.clone();
+
+      expect(clone).toBeInstanceOf(BaseDoEntityFixture01Do);
+      expect(Object.keys(clone)).toEqual(Object.keys(fixture));
+      expect(clone.objectType).toBe('scout.BaseDoEntityFixture01Do');
+      expect(clone.arr).toEqual([1, 2]);
+      expect(clone.arr).not.toBe(fixture.arr);
+
+      const [[dateKey, mapNested], [stringKey, mapArray]] = [...clone.map];
+      expect(dateKey).toEqual(date);
+      expect(dateKey).not.toBe(date);
+      expect(mapNested).toBeInstanceOf(BaseDoEntityFixture02Do);
+      expect(mapNested).not.toBe(nested);
+      expect(mapNested.dateProp).toEqual(date);
+      expect(mapNested.dateProp).not.toBe(date);
+      expect(stringKey).toBe('key');
+      expect(mapArray[0]).toEqual(nested);
+      expect(mapArray[0]).not.toBe(nested);
+
+      const [setNested] = [...clone.set];
+      expect(setNested).toEqual(nested);
+      expect(setNested).not.toBe(nested);
+
+      expect(Object.getPrototypeOf(clone.record)).toBe(Object.prototype);
+      expect(clone.record.a).toEqual(nested);
+      expect(clone.record.a).not.toBe(nested);
+      expect(Object.keys(clone.record)).toEqual(['a', 'b']);
+
+      expect(clone.point).toBeInstanceOf(Point);
+      expect(clone.point).not.toBe(fixture.point);
+      expect(clone.point.equals(fixture.point)).toBeTrue();
     });
 
     it('accepts extra model', () => {

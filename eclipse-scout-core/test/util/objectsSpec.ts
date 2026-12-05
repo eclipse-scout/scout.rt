@@ -635,6 +635,27 @@ describe('objects', () => {
     });
   });
 
+  describe('isPrimitive', () => {
+
+    it('returns true for primitive values, null and undefined', () => {
+      expect(objects.isPrimitive(1)).toBe(true);
+      expect(objects.isPrimitive('foo')).toBe(true);
+      expect(objects.isPrimitive(false)).toBe(true);
+      expect(objects.isPrimitive(1n)).toBe(true);
+      expect(objects.isPrimitive(Symbol('foo'))).toBe(true);
+      expect(objects.isPrimitive(null)).toBe(true);
+      expect(objects.isPrimitive(undefined)).toBe(true);
+    });
+
+    it('returns false for objects, arrays and functions', () => {
+      expect(objects.isPrimitive({})).toBe(false);
+      expect(objects.isPrimitive([])).toBe(false);
+      expect(objects.isPrimitive(new Date())).toBe(false);
+      expect(objects.isPrimitive(Widget)).toBe(false);
+      expect(objects.isPrimitive(() => 1)).toBe(false);
+    });
+  });
+
   describe('isObject', () => {
 
     it('returns true for objects', () => {

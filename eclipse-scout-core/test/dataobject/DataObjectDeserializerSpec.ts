@@ -19,6 +19,26 @@ describe('DataObjectDeserializer', () => {
     }, {allowedReplacements: ['scout.Fixture01Do', 'scout.Fixture02Do', 'scout.Fixture03Do', 'scout.Fixture03SubDo', 'scout.FixtureLookupRowDo']});
   });
 
+  it('does not ask the deserializers for primitive values', () => {
+    const deserializer = {
+      canSerialize: () => false,
+      serialize: () => null,
+      canDeserialize: jasmine.createSpy('canDeserialize').and.returnValue(false),
+      deserialize: () => null
+    };
+    dataObjects.serializers.unshift(deserializer);
+    try {
+      const result = dataObjects.deserialize({propStr: 'a', propNum: '1', propNull: null, propDate: '2026-12-05 10:00:00.000Z'}, Fixture01Do) as Fixture01Do;
+      expect(result.propStr).toBe('a');
+      expect(result.propNum).toBe(1);
+      expect(result.propNull).toBeNull();
+      expect(result.propDate).toEqual(dates.parseJsonDate('2026-12-05 10:00:00.000Z'));
+      expect(deserializer.canDeserialize).toHaveBeenCalledTimes(1); // the raw object only
+    } finally {
+      arrays.remove(dataObjects.serializers, deserializer);
+    }
+  });
+
   it('can deserialize LookupResponse', () => {
     const json = `{
       "_type": "scout.LookupResponse",
