@@ -276,7 +276,7 @@ describe('Calendar', () => {
     describe('arrangeComponents', () => {
       let stackKey;
 
-      beforeAll(() => {
+      beforeEach(() => {
         stackKey = cal._calculateStackKey(day);
       });
 

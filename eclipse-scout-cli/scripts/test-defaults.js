@@ -37,6 +37,9 @@ const {SourceMapDevToolPlugin} = require('@rspack/core');
  *   <li>port: port of the test server for test-server:start/stop</li>
  *   <li>junitReportDir: directory of the JUnit reports. The report of each browser is written to a subdirectory named after the browser,
  *   e.g. test-results/Chrome_Headless_157.0.0.0/test-results.xml</li>
+ *   <li>parallel: number of Chrome instances test:ci runs the specs in, each running a part of the specs (top-level suites). Default (null): if headless,
+ *   one per two CPUs, limited by the free memory after the build (1 GB each plus 1 GB) and at most 4, otherwise 1.
+ *   The top-level suites are distributed by their number of specs.</li>
  * </ul>
  *
  * @param {object} config the config object to fill
@@ -148,6 +151,7 @@ module.exports = (config, specEntryPoint) => {
       random: false
     },
     headless: true,
+    parallel: null,
     openBrowser: true,
     port: 9876,
     junitReportDir: 'test-results'

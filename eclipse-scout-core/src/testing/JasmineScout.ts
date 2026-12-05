@@ -11,7 +11,7 @@ import {
   AbortError, AdapterData, AjaxError, App, arrays, Deferred, Desktop, FullModelOf, HtmlEnvironment, InitModelOf, JsonErrorResponse, ModelAdapter, ModelOf, ObjectIdProvider, PermissionCollectionType, RemoteEvent, RemoteRequest,
   RemoteResponse, scout, Session, SessionStartupResponse, uiNotifications, uiPreferences, Widget, WidgetModel
 } from '../index';
-import {jasmineScoutMatchers, JasmineScoutUtil, jqueryEqualityTester, jqueryMatchers, LocaleSpecHelper, specFixtures, SpecUiPreferencesStore, TestingApp, UiNotificationsMock} from './index';
+import {jasmineScoutMatchers, JasmineScoutUtil, jqueryEqualityTester, jqueryMatchers, LocaleSpecHelper, specFixtures, specTexts, SpecUiPreferencesStore, TestingApp, UiNotificationsMock} from './index';
 import $ from 'jquery';
 
 declare global {
@@ -267,6 +267,7 @@ export const JasmineScout = {
       jasmine.addMatchers(jasmineScoutMatchers);
       jasmine.addCustomEqualityTester(jqueryEqualityTester);
       SpecUiPreferencesStore.install();
+      specTexts.save();
     });
 
     afterEach(() => {
@@ -292,6 +293,7 @@ export const JasmineScout = {
       uiPreferences.tearDown();
       SpecUiPreferencesStore.uninstall();
       specFixtures.cleanUp();
+      specTexts.restore();
       // Stops the running jQuery animations without completing them.
       // The tick then ends the animation loop of jQuery and resets the start time jQuery caches for new animations.
       $($.timers.map(timer => timer.elem)).stop(true);
