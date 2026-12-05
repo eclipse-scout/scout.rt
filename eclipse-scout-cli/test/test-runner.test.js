@@ -13,7 +13,7 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
-const {computeExitCode, exitCodes, stopTestServer} = require('../scripts/test-support/test-runner');
+const {computeExitCode, defaultParallelCount, exitCodes, stopTestServer} = require('../scripts/test-support/test-runner');
 
 describe('test-runner', () => {
 
@@ -40,6 +40,27 @@ describe('test-runner', () => {
 
     it('returns error if the run is incomplete', () => {
       assert.equal(computeExitCode({overallStatus: 'incomplete'}, reporter(0)), exitCodes.error);
+    });
+  });
+
+  describe('defaultParallelCount', () => {
+    const GiB = 1024 ** 3;
+
+    it('uses one instance per two CPUs, at most 4', () => {
+      assert.equal(defaultParallelCount({cpus: 4, memory: 64 * GiB}), 2);
+      assert.equal(defaultParallelCount({cpus: 7, memory: 64 * GiB}), 3);
+      assert.equal(defaultParallelCount({cpus: 32, memory: 64 * GiB}), 4);
+    });
+
+    it('is limited by the free memory: 1 GiB per instance plus 1 GiB', () => {
+      assert.equal(defaultParallelCount({cpus: 16, memory: 3.5 * GiB}), 2);
+      assert.equal(defaultParallelCount({cpus: 16, memory: 5 * GiB - 1}), 3);
+    });
+
+    it('is at least 1', () => {
+      assert.equal(defaultParallelCount({cpus: 1, memory: 64 * GiB}), 1);
+      assert.equal(defaultParallelCount({cpus: 16, memory: 0}), 1);
+      assert.equal(defaultParallelCount({cpus: 16, memory: GiB}), 1);
     });
   });
 

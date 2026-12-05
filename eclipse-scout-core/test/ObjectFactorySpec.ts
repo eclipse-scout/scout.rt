@@ -26,6 +26,9 @@ describe('ObjectFactory', () => {
   afterEach(() => {
     jasmine.Ajax.uninstall();
     jasmine.clock().uninstall();
+    delete window['my'];
+    delete window['your'];
+    delete window['test'];
   });
 
   it('creates objects which are registered in objectFactories', () => {
@@ -427,6 +430,7 @@ describe('ObjectFactory', () => {
     });
 
     it('throws errors', () => {
+      window['my'] = {};
       let my = window['my'];
       my.VariantStringField = class VariantStringField {
         constructor() {

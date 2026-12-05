@@ -939,6 +939,7 @@ describe('uiNotifications', () => {
 
   describe('tearDown', () => {
     it('stops every poller', () => {
+      systems.getOrCreate('sys2');
       uiNotifications.subscribe('aaa', () => undefined);
       let poller = pollers().get('main');
       expect(poller.status).toBe(BackgroundJobPollingStatus.RUNNING);
