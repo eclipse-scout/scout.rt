@@ -25,6 +25,10 @@
   <!-- primarily for license header generation -->
   <inceptionYear>2015</inceptionYear>
 
+  <properties>
+    <master_test_agentArgLine /> <!-- module does not use Mockito -->
+  </properties>
+
   <dependencies>
     <!-- Test Dependencies -->
     <dependency>

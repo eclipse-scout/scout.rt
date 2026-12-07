@@ -146,6 +146,10 @@
 
     <master_coverage_jacoco_destFile>${basedir}/../org.eclipse.scout.rt/target/jacoco-all.exec</master_coverage_jacoco_destFile>
     <master_test_forkCount>1</master_test_forkCount>
+    <!-- Load Mockito as Java agent (required for inline mocking on Java 21+). -->
+    <!-- Must be set to empty in modules with tests that do not use Mockito. -->
+    <!--suppress UnresolvedMavenProperty -->
+    <master_test_agentArgLine>-javaagent:"${org.mockito:mockito-core:jar}"</master_test_agentArgLine>
 
     <scout.excludeTestCategories /> <!-- may be set as a system property to disable test with test category (defined in platform.test) -->
   </properties>
