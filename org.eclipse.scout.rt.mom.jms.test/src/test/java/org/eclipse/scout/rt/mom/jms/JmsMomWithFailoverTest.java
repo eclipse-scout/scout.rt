@@ -42,7 +42,7 @@ public class JmsMomWithFailoverTest extends AbstractJmsMomTest {
   public void testSubscribeFailover() throws InterruptedException {
     Assume.assumeFalse(J2eeJmsMomImplementor.class.isAssignableFrom(m_testParameter.getImplementor()));
 
-    //retryCount=3, retryInterval=1s, sessionRetryInterval=2s
+    //retryCount=5, retryInterval=100ms, sessionRetryInterval=200ms
     FixtureMomWithFailover mom = installMom(FixtureMomWithFailover.class);
 
     IDestination<String> queue = MOM.newDestination("test/mom/testSubscribeFailover", DestinationType.QUEUE, ResolveMethod.DEFINE, null);
@@ -101,8 +101,8 @@ public class JmsMomWithFailoverTest extends AbstractJmsMomTest {
     protected Map<Object, Object> lookupEnvironment() {
       Map<Object, Object> env = super.lookupEnvironment();
       env.put(IMomImplementor.CONNECTION_RETRY_COUNT, 5);
-      env.put(IMomImplementor.CONNECTION_RETRY_INTERVAL_MILLIS, 1000);
-      env.put(IMomImplementor.SESSION_RETRY_INTERVAL_MILLIS, 2000);
+      env.put(IMomImplementor.CONNECTION_RETRY_INTERVAL_MILLIS, 100);
+      env.put(IMomImplementor.SESSION_RETRY_INTERVAL_MILLIS, 200);
       return env;
     }
 

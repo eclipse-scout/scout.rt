@@ -27,7 +27,7 @@ public class ScheduleDelayedTest {
     final AtomicReference<Long> actualExecutionTime = new AtomicReference<>();
 
     long tStartMillis = System.currentTimeMillis();
-    long delayMillis = TimeUnit.SECONDS.toMillis(1);
+    long delayMillis = 200;
     IFuture<Void> future = Jobs.getJobManager().schedule(() -> actualExecutionTime.set(System.currentTimeMillis()), Jobs.newInput()
         .withRunContext(RunContexts.empty())
         .withExecutionTrigger(Jobs.newExecutionTrigger()

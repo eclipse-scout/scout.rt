@@ -172,7 +172,7 @@ public class ScheduleAtFixedRateTest {
     final AtomicInteger counter = new AtomicInteger();
 
     final int nRuns = 3;
-    final long sleepTimeMillis = 1500;
+    final long sleepTimeMillis = 600;
     long initialDelayMillis = 300;
     long periodMillis = 500;
     long tStartMillis = System.currentTimeMillis();
@@ -277,21 +277,21 @@ public class ScheduleAtFixedRateTest {
   }
 
   @Test
-  public void testRepetiveWithTotalCount() {
+  public void testRepetitiveWithTotalCount() {
     final AtomicInteger counter = new AtomicInteger();
     Jobs.getJobManager().schedule(() -> {
           counter.incrementAndGet();
         }, Jobs.newInput()
             .withExecutionTrigger(Jobs.newExecutionTrigger()
                 .withSchedule(SimpleScheduleBuilder.simpleSchedule()
-                    .withIntervalInSeconds(1) // with 1s, no consolidation should be occur.
+                    .withIntervalInMilliseconds(500) // with 500ms, no consolidation should occur.
                     .withRepeatCount(3))))
         .awaitDone(10, TimeUnit.SECONDS);
     assertEquals(4, counter.get());
   }
 
   @Test
-  public void testRepetiveWithEndTime() {
+  public void testRepetitiveWithEndTime() {
     final AtomicInteger counter = new AtomicInteger();
     Jobs.getJobManager().schedule(() -> {
           counter.incrementAndGet();

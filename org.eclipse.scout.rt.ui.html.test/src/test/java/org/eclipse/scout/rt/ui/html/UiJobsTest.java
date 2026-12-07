@@ -96,7 +96,7 @@ public class UiJobsTest {
     IFuture<String> future = ModelJobs.schedule(() -> {
       jobStarted.countDown();
       jobsCancelled.await();
-      SleepUtil.sleepSafe(1, TimeUnit.SECONDS);
+      SleepUtil.sleepSafe(100, TimeUnit.MILLISECONDS);
       return "completed";
     }, ModelJobs.newInput(ClientRunContexts.empty().withSession(clientSession(), true))
         .withExecutionHint(ModelJobs.EXECUTION_HINT_NOT_CANCELLABLE_BY_USER));

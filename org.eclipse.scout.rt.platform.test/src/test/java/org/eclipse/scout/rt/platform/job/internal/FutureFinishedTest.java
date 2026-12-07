@@ -112,7 +112,7 @@ public class FutureFinishedTest {
 
     assertTrue(setupLatch.await());
     // Wait some time, so that the listener in controller is installed
-    SleepUtil.sleepSafe(2, TimeUnit.SECONDS);
+    SleepUtil.sleepSafe(500, TimeUnit.MILLISECONDS);
 
     // Run the test
     IFuture<Void> future = Jobs.schedule(mock(IRunnable.class), Jobs.newInput());

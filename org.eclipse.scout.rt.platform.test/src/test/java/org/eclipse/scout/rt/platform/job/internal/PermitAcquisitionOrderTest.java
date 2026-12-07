@@ -77,7 +77,7 @@ public class PermitAcquisitionOrderTest {
 
     IExecutionSemaphore semaphore = Jobs.newExecutionSemaphore(1);
 
-    final Date date = new Date(System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(10));
+    final Date date = new Date(System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(2));
 
     // Schedule 100 jobs to start at the same time
     for (int i = 0; i < regressionCount; i++) {

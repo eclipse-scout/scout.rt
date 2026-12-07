@@ -302,10 +302,10 @@ public class JobScheduleTest {
     final AtomicBoolean executed = new AtomicBoolean(false);
 
     IFuture<Void> future = Jobs.getJobManager().schedule(() -> executed.set(true), Jobs.newInput()
-        .withExpirationTime(500, TimeUnit.MILLISECONDS)
+        .withExpirationTime(100, TimeUnit.MILLISECONDS)
         .withRunContext(RunContexts.empty())
         .withExecutionTrigger(Jobs.newExecutionTrigger()
-            .withStartIn(1, TimeUnit.SECONDS)));
+            .withStartIn(300, TimeUnit.MILLISECONDS)));
 
     future.awaitDone();
     assertTrue(future.isCancelled());
@@ -320,7 +320,7 @@ public class JobScheduleTest {
         .withRunContext(RunContexts.empty())
         .withExpirationTime(JobInput.EXPIRE_NEVER, TimeUnit.MILLISECONDS)
         .withExecutionTrigger(Jobs.newExecutionTrigger()
-            .withStartIn(1, TimeUnit.SECONDS)));
+            .withStartIn(300, TimeUnit.MILLISECONDS)));
 
     future.awaitDoneAndGet();
     assertTrue(executed.get());
@@ -337,12 +337,12 @@ public class JobScheduleTest {
           return "executed";
         }, Jobs.newInput()
             .withExecutionTrigger(Jobs.newExecutionTrigger()
-                .withStartIn(2, TimeUnit.SECONDS)))
+                .withStartIn(500, TimeUnit.MILLISECONDS)))
         .awaitDoneAndGet(5, TimeUnit.SECONDS);
 
     assertEquals("executed", result);
     long delta = tRunning.get() - tScheduled;
-    assertTrue(delta >= TimeUnit.SECONDS.toMillis(2) - tolerance);
+    assertTrue(delta >= 500 - tolerance);
   }
 
   @Test

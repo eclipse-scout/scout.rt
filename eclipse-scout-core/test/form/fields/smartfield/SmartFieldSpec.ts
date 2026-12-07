@@ -106,7 +106,8 @@ describe('SmartField', () => {
       // Use a fake clock here to verify the loading indicator delay
       jasmine.clock().install();
       jasmine.clock().autoTick();
-      field = createFieldWithLookupCall();
+      // Lookup must still be running after 300 ms (200 ms debounce + 250 ms delay) so the check below verifies the indicator delay
+      field = createFieldWithLookupCall({}, {delay: 250});
       field.render();
       field.$field.focus(); // must be focused, otherwise popup will not open
       field.$field.val('b');
@@ -114,6 +115,7 @@ describe('SmartField', () => {
       // @ts-expect-error
       field._onFieldKeyUp({});
       await sleep(300);
+      expect(field.loading).toBe(true);
       expect(field.$container.hasClass('loading')).toBe(false); // loading indicator is not shown before 400 ms
       await sleep(300);
       await lookupDone;
