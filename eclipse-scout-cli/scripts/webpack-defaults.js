@@ -171,6 +171,10 @@ module.exports = (env, args) => {
           loader: require.resolve('./data-object/data-object-loader'),
           options: {context: dataObjectContext.id}
         }]
+      }, {
+        // Includes the source maps of prebuilt JavaScript files (e.g. the ES modules of @eclipse-scout/core, also if linked) in the source maps of the bundle.
+        test: /\.[cm]?js$/,
+        extractSourceMap: true
       }],
       // Use 'fetchpriority=high' for dynamic imports
       // https://rspack.rs/config/module-parser#javascriptdynamicimportfetchpriority
@@ -296,6 +300,57 @@ function toLibrarySbomPlugin(plugin) {
 }
 
 /**
+ * @param {object} plugin
+ * @param {string} packageName the name of the library package
+ * @returns {object} a copy of the given SourceMapDevToolPlugin naming the sources of the library after its package (see libraryModuleFilenameTemplate). Other plugins are returned unchanged.
+ */
+function toLibrarySourceMapPlugin(plugin, packageName) {
+  if (!(plugin instanceof SourceMapDevToolPlugin) || !packageName) {
+    return plugin;
+  }
+  if (!Array.isArray(plugin._args)) {
+    throw new Error('The options of the SourceMapDevToolPlugin are not accessible.');
+  }
+  // the options are only accessible through the internal _args of the rspack plugin
+  const options = plugin._args[0] || {};
+  return new SourceMapDevToolPlugin({...options, moduleFilenameTemplate: libraryModuleFilenameTemplate(packageName, options.moduleFilenameTemplate)});
+}
+
+/**
+ * Names the sources of a library after its package, e.g. 'webpack://@eclipse-scout/core/src/App.ts'.
+ * Builds of other modules include the source maps of the library (see the rule using extractSourceMap). These names keep the sources of the library distinguishable from their own sources.
+ * @param {string} packageName the name of the library package
+ * @param {function|string} [fallbackTemplate] the template for files outside the module directory or in its node_modules. Default: the default template of rspack.
+ * @returns {function} the moduleFilenameTemplate of the SourceMapDevToolPlugin
+ */
+function libraryModuleFilenameTemplate(packageName, fallbackTemplate) {
+  const moduleDir = process.cwd();
+  return info => {
+    // modules without file (e.g. the runtime modules 'webpack/bootstrap') have no absolute path
+    const relativePath = info.absoluteResourcePath && path.isAbsolute(info.absoluteResourcePath) ? path.relative(moduleDir, info.absoluteResourcePath) : '';
+    if (isOwnModuleFile(relativePath)) {
+      return `webpack://${packageName}/${relativePath.replaceAll('\\', '/')}`;
+    }
+    if (typeof fallbackTemplate === 'function') {
+      return fallbackTemplate(info);
+    }
+    return `webpack://${info.namespace || ''}/${info.resourcePath}`;
+  };
+}
+
+/**
+ * @param {string} relativePath a path relative to the module directory
+ * @returns {boolean} true if the path points to a file of the module itself: inside the module directory but not in its node_modules
+ */
+function isOwnModuleFile(relativePath) {
+  if (!relativePath || path.isAbsolute(relativePath)) {
+    return false;
+  }
+  const firstSegment = relativePath.split(/[\\/]/)[0];
+  return firstSegment !== '..' && firstSegment !== 'node_modules';
+}
+
+/**
  * Converts the given base config to a library config meaning that all dependencies declared in the package.json are externalized by default.
  *
  * @param {object} config base config to convert to a library config
@@ -329,7 +384,8 @@ function libraryConfig(config, options = {}) {
   const plugins = config.plugins
     .filter(plugin => !(plugin instanceof FileListPlugin)) // the file list is not necessary in library mode
     .map(plugin => withEmitDeclarations(plugin, true)) // Libraries emit their declarations (if enabled in the tsconfig.json) relative to the module directory.
-    .map(toLibrarySbomPlugin);
+    .map(toLibrarySbomPlugin)
+    .map(plugin => toLibrarySourceMapPlugin(plugin, packageJson.name));
 
   return {
     ...config,
@@ -537,10 +593,14 @@ function sourceMapOptions(devMode) {
 
 /**
  * Don't reveal absolute file paths in production mode -> only return the file name relative to its module.
+ * Sources of prebuilt dependencies named after their package (e.g. '@eclipse-scout/core/src/App.ts', see libraryModuleFilenameTemplate) are returned unchanged.
  * @param info.absoluteResourcePath
  */
 function prodDevtoolModuleFilenameTemplate(info) {
   let resourcePath = (info.absoluteResourcePath || '').replaceAll('\\', '/');
+  if (isPackageSourceName(resourcePath)) {
+    return resourcePath;
+  }
   // Search for the last /src/ in the path and return the fragment starting from its parent
   let result = resourcePath.match(/.*\/(.*\/src\/.*)/);
   if (result) {
@@ -556,6 +616,14 @@ function prodDevtoolModuleFilenameTemplate(info) {
   if (result) {
     return result[1];
   }
+}
+
+/**
+ * @param {string} name a source name with forward slashes
+ * @returns {boolean} true if the name starts with a package name and contains neither a URL scheme, a drive letter nor '..' segments, e.g. '@eclipse-scout/core/src/App.ts'
+ */
+function isPackageSourceName(name) {
+  return /^(@[^/:]+\/)?[^/:.@][^/:]*\/[^:]+$/.test(name) && !name.split('/').includes('..');
 }
 
 /**
@@ -615,4 +683,5 @@ module.exports.setDoTransformerOwnModuleNamespace = setDoTransformerOwnModuleNam
 module.exports.findTypeScriptCheckPlugin = findTypeScriptCheckPlugin;
 module.exports.withEmitDeclarations = withEmitDeclarations;
 module.exports.sourceMapOptions = sourceMapOptions;
+module.exports.libraryModuleFilenameTemplate = libraryModuleFilenameTemplate;
 module.exports.rewriteIndexImports = rewriteIndexImports;
