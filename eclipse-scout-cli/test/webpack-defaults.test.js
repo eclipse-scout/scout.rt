@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-const {after, before, describe, it} = require('node:test');
+const {after, afterEach, before, beforeEach, describe, it} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
@@ -143,6 +143,20 @@ describe('webpack-defaults', () => {
       assert.equal(template({resourcePath: './src/main/js/File.ts', absoluteResourcePath: 'C:\\repo\\other\\File.js'}), 'File.js');
     });
 
+    it('keeps the source names of prebuilt dependencies in production source maps', () => {
+      const template = baseConfig.sourceMapOptions(false).moduleFilenameTemplate;
+      assert.equal(template({absoluteResourcePath: '@eclipse-scout/core/src/App.ts'}), '@eclipse-scout/core/src/App.ts');
+      assert.equal(template({absoluteResourcePath: 'lib/src/Lib.ts'}), 'lib/src/Lib.ts');
+    });
+
+    it('does not keep source names of prebuilt dependencies revealing paths in production source maps', () => {
+      const template = baseConfig.sourceMapOptions(false).moduleFilenameTemplate;
+      assert.equal(template({absoluteResourcePath: 'file:///home/user/repo/lib/src/Lib.ts'}), 'lib/src/Lib.ts');
+      assert.equal(template({absoluteResourcePath: 'C:/repo/lib/dist/lib.js'}), 'lib.js');
+      assert.equal(template({absoluteResourcePath: '../../home/user/lib.js'}), 'lib.js');
+      assert.equal(template({absoluteResourcePath: 'lib/../../home/user/lib.js'}), 'lib.js');
+    });
+
     describe('chunk names', () => {
       const chunkName = (module, chunkNames, cacheGroupKey = 'defaultVendors') => createConfig({mode: 'development', typeCheck: false})
         .optimization.splitChunks.name(module, chunkNames.map(name => ({name})), cacheGroupKey);
@@ -205,6 +219,107 @@ describe('webpack-defaults', () => {
       const entry = {};
       baseConfig.addThemes(entry, {themes: 'all', availableThemes: ['default', 'dark'], generator: name => [`theme${name}`, `./theme${name}.less`]});
       assert.deepEqual(entry, {'theme': './theme.less', 'theme-dark': './theme-dark.less'});
+    });
+  });
+
+  describe('source maps', () => {
+    const {rspack} = require('@rspack/core');
+    // a function, so that the minimizer keeps its code (and the mapping) in production builds
+    const libSource = 'export function lib() {\n  return Date.now();\n}\n';
+    let originalCwd;
+    let moduleDir;
+
+    beforeEach(() => {
+      originalCwd = process.cwd();
+      moduleDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scout-source-maps-')));
+      process.chdir(moduleDir);
+      // 'lib' is a prebuilt dependency with a source map pointing to its original source
+      writeFiles({
+        'package.json': {name: 'app', version: '1.0.0'},
+        'src/index.js': 'import {lib} from \'lib\';\nconsole.log(lib());\n',
+        'node_modules/lib/package.json': {name: 'lib', version: '1.0.0', main: 'dist/lib.esm.js'},
+        'node_modules/lib/dist/lib.esm.js': libSource + '//# sourceMappingURL=lib.esm.js.map\n',
+        'node_modules/lib/dist/lib.esm.js.map': {version: 3, file: 'lib.esm.js', sources: ['webpack://lib/src/Lib.ts'], sourcesContent: [libSource], names: [], mappings: 'AAAA;AACA;AACA'}
+      });
+    });
+
+    afterEach(() => {
+      process.chdir(originalCwd);
+      fs.rmSync(moduleDir, {recursive: true, force: true});
+    });
+
+    function writeFiles(files) {
+      for (const [file, content] of Object.entries(files)) {
+        const filePath = path.join(moduleDir, file);
+        fs.mkdirSync(path.dirname(filePath), {recursive: true});
+        fs.writeFileSync(filePath, typeof content === 'string' ? content : JSON.stringify(content));
+      }
+    }
+
+    /**
+     * Builds the module and returns the source map of the bundle.
+     * @param {object} args the build arguments
+     * @param {function} [toConfig] converts the base config, e.g. to a library config
+     */
+    async function buildSourceMap(args, toConfig = config => config) {
+      const config = toConfig(baseConfig({}, {progress: false, typeCheck: false, cyclonedxSkip: true, ...args}));
+      const outDir = path.join(moduleDir, 'out');
+      const compiler = rspack({...config, entry: {main: './src/index.js'}, output: {...config.output, path: outDir}});
+      const stats = await new Promise((resolve, reject) => compiler.run((error, result) => compiler.close(() => error ? reject(error) : resolve(result))));
+      assert.equal(stats.hasErrors(), false, stats.toString('errors-only'));
+      assert.equal(stats.hasWarnings(), false, stats.toString('errors-warnings'));
+      const mapFile = fs.readdirSync(outDir).find(file => /^main.*\.js\.map$/.test(file));
+      return JSON.parse(fs.readFileSync(path.join(outDir, mapFile), 'utf8'));
+    }
+
+    it('includes the source maps of prebuilt dependencies with their sources in development builds', async () => {
+      const map = await buildSourceMap({mode: 'development'});
+      const index = map.sources.indexOf('webpack:///lib/src/Lib.ts');
+      assert.ok(index >= 0, `original source of the dependency expected: ${map.sources}`);
+      assert.equal(map.sourcesContent[index], libSource);
+      assert.equal(map.sources.some(source => source.includes('lib.esm.js')), false);
+    });
+
+    it('includes the source maps of prebuilt dependencies without their sources in production builds', async () => {
+      const map = await buildSourceMap({mode: 'production'});
+      assert.ok(map.sources.includes('lib/src/Lib.ts'), `original source of the dependency expected: ${map.sources}`);
+      assert.equal(map.sources.some(source => source.includes('lib.esm.js')), false);
+      assert.equal((map.sourcesContent || []).filter(Boolean).length, 0);
+    });
+
+    it('names the sources of a library after its package', async () => {
+      writeFiles({'package.json': {name: '@scope/my-lib', version: '1.0.0', dependencies: {lib: '1.0.0'}}});
+      const map = await buildSourceMap({mode: 'development'}, config => baseConfig.libraryConfig(config));
+      assert.ok(map.sources.includes('webpack://@scope/my-lib/src/index.js'), `source named after the package expected: ${map.sources}`);
+      // the runtime modules are not files of the module
+      assert.deepEqual(map.sources.filter(source => source.startsWith('webpack://@scope/my-lib/')), ['webpack://@scope/my-lib/src/index.js']);
+    });
+
+    it('includes the source maps of linked prebuilt dependencies', async () => {
+      // the real path of a linked package does not contain node_modules
+      fs.renameSync(path.join(moduleDir, 'node_modules', 'lib'), path.join(moduleDir, 'lib'));
+      fs.symlinkSync(path.join(moduleDir, 'lib'), path.join(moduleDir, 'node_modules', 'lib'), 'junction');
+      const map = await buildSourceMap({mode: 'development'});
+      assert.ok(map.sources.includes('webpack:///lib/src/Lib.ts'), `original source of the dependency expected: ${map.sources}`);
+      assert.equal(map.sources.some(source => source.includes('lib.esm.js')), false);
+    });
+
+    it('does not name the bundled dependencies of a library after its package', async () => {
+      // 'lib' is not declared as dependency and therefore bundled
+      writeFiles({'package.json': {name: '@scope/my-lib', version: '1.0.0'}});
+      const map = await buildSourceMap({mode: 'development'}, config => baseConfig.libraryConfig(config));
+      assert.ok(map.sources.includes('webpack:///lib/src/Lib.ts'), `original source of the dependency expected: ${map.sources}`);
+      assert.deepEqual(map.sources.filter(source => source.startsWith('webpack://@scope/my-lib/')), ['webpack://@scope/my-lib/src/index.js']);
+    });
+
+    it('names the sources outside the library module with the fallback template', () => {
+      const template = baseConfig.libraryModuleFilenameTemplate('my-lib');
+      assert.equal(template({absoluteResourcePath: path.join(moduleDir, 'src', 'File.ts'), resourcePath: './src/File.ts'}), 'webpack://my-lib/src/File.ts');
+      assert.equal(template({absoluteResourcePath: path.join(moduleDir, '..foo', 'File.ts'), resourcePath: './..foo/File.ts'}), 'webpack://my-lib/..foo/File.ts');
+      assert.equal(template({absoluteResourcePath: path.join(moduleDir, 'node_modules', 'dep', 'index.js'), resourcePath: './node_modules/dep/index.js', namespace: ''}), 'webpack:///./node_modules/dep/index.js');
+      assert.equal(template({absoluteResourcePath: path.join(path.dirname(moduleDir), 'other', 'File.js'), resourcePath: '../other/File.js', namespace: ''}), 'webpack:///../other/File.js');
+      const prodTemplate = baseConfig.libraryModuleFilenameTemplate('my-lib', baseConfig.sourceMapOptions(false).moduleFilenameTemplate);
+      assert.equal(prodTemplate({absoluteResourcePath: path.join(path.dirname(moduleDir), 'node_modules', 'dep', 'index.js')}), 'dep/index.js');
     });
   });
 
