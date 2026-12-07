@@ -175,6 +175,12 @@ describe('abortableContext', () => {
 
   describe('registerAbortableInCurrentContext', () => {
 
+    it('asserts that abortable is not null', () => {
+      expect(() =>
+        abortableContext.registerAbortableInCurrentContext(null)
+      ).toThrowError('Missing required parameter \'abortable\'');
+    });
+
     it('does nothing when there is no active context', () => {
       const controller = new AbortController();
       const abortable = new SimpleAbortable();
@@ -226,6 +232,63 @@ describe('abortableContext', () => {
         },
         controller
       );
+
+      expect(abortable1.aborted).toBeFalse();
+      expect(abortable2.aborted).toBeFalse();
+      controller.abort();
+      expect(abortable1.aborted).toBeTrue();
+      expect(abortable2.aborted).toBeTrue();
+    });
+  });
+
+  describe('registerAbortableInAbortableContext', () => {
+
+    it('asserts that abortable is not null', () => {
+      expect(() =>
+        abortableContext.registerAbortableInAbortableContext(
+          null,
+          new AbortController()
+        )
+      ).toThrowError('Missing required parameter \'abortable\'');
+    });
+
+    it('asserts that abortController is not null', () => {
+      expect(() =>
+        abortableContext.registerAbortableInAbortableContext(
+          new SimpleAbortable(),
+          null
+        )
+      ).toThrowError('Missing required parameter \'abortController\'');
+    });
+
+    it('aborts the abortable immediately when the abort controller is already aborted', () => {
+      const controller = new AbortController();
+      const abortable = new SimpleAbortable();
+
+      controller.abort();
+      abortableContext.registerAbortableInAbortableContext(abortable, controller);
+
+      expect(abortable.aborted).toBeTrue();
+    });
+
+    it('registers the abortable to be aborted when the abort controller is later aborted', () => {
+      const controller = new AbortController();
+      const abortable = new SimpleAbortable();
+
+      abortableContext.registerAbortableInAbortableContext(abortable, controller);
+
+      expect(abortable.aborted).toBeFalse();
+      controller.abort();
+      expect(abortable.aborted).toBeTrue();
+    });
+
+    it('registers multiple abortables in the same abort controller', () => {
+      const controller = new AbortController();
+      const abortable1 = new SimpleAbortable();
+      const abortable2 = new SimpleAbortable();
+
+      abortableContext.registerAbortableInAbortableContext(abortable1, controller);
+      abortableContext.registerAbortableInAbortableContext(abortable2, controller);
 
       expect(abortable1.aborted).toBeFalse();
       expect(abortable2.aborted).toBeFalse();

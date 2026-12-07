@@ -46,19 +46,34 @@ export const abortableContext = {
    * Registers an {@link Abortable} in the current abortable context. The abortable is linked to the current {@link AbortController} (see {@link runInContext}) and is aborted when the controller is aborted.
    */
   registerAbortableInCurrentContext(abortable: Abortable) {
+    // assert parameters
+    scout.assertParameter('abortable', abortable);
+
     // no AbortController present -> nothing to register
     if (!currentAbortController) {
       return;
     }
 
-    // abort Abortable directly if the current AbortController has already been aborted
-    if (currentAbortController.signal.aborted) {
+    // register Abortable in current context
+    abortableContext.registerAbortableInAbortableContext(abortable, currentAbortController);
+  },
+
+  /**
+   * Registers an {@link Abortable} in the given {@link AbortController}. The abortable is aborted when the controller is aborted.
+   */
+  registerAbortableInAbortableContext(abortable: Abortable, abortController: AbortController) {
+    // assert parameters
+    scout.assertParameter('abortable', abortable);
+    scout.assertParameter('abortController', abortController);
+
+    // abort Abortable directly if the AbortController has already been aborted
+    if (abortController.signal.aborted) {
       abortable.abort();
       return;
     }
 
     // add listener to abort Abortable when AbortController is aborted
-    currentAbortController.signal.addEventListener('abort', () => abortable.abort());
+    abortController.signal.addEventListener('abort', () => abortable.abort());
   }
 };
 
