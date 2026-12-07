@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {AbortError, arrays, Deferred, LookupCall, LookupResult, LookupRow, QueryBy, scout, strings} from '../index';
+import {AbortError, arrays, Deferred, LookupCall, LookupResult, LookupRow, objects, QueryBy, scout, strings} from '../index';
 
 export class PrepopulatedLookupCall<TKey> extends LookupCall<TKey> {
   lookupRows: LookupRow<TKey>[];
@@ -110,7 +110,7 @@ export class PrepopulatedLookupCall<TKey> extends LookupCall<TKey> {
   }
 
   protected _lookupRowByKey(key: TKey): LookupRow<TKey> {
-    return arrays.find(this.lookupRows, lookupRow => lookupRow.key === key);
+    return arrays.find(this.lookupRows, lookupRow => objects.equals(lookupRow.key, key));
   }
 
   // --- REC ---
@@ -136,7 +136,7 @@ export class PrepopulatedLookupCall<TKey> extends LookupCall<TKey> {
   protected _lookupRowsByRec(rec: TKey): LookupRow<TKey>[] {
     return this.lookupRows
       .reduce((aggr, lookupRow) => {
-        if (lookupRow.parentKey === rec) {
+        if (objects.equals(lookupRow.parentKey, rec)) {
           aggr.push(lookupRow);
         }
         return aggr;
