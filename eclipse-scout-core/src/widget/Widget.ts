@@ -362,8 +362,14 @@ export class Widget extends PropertyEventEmitter implements WidgetModel, ObjectW
     this.parent._removeChild(this);
     this.parent = null;
 
+    // Mark destroyed
+    this.destroying = false;
+    this.destroyed = true;
+
     // Unlink remaining children
     // Only the foreign children remain (where `this` is not the owner)
+    // Do it after marking the widget as destroyed to ensure calling destroy() on this widget won't fail during child.setParent(), e.g. in a hierarchyChange event
+    // Iterating over the live Set is safe: child.setParent() removes the child from it, but a Set does not skip any entries
     for (const child of this._children) {
       // Disconnect child from parent and re-connect to owner
       // Skip children that are already destroyed (owner is null), they must not be relinked
@@ -371,8 +377,7 @@ export class Widget extends PropertyEventEmitter implements WidgetModel, ObjectW
         child.setParent(child.owner);
       }
     }
-    this.destroying = false;
-    this.destroyed = true;
+
     this.trigger('destroy');
   }
 
