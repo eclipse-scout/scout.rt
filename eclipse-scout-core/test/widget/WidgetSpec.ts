@@ -1084,17 +1084,27 @@ describe('Widget', () => {
       let another = createWidget({
         parent: parent
       });
-      let child = createWidget({
+      let child1 = createWidget({
         parent: widget,
         owner: another
       });
-      expect(child.parent).toBe(widget);
-      expect(child.owner).toBe(another);
-      expect(widget.children[0]).toBe(child);
+      let child2 = createWidget({
+        parent: widget,
+        owner: another
+      });
+      expect(child1.parent).toBe(widget);
+      expect(child1.owner).toBe(another);
+      expect(child2.parent).toBe(widget);
+      expect(child2.owner).toBe(another);
+      expect(widget.children[0]).toBe(child1);
+      expect(widget.children[1]).toBe(child2);
 
       widget.destroy();
-      expect(child.parent).toBe(another);
-      expect(child.owner).toBe(another);
+      // Assert that every foreign child is relinked
+      expect(child1.parent).toBe(another);
+      expect(child1.owner).toBe(another);
+      expect(child2.parent).toBe(another);
+      expect(child2.owner).toBe(another);
       expect(widget.children.length).toBe(0);
     });
 
@@ -1149,6 +1159,27 @@ describe('Widget', () => {
       expect(() => widget.destroy()).not.toThrow();
       expect(widget.destroyed).toBe(true);
       expect(child.parent).toBe(null);
+    });
+
+    it('does not fail if old parent is destroyed during relinking', () => {
+      let widget = createWidget({
+        parent: parent
+      });
+      let another = createWidget({
+        parent: parent
+      });
+      let child = createWidget({
+        parent: widget,
+        owner: another
+      });
+      child.on('hierarchyChange', () => widget.destroy()); // Must do nothing because widget is already destroyed during relinking
+      expect(() => widget.destroy()).not.toThrow();
+      expect(widget.destroyed).toBe(true);
+      expect(child.destroyed).toBe(false);
+      expect(child.parent).toBe(another);
+      expect(child.owner).toBe(another);
+      expect(widget.children.length).toBe(0);
+      expect(another.children).toContain(child);
     });
   });
 
