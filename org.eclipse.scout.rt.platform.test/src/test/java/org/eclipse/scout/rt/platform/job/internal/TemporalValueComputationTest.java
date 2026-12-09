@@ -287,7 +287,7 @@ public class TemporalValueComputationTest {
         .withExecutionHint(m_jobIdentifier)
         .withExecutionTrigger(Jobs.newExecutionTrigger()
             .withSchedule(SimpleScheduleBuilder.simpleSchedule()
-                .withIntervalInSeconds(2) // With a fixed rate at every 2s, concurrent runs should not occur, meaning runs should not be consolidated.
+                .withIntervalInMilliseconds(500) // With a fixed rate at every 500ms, concurrent runs should not occur, meaning runs should not be consolidated.
                 .withRepeatCount(2))));
     future.awaitDone(20, TimeUnit.SECONDS);
 
@@ -318,7 +318,7 @@ public class TemporalValueComputationTest {
         .withExecutionTrigger(Jobs.newExecutionTrigger()
             .withStartIn(1, TimeUnit.MILLISECONDS)
             .withSchedule(SimpleScheduleBuilder.simpleSchedule()
-                .withIntervalInSeconds(2) // With a fixed rate at every 2s, concurrent runs should not occur, meaning runs should not be consolidated.
+                .withIntervalInMilliseconds(500) // With a fixed rate at every 500ms, concurrent runs should not occur, meaning runs should not be consolidated.
                 .withRepeatCount(2))));
     future.awaitDone(20, TimeUnit.SECONDS);
 
@@ -360,7 +360,7 @@ public class TemporalValueComputationTest {
         .withExecutionTrigger(Jobs.newExecutionTrigger()
             .withStartAt(new Date(System.currentTimeMillis() + 1))
             .withSchedule(SimpleScheduleBuilder.simpleSchedule()
-                .withIntervalInSeconds(2) // With a fixed rate at every 2s, concurrent runs should not occur, meaning runs should not be consolidated.
+                .withIntervalInMilliseconds(500) // With a fixed rate at every 500ms, concurrent runs should not occur, meaning runs should not be consolidated.
                 .withRepeatCount(2))));
     future.awaitDone(20, TimeUnit.SECONDS);
 
@@ -402,7 +402,7 @@ public class TemporalValueComputationTest {
         .withExecutionTrigger(Jobs.newExecutionTrigger()
             .withStartAt(new Date(0))
             .withSchedule(SimpleScheduleBuilder.simpleSchedule()
-                .withIntervalInSeconds(2) // With a fixed rate at every 2s, concurrent runs should not occur, meaning runs should not be consolidated.
+                .withIntervalInMilliseconds(500) // With a fixed rate at every 500ms, concurrent runs should not occur, meaning runs should not be consolidated.
                 .withRepeatCount(2))));
     future.awaitDone(20, TimeUnit.SECONDS);
 

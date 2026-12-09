@@ -84,6 +84,13 @@ public class HealthCheckerTest {
     });
   }
 
+  protected void sleepUntil(long timeMillis) throws InterruptedException {
+    long remaining;
+    while ((remaining = timeMillis - System.currentTimeMillis()) > 0) {
+      TimeUnit.MILLISECONDS.sleep(remaining);
+    }
+  }
+
   @Test
   public void testAsync() throws Exception {
     final AtomicBoolean flag = new AtomicBoolean(false);
@@ -127,9 +134,10 @@ public class HealthCheckerTest {
     // run with sleep
     sleep.set(true);
     assertTrue("resultT", checker.checkHealth(RunContexts.empty(), null));
+    long tFutureStarted = System.currentTimeMillis(); // not earlier than the actual start of the future
 
-    // wait for timeout
-    TimeUnit.SECONDS.sleep(2);
+    // wait for timeout (strictly more than the timeout of 1 second after the future was started)
+    sleepUntil(tFutureStarted + TimeUnit.SECONDS.toMillis(1) + 100);
 
     // fails due to timeout
     assertFalse("resultF", checker.checkHealth(RunContexts.empty(), null));
@@ -145,6 +153,7 @@ public class HealthCheckerTest {
     checker.checkHealth(RunContexts.empty(), null);
     awaitDone(checker.getFuture());
     verify(test, times(1)).run();
+    long tResultStored = System.currentTimeMillis(); // the next call stores the result and starts the TTL not earlier than this
     assertTrue("result", checker.checkHealth(RunContexts.empty(), null));
 
     // spam checking
@@ -155,12 +164,16 @@ public class HealthCheckerTest {
     // validate executions again
     verify(test, times(1)).run();
 
-    // wait for TTL to expire
-    // Note: Unit tests with timing is always problematic. Waiting just the TTL of 1 second is not enough in case the unit test system is under high load.
-    TimeUnit.SECONDS.sleep(1 + 2);
+    // wait for TTL to expire: poll until the checker runs again (a fixed sleep is either slow or flaky under high load)
+    long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(20);
+    while (Mockito.mockingDetails(test).getInvocations().size() < 2) {
+      assertTrue("checker was not executed again after TTL expired", System.currentTimeMillis() < deadline);
+      TimeUnit.MILLISECONDS.sleep(50);
+      checker.checkHealth(RunContexts.empty(), null);
+    }
+    assertTrue("checker executed again before TTL expired", System.currentTimeMillis() - tResultStored > TimeUnit.SECONDS.toMillis(1));
 
-    // start and validate again
-    checker.checkHealth(RunContexts.empty(), null);
+    // validate again
     awaitDone(checker.getFuture());
     verify(test, times(2)).run();
     assertTrue("resultZ", checker.checkHealth(RunContexts.empty(), null));

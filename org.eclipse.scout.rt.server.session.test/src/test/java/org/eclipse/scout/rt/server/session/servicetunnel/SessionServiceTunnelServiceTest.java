@@ -158,7 +158,7 @@ public class SessionServiceTunnelServiceTest {
 
   private Answer<IServerSession> slowCreateTestsession(final TestServerSession testSession) {
     return invocation -> {
-      Thread.sleep(2000); // simulate long running task
+      Thread.sleep(500); // simulate long running task
       return testSession;
     };
   }

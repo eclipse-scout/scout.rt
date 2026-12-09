@@ -165,7 +165,7 @@ public class ScheduleWithFixedDelayTest {
     final AtomicInteger counter = new AtomicInteger();
 
     final int nRuns = 3;
-    final long sleepTimeMillis = 1500;
+    final long sleepTimeMillis = 600;
     long initialDelayMillis = 300;
     long delayMillis = 500;
     long tStartMillis = System.currentTimeMillis();
@@ -262,7 +262,7 @@ public class ScheduleWithFixedDelayTest {
   }
 
   @Test
-  public void testRepetiveWithTotalCount() {
+  public void testRepetitiveWithTotalCount() {
     final AtomicInteger counter = new AtomicInteger();
     Jobs.getJobManager().schedule(() -> {
           counter.incrementAndGet();
@@ -274,7 +274,7 @@ public class ScheduleWithFixedDelayTest {
   }
 
   @Test
-  public void testRepetiveWithEndTime() {
+  public void testRepetitiveWithEndTime() {
     final AtomicInteger counter = new AtomicInteger();
     Jobs.getJobManager().schedule(() -> {
           counter.incrementAndGet();

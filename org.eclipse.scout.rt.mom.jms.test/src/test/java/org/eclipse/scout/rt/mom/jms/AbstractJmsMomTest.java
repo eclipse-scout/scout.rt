@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -99,7 +99,7 @@ public abstract class AbstractJmsMomTest {
       cancelJobs();
     }
     finally {
-      // remember used used brokers here because they might be removed after mom.destroy()
+      // remember used brokers here because they might be removed after mom.destroy()
       // but it is necessary to wait for broker stop completion later because stopping is executed asynchronously.
       List<BrokerService> brokers = new ArrayList<>(BrokerRegistry.getInstance().getBrokers().values());
       if (m_mom != null) {
@@ -211,7 +211,7 @@ public abstract class AbstractJmsMomTest {
           .toFilter(), false);
       long t0 = System.nanoTime();
       try {
-        Jobs.getJobManager().awaitDone(testJobsFilter, 30, TimeUnit.SECONDS);
+        Jobs.getJobManager().awaitDone(jmsJobsFilter, 30, TimeUnit.SECONDS);
         LOG.info("All subscriber jobs have finished after {} ms", StringUtility.formatNanos(System.nanoTime() - t0));
       }
       catch (TimedOutError e) {
