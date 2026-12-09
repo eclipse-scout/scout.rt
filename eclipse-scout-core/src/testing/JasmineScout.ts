@@ -11,7 +11,7 @@ import {
   AbortError, AdapterData, AjaxError, App, arrays, Deferred, Desktop, FullModelOf, HtmlEnvironment, InitModelOf, JsonErrorResponse, ModelAdapter, ModelOf, ObjectIdProvider, PermissionCollectionType, RemoteEvent, RemoteRequest,
   RemoteResponse, scout, Session, SessionStartupResponse, uiNotifications, uiPreferences, Widget, WidgetModel
 } from '../index';
-import {jasmineScoutMatchers, JasmineScoutUtil, LocaleSpecHelper, SpecUiPreferencesStore, TestingApp, UiNotificationsMock} from './index';
+import {jasmineScoutMatchers, JasmineScoutUtil, LocaleSpecHelper, SpecUiPreferencesStore, SystemsMock, TestingApp, UiNotificationsMock} from './index';
 import 'jasmine-jquery';
 import $ from 'jquery';
 
@@ -304,6 +304,7 @@ export const JasmineScout = {
       JasmineScoutUtil.mockRestCall('api/permissions', {type: PermissionCollectionType.ALL});
       JasmineScoutUtil.mockRestCall('api/codes', {});
       UiNotificationsMock.register(); // Disable endless unsuccessful polling in specs if a component subscribes for ui notifications
+      SystemsMock.register(); // Disable cancellation by default
     });
     await new AppClass().init();
 
