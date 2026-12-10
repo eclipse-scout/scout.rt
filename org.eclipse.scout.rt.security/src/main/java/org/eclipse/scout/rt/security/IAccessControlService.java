@@ -26,7 +26,7 @@ import org.eclipse.scout.rt.platform.service.IService;
 public interface IAccessControlService extends IService {
 
   /**
-   * @return {@link User} object for the provided {@link Subject}
+   * @return read-only {@link User} object for the provided {@link Subject}.
    */
   User getUser(Subject subject);
 

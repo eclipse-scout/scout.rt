@@ -9,18 +9,12 @@
  */
 package org.eclipse.scout.rt.shared;
 
-import java.util.concurrent.TimeUnit;
-
 import javax.security.auth.Subject;
 
-import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.Platform;
-import org.eclipse.scout.rt.platform.config.AbstractBinaryConfigProperty;
 import org.eclipse.scout.rt.platform.config.AbstractBooleanConfigProperty;
-import org.eclipse.scout.rt.platform.config.AbstractPositiveLongConfigProperty;
 import org.eclipse.scout.rt.platform.config.AbstractStringConfigProperty;
 import org.eclipse.scout.rt.platform.config.AbstractSubjectConfigProperty;
-import org.eclipse.scout.rt.platform.security.SecurityUtility;
 import org.eclipse.scout.rt.platform.text.TEXTS;
 import org.eclipse.scout.rt.platform.util.StringUtility;
 import org.eclipse.scout.rt.shared.services.common.text.dev.TextKeyTextProviderService;
@@ -28,36 +22,6 @@ import org.eclipse.scout.rt.shared.services.common.text.dev.TextKeyTextProviderS
 public final class SharedConfigProperties {
 
   private SharedConfigProperties() {
-  }
-
-  public static class AuthTokenPrivateKeyProperty extends AbstractBinaryConfigProperty {
-
-    @Override
-    public String getKey() {
-      return "scout.auth.privateKey";
-    }
-
-    @Override
-    @SuppressWarnings("findbugs:VA_FORMAT_STRING_USES_NEWLINE")
-    public String description() {
-      return String.format("Specifies the Base64 encoded private key for signing requests from the UI server to the backend server. By validating the signature the server can ensure the request is trustworthy.\n" +
-          "New public-private-key-pairs can be created by invoking the class '%s' on the command line.", SecurityUtility.class.getName());
-    }
-  }
-
-  public static class AuthTokenPublicKeyProperty extends AbstractBinaryConfigProperty {
-
-    @Override
-    public String getKey() {
-      return "scout.auth.publicKey";
-    }
-
-    @Override
-    @SuppressWarnings("findbugs:VA_FORMAT_STRING_USES_NEWLINE")
-    public String description() {
-      return String.format("Specifies the Base64 encoded public key used to validate signed requests on the backend server. The public key must match the private key stored in the property '%s' on the UI server.\n" +
-          "New public-private-key-pairs can be created by invoking the class '%s' on the command line.", BEANS.get(AuthTokenPrivateKeyProperty.class).getKey(), SecurityUtility.class.getName());
-    }
   }
 
   public static class LoadWebResourcesFromFilesystemConfigProperty extends AbstractBooleanConfigProperty {
@@ -77,25 +41,6 @@ public final class SharedConfigProperties {
           "If true, the resources will be searched in modules that follow the Scout naming conventions (e.g. name.ui.app.dev, name.ui.app, name.ui) on the local filesystem first and (if not found) on the classpath second. " +
           "If false, the resources are searched on the Java classpath only. " +
           "By default this property is true in dev mode and false otherwise.";
-    }
-  }
-
-  public static class AuthTokenTimeToLiveProperty extends AbstractPositiveLongConfigProperty {
-
-    @Override
-    public Long getDefaultValue() {
-      return TimeUnit.MINUTES.toMillis(10);
-    }
-
-    @Override
-    public String description() {
-      return "Number of milliseconds a signature on a request from the UI server to the backend server is valid (TTL for the authentication token). If a request is not received within this time, it is rejected.\n"
-          + "By default this property is set to 10 minutes.";
-    }
-
-    @Override
-    public String getKey() {
-      return "scout.auth.tokenTtl";
     }
   }
 

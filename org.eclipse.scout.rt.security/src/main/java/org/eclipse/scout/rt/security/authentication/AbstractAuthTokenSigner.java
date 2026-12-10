@@ -7,44 +7,41 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-package org.eclipse.scout.rt.shared.authentication;
+package org.eclipse.scout.rt.security.authentication;
 
-import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import javax.security.auth.Subject;
 
 import org.eclipse.scout.rt.platform.ApplicationScoped;
 import org.eclipse.scout.rt.platform.BEANS;
+import org.eclipse.scout.rt.platform.config.AbstractPositiveLongConfigProperty;
 import org.eclipse.scout.rt.platform.config.CONFIG;
 import org.eclipse.scout.rt.platform.security.JwtPrincipal;
 import org.eclipse.scout.rt.platform.security.SamlPrincipal;
-import org.eclipse.scout.rt.platform.security.SecurityUtility;
 import org.eclipse.scout.rt.platform.security.User;
 import org.eclipse.scout.rt.platform.util.CollectionUtility;
 import org.eclipse.scout.rt.platform.util.StringUtility;
-import org.eclipse.scout.rt.shared.SharedConfigProperties.AuthTokenPrivateKeyProperty;
-import org.eclipse.scout.rt.shared.SharedConfigProperties.AuthTokenTimeToLiveProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Used to sign authentication tokens and may fill default values.
+ * Abstract implementation of a {@code DefaultAuthToken} signer, creating a signature for the auth token data.
+ *
+ * @see #signature(DefaultAuthToken)
  */
 @ApplicationScoped
-public class DefaultAuthTokenSigner {
-  private static final Logger LOG = LoggerFactory.getLogger(DefaultAuthTokenSigner.class);
+public abstract class AbstractAuthTokenSigner {
+
+  private static final Logger LOG = LoggerFactory.getLogger(AbstractAuthTokenSigner.class);
 
   public static final String JWT_IDENTIFIER = "jwt";
   public static final String SAML_IDENTIFIER = "saml";
 
   protected long getTokenTimeToLive() {
     return CONFIG.getPropertyValue(AuthTokenTimeToLiveProperty.class);
-  }
-
-  protected byte[] getPrivateKey() {
-    return CONFIG.getPropertyValue(AuthTokenPrivateKeyProperty.class);
   }
 
   protected String getDefaultUserId() {
@@ -54,9 +51,7 @@ public class DefaultAuthTokenSigner {
   /**
    * @return true if enabled
    */
-  public boolean isEnabled() {
-    return getPrivateKey() != null;
-  }
+  public abstract boolean isEnabled();
 
   /**
    * Creates new token, sets {@link DefaultAuthToken#getUserId()} to user id of current subject and signs token.
@@ -130,7 +125,27 @@ public class DefaultAuthTokenSigner {
     return token;
   }
 
-  protected byte[] signature(DefaultAuthToken token) {
-    return SecurityUtility.createSignature(getPrivateKey(), token.write(false).getBytes(StandardCharsets.UTF_8));
+  /**
+   * @return signature for given {@code token}
+   */
+  protected abstract byte[] signature(DefaultAuthToken token);
+
+  public static class AuthTokenTimeToLiveProperty extends AbstractPositiveLongConfigProperty {
+
+    @Override
+    public Long getDefaultValue() {
+      return TimeUnit.MINUTES.toMillis(10);
+    }
+
+    @Override
+    public String description() {
+      return "Number of milliseconds a signature on a request for server to server communication (e.g. UI server to backend server) is valid (TTL for the authentication token). "
+          + "If a request is not received within this time, it is rejected.\nBy default this property is set to 10 minutes.";
+    }
+
+    @Override
+    public String getKey() {
+      return "scout.auth.tokenTtl";
+    }
   }
 }

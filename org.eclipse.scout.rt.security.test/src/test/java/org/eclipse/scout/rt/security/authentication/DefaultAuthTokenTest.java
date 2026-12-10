@@ -1,81 +1,43 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * SPDX-License-Identifier: EPL-2.0
+ * AI Disclosure: This file was partially AI-generated.
+ * The AI-generated portions are made available under CC0-1.0
+ * and not subject to the project's licence.
+ *
+ * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
  */
-package org.eclipse.scout.rt.shared.servicetunnel.http;
+package org.eclipse.scout.rt.security.authentication;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.*;
 
 import java.security.Principal;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.eclipse.scout.rt.platform.BEANS;
-import org.eclipse.scout.rt.platform.BeanMetaData;
-import org.eclipse.scout.rt.platform.IBean;
-import org.eclipse.scout.rt.platform.Replace;
 import org.eclipse.scout.rt.platform.security.JwtPrincipal;
-import org.eclipse.scout.rt.platform.security.KeyPairBytes;
 import org.eclipse.scout.rt.platform.security.SamlPrincipal;
 import org.eclipse.scout.rt.platform.security.SecurityUtility;
 import org.eclipse.scout.rt.platform.security.SimplePrincipal;
 import org.eclipse.scout.rt.platform.util.CollectionUtility;
-import org.eclipse.scout.rt.shared.SharedConfigProperties.AuthTokenPrivateKeyProperty;
-import org.eclipse.scout.rt.shared.SharedConfigProperties.AuthTokenPublicKeyProperty;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthToken;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenPrincipalProducer;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenSigner;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenVerifier;
-import org.eclipse.scout.rt.testing.platform.BeanTestingHelper;
+import org.eclipse.scout.rt.security.authentication.DefaultAuthTokenSigner.AuthTokenKeyProperty;
+import org.eclipse.scout.rt.testing.platform.mock.MockConfigPropertyRule;
 import org.eclipse.scout.rt.testing.platform.runner.PlatformTestRunner;
-import org.junit.AfterClass;
 import org.junit.Assert;
-import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(PlatformTestRunner.class)
 public class DefaultAuthTokenTest {
-  private static KeyPairBytes s_pair;
-  private static List<IBean<?>> s_beans;
 
-  @Replace
-  private static class AuthTokenPrivateKeyPropertyEx extends AuthTokenPrivateKeyProperty {
-    @Override
-    public byte[] getValue(String namespace) {
-      return s_pair.getPrivateKey();
-    }
-  }
-
-  @Replace
-  private static class AuthTokenPublicKeyPropertyEx extends AuthTokenPublicKeyProperty {
-    @Override
-    public byte[] getValue(String namespace) {
-      return s_pair.getPublicKey();
-    }
-  }
-
-  @BeforeClass
-  public static void beforeClass() {
-    s_beans = new ArrayList<>();
-    s_pair = SecurityUtility.generateKeyPair();
-    s_beans.addAll(BeanTestingHelper.get().registerBeans(
-        new BeanMetaData(AuthTokenPrivateKeyProperty.class).withApplicationScoped(true).withInitialInstance(new AuthTokenPrivateKeyPropertyEx()),
-        new BeanMetaData(AuthTokenPublicKeyProperty.class).withApplicationScoped(true).withInitialInstance(new AuthTokenPublicKeyPropertyEx())));
-  }
-
-  @AfterClass
-  public static void afterClass() {
-    BeanTestingHelper.get().unregisterBeans(s_beans);
-    s_beans = null;
-  }
+  @Rule
+  public MockConfigPropertyRule<byte[]> m_authTokenKeyPropertyRule = new MockConfigPropertyRule<>(AuthTokenKeyProperty.class, SecurityUtility.createRandomBytes(32));
 
   @Test
   public void testEnabled() {
@@ -106,6 +68,17 @@ public class DefaultAuthTokenTest {
     Assert.assertEquals(t.getUserId(), t3.getUserId());
     Assert.assertEquals(t.getValidUntil(), t3.getValidUntil());
     Assert.assertFalse(verifier.verify(t3));
+  }
+
+  @Test
+  public void testWrongKey() {
+    DefaultAuthToken t = BEANS.get(DefaultAuthTokenSigner.class).sign(BEANS.get(DefaultAuthToken.class).withUserId("foo"));
+    DefaultAuthTokenVerifier verifier = BEANS.get(DefaultAuthTokenVerifier.class);
+    assertTrue(verifier.verify(t));
+
+    m_authTokenKeyPropertyRule.setValue(SecurityUtility.createRandomBytes(32));
+    assertFalse(verifier.verify(t));
+    assertFalse(verifier.verify(BEANS.get(DefaultAuthToken.class).read(t.toString())));
   }
 
   @Test
@@ -153,9 +126,9 @@ public class DefaultAuthTokenTest {
 
   @Test
   public void testWithCustomArgsOfJwtPrincipal() {
-    String idToken = IntStream.range(0, 1227).mapToObj(i -> "a").collect(Collectors.joining());
-    String accessToken = IntStream.range(0, 2100).mapToObj(i -> "b").collect(Collectors.joining());
-    String refreshToken = IntStream.range(0, 1094).mapToObj(i -> "c").collect(Collectors.joining());
+    String idToken = IntStream.range(0, 1227).mapToObj(_ -> "a").collect(Collectors.joining());
+    String accessToken = IntStream.range(0, 2100).mapToObj(_ -> "b").collect(Collectors.joining());
+    String refreshToken = IntStream.range(0, 1094).mapToObj(_ -> "c").collect(Collectors.joining());
 
     DefaultAuthToken t1 = BEANS.get(DefaultAuthTokenSigner.class).sign(BEANS.get(DefaultAuthToken.class).withUserId("foo").withCustomArgs("jwt", idToken, accessToken, refreshToken));
     String header = t1.toString();
