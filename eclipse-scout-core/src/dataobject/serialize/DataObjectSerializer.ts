@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {Constructor, DataObjectInventory, dataObjects, DoValueMetaData, doValueMetaData, InitModelOf, ObjectFactory, ObjectModel, objects, ObjectWithType, Predicate, scout} from '../../index';
+import {Constructor, DataObjectInventory, dataObjects, dates, DoValueMetaData, doValueMetaData, InitModelOf, ObjectFactory, ObjectModel, objects, ObjectWithType, Predicate, scout} from '../../index';
 
 export class DataObjectSerializer implements DataObjectSerializerModel, ObjectWithType {
   declare model: DataObjectSerializerModel;
@@ -28,15 +28,18 @@ export class DataObjectSerializer implements DataObjectSerializerModel, ObjectWi
   }
 
   serialize(value: any, valueMetaData?: DoValueMetaData): any {
+    if (objects.isPrimitive(value)) {
+      return value;
+    }
+    if (value instanceof Date) {
+      return dates.toJsonDate(value);
+    }
     this._cycleDetector.push(value);
     try {
       const serializer = dataObjects.serializers.find(s => s.canSerialize(value, valueMetaData));
       if (serializer) {
         // use custom serializer
         return serializer.serialize(value, valueMetaData, this);
-      }
-      if (objects.isNullOrUndefined(value)) {
-        return value;
       }
       if (objects.isObject(value)) {
         // nested object
@@ -51,22 +54,26 @@ export class DataObjectSerializer implements DataObjectSerializerModel, ObjectWi
   protected _serializeObject(value: any, metaData?: DoValueMetaData): any {
     const constructor = doValueMetaData.chooseDataObjectType(value, metaData);
     const serialized: any = {};
-    const proto = constructor ? Object.getPrototypeOf(constructor).prototype : null;
+    // the data types of a subclass instance, e.g. created by an object factory (replacement)
+    const proto = constructor && value instanceof constructor ? Object.getPrototypeOf(value) : constructor?.prototype ?? null;
     const retainTypeVersion = this.retainTypeVersion(value);
-    Object.keys(value)
-      .filter(key => key !== 'objectType' /* Scout JS internal property */)
-      .filter(key => retainTypeVersion || key !== dataObjects._TYPE_VERSION_ATTRIBUTE_NAME)
-      .forEach(key => {
-        const convertedValue = this._convertFieldValue(proto, key, value[key]);
-        if (convertedValue !== undefined) {
-          serialized[key] = convertedValue;
-        }
-      });
+    for (const key of Object.keys(value)) {
+      if (key === 'objectType' /* Scout JS internal property */ || (!retainTypeVersion && key === dataObjects._TYPE_VERSION_ATTRIBUTE_NAME)) {
+        continue;
+      }
+      const convertedValue = this._convertFieldValue(proto, key, value[key]);
+      if (convertedValue !== undefined) {
+        serialized[key] = convertedValue;
+      }
+    }
     this._writeJsonType(serialized, constructor);
     return serialized;
   }
 
   protected _convertFieldValue(proto: object, fieldName: string, value: any): any {
+    if (objects.isPrimitive(value)) {
+      return value;
+    }
     this._cycleDetector.pushAttributeName(fieldName);
     const fieldMetaData = doValueMetaData.getFieldMetaData(proto, fieldName);
     const result = this.serialize(value, fieldMetaData);
@@ -100,7 +107,8 @@ export interface DataObjectSerializerModel extends ObjectModel<DataObjectSeriali
 }
 
 export class DoSerializerCycleDetector {
-  protected _stack = [];
+  /** The objects currently being serialized: the value being serialized and the objects containing it. */
+  protected _ancestors = new Set<any>();
   protected _attributeNames: string[] = [];
 
   push(value: any) {
@@ -111,21 +119,20 @@ export class DoSerializerCycleDetector {
       const path = '[' + this._attributeNames.join(',') + ']';
       throw new Error(`Unable to serialize object. Reference cycle detected. Attribute path: ${path}`);
     }
-    this._stack.push(value);
+    this._ancestors.add(value);
   }
 
   pop(value: any) {
     if (!this._canHaveChildren(value)) {
       return;
     }
-    const removed = this._stack.pop();
-    if (removed !== value) {
-      throw new Error(`Asymmetric use of cycle detector. Expected pop for '${removed}' but was '${value}'.`);
+    if (!this._ancestors.delete(value)) {
+      throw new Error(`Asymmetric use of cycle detector. Pop for '${value}' which has not been pushed.`);
     }
   }
 
   contains(value: any) {
-    return this._stack.indexOf(value) >= 0;
+    return this._ancestors.has(value);
   }
 
   pushAttributeName(attributeName: string) {

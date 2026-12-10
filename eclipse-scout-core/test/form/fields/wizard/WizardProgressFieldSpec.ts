@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -56,8 +56,8 @@ describe('WizardProgressField', () => {
       expect($steps.eq(0).hasClass('action-enabled')).toBe(false);
       expect($steps.eq(1).hasClass('action-enabled')).toBe(true);
 
-      $steps.eq(0).click();
-      $steps.eq(1).click();
+      $steps[0]?.click();
+      $steps[1]?.click();
       expect(field._onStepClick).toHaveBeenCalledTimes(1);
       expect(_onStepClickSpy.calls.first().args[0].currentTarget).toBe($steps[1]);
 
@@ -66,8 +66,8 @@ describe('WizardProgressField', () => {
       expect($steps.eq(1).hasClass('action-enabled')).toBe(false);
 
       _onStepClickSpy.calls.reset();
-      $steps.eq(0).click();
-      $steps.eq(1).click();
+      $steps[0]?.click();
+      $steps[1]?.click();
       expect(field._onStepClick).toHaveBeenCalledTimes(1);
       expect(_onStepClickSpy.calls.first().args[0].currentTarget).toBe($steps[0]);
     });

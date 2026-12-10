@@ -636,6 +636,74 @@ describe('Table', () => {
       });
       table.updateRowOrder([row2, row1, row0]);
     });
+
+    it('correct DOM order for newly inserted rows', () => {
+      table.render();
+      expect(table.rows.length).toBe(3);
+      let newRows = [helper.createModelRow(null, helper.createModelCells(2)), helper.createModelRow(null, helper.createModelCells(2))];
+
+      // Insert new rows and switch rows 0 and 1
+      table.insertRows(newRows);
+      let orderedRows = [table.rows[1], table.rows[0], table.rows[3], table.rows[4], table.rows[2]];
+      table.updateRowOrder(orderedRows);
+
+      // Check if rows were inserted
+      expect(table.rows.length).toBe(5);
+
+      // Check if order in the DOM is correct
+      // Note: in a previous version of this test we checked if an animation was playing for certain DOM nodes,
+      // but we must disable jQuery animations completely during test execution, otherwise test will fail, since
+      // the complete/done function is scheduled and executed to a time when the test that started the animation
+      // is already finished. So this will lead to unpredictable failures.
+      let uiOrderedRows = [],
+        $row;
+      table.$rows().each(function() {
+        $row = $(this);
+        uiOrderedRows.push($row.data('row'));
+      });
+      expect(orderedRows).toEqual(uiOrderedRows);
+    });
+
+    it('removes the cell tooltip', () => {
+      expect(table.rows.length).toBe(3);
+
+      table.rows[0].cells[0].tooltipText = 'My Tooltip';
+      table.render();
+
+      let tooltipSupport = table.$data.data('tooltipSupport');
+      expect(tooltipSupport).toBeTruthy();
+      expect(tooltipSupport.tooltip).toBe(null);
+
+      JQueryTesting.triggerMouseEnter(table.rows[0].$row.find('.table-cell').eq(0));
+      jasmine.clock().tick(2000);
+      expect(tooltipSupport.tooltip).toBeTruthy();
+      expect(tooltipSupport.tooltip.text).toBe('My Tooltip');
+
+      // Set a new order -> rows are re-created and the tooltip is closed
+      let $firstRow = table.rows[0].$row;
+      table.updateRowOrder([table.rows[2], table.rows[1], table.rows[0]]);
+
+      expect(table.rows.length).toBe(3);
+      expect(table.rows[0].$row[0]).not.toBe($firstRow[0]);
+      expect(table.rows[2].$row[0]).not.toBe($firstRow[0]);
+      expect(tooltipSupport.tooltip).toBeFalsy();
+
+      // -----
+
+      JQueryTesting.triggerMouseEnter(table.rows[2].$row.find('.table-cell').eq(0));
+      jasmine.clock().tick(2000);
+      expect(tooltipSupport.tooltip).toBeTruthy();
+      expect(tooltipSupport.tooltip.text).toBe('My Tooltip');
+
+      // Set the same order -> should still re-create the rows (because e.g. aggregated rows have changed) and therefore close the tooltip
+      $firstRow = table.rows[0].$row;
+      table.updateRowOrder([table.rows[0], table.rows[1], table.rows[2]]);
+
+      expect(table.rows.length).toBe(3);
+      expect(table.rows[0].$row[0]).not.toBe($firstRow[0]);
+      expect(table.rows[2].$row[0]).not.toBe($firstRow[0]);
+      expect(tooltipSupport.tooltip).toBeFalsy();
+    });
   });
 
   describe('checkRow', () => {
@@ -2733,86 +2801,6 @@ describe('Table', () => {
 
   });
 
-  describe('updateRowOrder', () => {
-    let model, table, row0, row1, row2;
-
-    beforeEach(() => {
-      model = helper.createModelFixture(2, 3);
-      table = helper.createTable(model);
-      row0 = model.rows[0];
-      row1 = model.rows[1];
-      row2 = model.rows[2];
-    });
-
-    it('correct DOM order for newly inserted rows', () => {
-      table.render();
-      expect(table.rows.length).toBe(3);
-      let newRows = [helper.createModelRow(null, helper.createModelCells(2)), helper.createModelRow(null, helper.createModelCells(2))];
-
-      // Insert new rows and switch rows 0 and 1
-      table.insertRows(newRows);
-      let orderedRows = [table.rows[1], table.rows[0], table.rows[3], table.rows[4], table.rows[2]];
-      table.updateRowOrder(orderedRows);
-
-      // Check if rows were inserted
-      expect(table.rows.length).toBe(5);
-
-      // Check if order in the DOM is correct
-      // Note: in a previous version of this test we checked if an animation was playing for certain DOM nodes,
-      // but we must disable jQuery animations completely during test execution, otherwise test will fail, since
-      // the complete/done function is scheduled and executed to a time when the test that started the animation
-      // is already finished. So this will lead to unpredictable failures.
-      let uiOrderedRows = [],
-        $row;
-      table.$rows().each(function() {
-        $row = $(this);
-        uiOrderedRows.push($row.data('row'));
-      });
-      expect(orderedRows).toEqual(uiOrderedRows);
-    });
-
-    it('removes the cell tooltip', () => {
-      expect(table.rows.length).toBe(3);
-
-      table.rows[0].cells[0].tooltipText = 'My Tooltip';
-      table.render();
-
-      let tooltipSupport = table.$data.data('tooltipSupport');
-      expect(tooltipSupport).toBeTruthy();
-      expect(tooltipSupport.tooltip).toBe(null);
-
-      JQueryTesting.triggerMouseEnter(table.rows[0].$row.find('.table-cell').eq(0));
-      jasmine.clock().tick(2000);
-      expect(tooltipSupport.tooltip).toBeTruthy();
-      expect(tooltipSupport.tooltip.text).toBe('My Tooltip');
-
-      // Set a new order -> rows are re-created and the tooltip is closed
-      let $firstRow = table.rows[0].$row;
-      table.updateRowOrder([table.rows[2], table.rows[1], table.rows[0]]);
-
-      expect(table.rows.length).toBe(3);
-      expect(table.rows[0].$row[0]).not.toBe($firstRow[0]);
-      expect(table.rows[2].$row[0]).not.toBe($firstRow[0]);
-      expect(tooltipSupport.tooltip).toBeFalsy();
-
-      // -----
-
-      JQueryTesting.triggerMouseEnter(table.rows[2].$row.find('.table-cell').eq(0));
-      jasmine.clock().tick(2000);
-      expect(tooltipSupport.tooltip).toBeTruthy();
-      expect(tooltipSupport.tooltip.text).toBe('My Tooltip');
-
-      // Set the same order -> should still re-create the rows (because e.g. aggregated rows have changed) and therefore close the tooltip
-      $firstRow = table.rows[0].$row;
-      table.updateRowOrder([table.rows[0], table.rows[1], table.rows[2]]);
-
-      expect(table.rows.length).toBe(3);
-      expect(table.rows[0].$row[0]).not.toBe($firstRow[0]);
-      expect(table.rows[2].$row[0]).not.toBe($firstRow[0]);
-      expect(tooltipSupport.tooltip).toBeFalsy();
-    });
-  });
-
   describe('initColumns', () => {
 
     it('table is available in _init', () => {
@@ -2984,7 +2972,6 @@ describe('Table', () => {
       table.render();
       expect(table.viewRangeRendered).toEqual(new Range(0, 1));
 
-      let $colHeaders = table.header.findHeaderItems();
       let $rows = table.$rows();
       let $cells0 = $rows.eq(0).find('.table-cell');
 
@@ -2997,7 +2984,7 @@ describe('Table', () => {
       table.updateColumnOrder([column2, column0, column1]);
 
       // Check column header order
-      $colHeaders = table.header.findHeaderItems();
+      let $colHeaders = table.header.findHeaderItems();
       expect($colHeaders.length).toBe(3);
       expect($colHeaders.eq(0).data('column')).toBe(column2);
       expect($colHeaders.eq(1).data('column')).toBe(column0);
@@ -3139,8 +3126,6 @@ describe('Table', () => {
       column0 = table.columns[0];
       column1 = table.columns[1];
       column2 = table.columns[2];
-      let column3 = table.columns[3];
-
       column0 = helper.createModelColumn('test');
       column0.id = model.columns[0].id;
       column1 = helper.createModelColumn('test');
@@ -3148,7 +3133,7 @@ describe('Table', () => {
       column1.id = model.columns[1].id;
       column2 = helper.createModelColumn('<b>test</b>');
       column2.id = model.columns[2].id;
-      column3 = helper.createModelColumn('<b>test</b>');
+      let column3 = helper.createModelColumn('<b>test</b>');
       column3.headerHtmlEnabled = true;
       column3.id = model.columns[3].id;
       table.updateColumnHeaders([column0, column1, column2, column3]);
@@ -3575,14 +3560,14 @@ describe('Table', () => {
 
         // Move rows C and D up
         rows = [table.rows[1], table.rows[3]];
-        movedRows = table.moveRowsUpOrDown(rows, 'up');
+        table.moveRowsUpOrDown(rows, 'up');
         expect(table.rows[0].cells[0].text).toBe('C');
         expect(table.rows[1].cells[0].text).toBe('B');
         expect(table.rows[2].cells[0].text).toBe('D');
         expect(table.rows[3].cells[0].text).toBe('A');
 
         // Move rows up again (no effect, relative distance between rows should be preserved)
-        movedRows = table.moveRowsUpOrDown(rows, 'up');
+        table.moveRowsUpOrDown(rows, 'up');
         expect(table.rows[0].cells[0].text).toBe('C');
         expect(table.rows[1].cells[0].text).toBe('B');
         expect(table.rows[2].cells[0].text).toBe('D');
@@ -3645,14 +3630,14 @@ describe('Table', () => {
 
         // Move rows A and B down
         rows = [table.rows[0], table.rows[2]];
-        movedRows = table.moveRowsUpOrDown(rows, 'down');
+        table.moveRowsUpOrDown(rows, 'down');
         expect(table.rows[0].cells[0].text).toBe('D');
         expect(table.rows[1].cells[0].text).toBe('A');
         expect(table.rows[2].cells[0].text).toBe('C');
         expect(table.rows[3].cells[0].text).toBe('B');
 
         // Move rows down again (no effect, relative distance between rows should be preserved)
-        movedRows = table.moveRowsUpOrDown(rows, 'down');
+        table.moveRowsUpOrDown(rows, 'down');
         expect(table.rows[0].cells[0].text).toBe('D');
         expect(table.rows[1].cells[0].text).toBe('A');
         expect(table.rows[2].cells[0].text).toBe('C');
@@ -4656,16 +4641,16 @@ describe('Table', () => {
 
       let $headerColumns = table.header.$container.find('.table-header-item').not('.filler');
       expect($headerColumns.length).toBeGreaterThan(0);
-      $headerColumns.each((index, $headerColumn) => {
-        expect($headerColumn).toHaveAttr('role', 'columnheader');
-        expect($headerColumn).not.toHaveAttr('role', 'none');
+      $headerColumns.each((index, headerColumn) => {
+        expect(headerColumn).toHaveAttr('role', 'columnheader');
+        expect(headerColumn).not.toHaveAttr('role', 'none');
       });
 
       let $headerColumnSeparators = table.header.$container.find('.table-header-resize');
       expect($headerColumnSeparators.length).toBeGreaterThan(0);
-      $headerColumnSeparators.each((index, $headerColumnSeparator) => {
-        expect($headerColumnSeparator).toHaveAttr('role', 'none');
-        expect($headerColumnSeparator).not.toHaveAttr('role', 'columnheader');
+      $headerColumnSeparators.each((index, headerColumnSeparator) => {
+        expect(headerColumnSeparator).toHaveAttr('role', 'none');
+        expect(headerColumnSeparator).not.toHaveAttr('role', 'columnheader');
       });
     });
 

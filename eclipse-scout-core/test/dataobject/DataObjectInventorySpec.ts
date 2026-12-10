@@ -39,6 +39,7 @@ describe('DataObjectInventory', () => {
   }
 
   beforeEach(() => {
+    ObjectFactory.get().registerNamespace('scout', {SpecDo, Spec2Do}, {allowedReplacements: ['scout.SpecDo', 'scout.Spec2Do']});
     inventory = new SpecDataObjectInventory();
   });
 
@@ -67,7 +68,6 @@ describe('DataObjectInventory', () => {
   });
 
   it('register with objectType auto detection works', () => {
-    ObjectFactory.get().registerNamespace('scout', {SpecDo}, {allowedReplacements: ['scout.SpecDo']});
     expect(inventory.add(SpecDo, 'scout.Spec')).toBeTrue(); // objectType is detected from ObjectFactory
     expectInventorySize(1);
     expectSpecDoInRegistry();
@@ -76,14 +76,12 @@ describe('DataObjectInventory', () => {
   });
 
   it('register constructor only works', () => {
-    ObjectFactory.get().registerNamespace('scout', {SpecDo}, {allowedReplacements: ['scout.SpecDo']});
     expect(inventory.add(SpecDo)).toBeTrue(); // objectType is detected from ObjectFactory, typeName from decorator
     expectInventorySize(1);
     expectSpecDoInRegistry();
   });
 
   it('register constructor only without decorator works', () => {
-    ObjectFactory.get().registerNamespace('scout', {Spec2Do}, {allowedReplacements: ['scout.Spec2Do']});
     expect(inventory.add(Spec2Do)).toBeTrue(); // objectType is detected from ObjectFactory, typeName from constructor
     expectInventorySize(1);
     expect(inventory.toConstructor('scout.Spec2')).toBe(Spec2Do);

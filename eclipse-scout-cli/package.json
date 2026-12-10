@@ -10,9 +10,9 @@
   },
   "license": "EPL-2.0",
   "engines": {
-    "node": ">=24.12.0",
-    "npm": ">=11.6.2",
-    "pnpm": ">=10.26.1"
+    "node": ">=26.14.0",
+    "npm": ">=11.21.3",
+    "pnpm": ">=12.25.1"
   },
   "keywords": [
     "scout",
@@ -36,41 +36,27 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "esbuild": "0.27.2",
-    "@babel/core": "7.28.5",
-    "@babel/preset-env": "7.28.5",
-    "babel-loader": "10.0.0",
-    "typescript": "5.9.3",
-    "ts-loader": "9.5.4",
-    "copy-webpack-plugin": "13.0.1",
-    "css-loader": "7.1.2",
-    "jasmine-core": "5.13.0",
-    "jasmine-jquery": "2.1.1",
-    "jquery": "3.7.1",
-    "karma": "6.4.4",
-    "karma-chrome-launcher": "3.2.0",
-    "karma-jasmine": "5.1.0",
-    "karma-jasmine-ajax": "0.1.13",
-    "@metahub/karma-jasmine-jquery": "4.0.1",
-    "@eclipse-scout/karma-jasmine-scout": ">=27.1.0-snapshot <27.1.0",
+    "typescript": "7.1.1-rc",
+    "@rspack/core": "2.3.6",
+    "@swc/helpers": "0.5.24",
+    "jasmine-ajax": "5.0.0",
+    "jasmine-browser-runner": "5.0.0",
+    "jasmine-core": "7.0.2",
+    "jquery": "4.1.0",
+    "serve-static": "2.2.1",
+    "sourcemapped-stacktrace": "1.1.11",
     "@eclipse-scout/tsconfig": ">=27.1.0-snapshot <27.1.0",
-    "karma-jasmine-html-reporter": "2.1.0",
-    "karma-junit-reporter": "2.0.1",
-    "karma-webpack": "5.0.1",
-    "less": "4.5.1",
-    "less-loader": "12.3.0",
-    "mini-css-extract-plugin": "2.9.4",
-    "css-minimizer-webpack-plugin": "7.0.4",
-    "terser-webpack-plugin": "5.3.16",
-    "webpack": "5.104.1",
+    "less": "4.9.1",
+    "less-loader": "13.1.1",
+    "magic-string": "1.4.5",
     "yargs-parser": "22.0.0",
-    "fork-ts-checker-webpack-plugin": "9.1.0",
-    "fork-ts-checker-notifier-webpack-plugin": "9.0.0",
-    "@cyclonedx/webpack-plugin": "5.2.4",
-    "karma-sourcemap-loader": "0.4.0"
+    "@cyclonedx/cyclonedx-library": "10.5.1",
+    "normalize-package-data": "9.0.0",
+    "packageurl-js": "2.0.1",
+    "spdx-expression-parse": "5.0.0"
   },
   "devDependencies": {
-    "@eclipse-scout/releng": "~26.2.0"
+    "@eclipse-scout/releng": "~27.1.0"
   },
   "bin": {
     "scout-scripts": "./bin/scout-scripts.js"

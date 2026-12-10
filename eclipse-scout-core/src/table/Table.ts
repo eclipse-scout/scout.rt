@@ -1532,7 +1532,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
    * Sets the sortIndex of the given column and its siblings.
    */
   protected _updateSortIndexForColumn(column: Column<any>, multiSort: boolean) {
-    let sortIndex = -1;
+    let sortIndex: number;
     if (multiSort) {
       // if not already sorted set the appropriate sort index (check for sortIndex necessary if called by _onColumnHeadersUpdated)
       if (!column.sortActive || column.sortIndex === -1) {
@@ -4471,14 +4471,14 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
   protected _order$Rows($rows?: JQuery): JQuery {
     // Find rows using jquery because this.filteredRows() may be empty but there may be $rows which are getting removed by animation
     $rows = $rows || this.$rows();
-    return $rows.sort((elem1, elem2) => {
+    return $($rows.toArray().sort((elem1, elem2) => {
       let $row1 = $(elem1),
         $row2 = $(elem2),
         row1 = $row1.data('row') as TableRow,
         row2 = $row2.data('row') as TableRow;
 
       return this.rows.indexOf(row1) - this.rows.indexOf(row2);
-    });
+    }));
   }
 
   protected _order$AggregateRows($rows?: JQuery) {
@@ -4992,7 +4992,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
     if (visibleNewPos === visibleOldPos) {
       return visibleNewPos;
     }
-    let fixedColumnIndex = -1;
+    let fixedColumnIndex: number;
     if (visibleNewPos > visibleOldPos) {
       // move to right
       fixedColumnIndex = arrays.findIndexFrom(this.visibleColumns(), visibleOldPos, col => col.fixedPosition);
@@ -5010,7 +5010,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
   }
 
   protected _renderColumnOrderChanges(oldColumnOrder: Column<any>[]) {
-    let $cell: HTMLElement, that = this;
+    let cell: HTMLElement, that = this;
 
     if (this.header) {
       this.header.onOrderChanged(oldColumnOrder);
@@ -5019,7 +5019,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
     // move cells
     this.$rows(true).each(function() {
       let $row = $(this);
-      let $orderedCells = $();
+      let orderedCells: HTMLElement[] = [];
       let $cells = $row.children();
       for (let i = 0; i < that.columns.length; i++) {
         let column = that.columns[i];
@@ -5027,13 +5027,13 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
         // Find $cell for given column
         for (let j = 0; j < oldColumnOrder.length; j++) {
           if (oldColumnOrder[j] === column) {
-            $cell = $cells[j];
+            cell = $cells[j];
             break;
           }
         }
-        $orderedCells.push($cell);
+        orderedCells.push(cell);
       }
-      $row.prepend($orderedCells);
+      $row.prepend(orderedCells);
     });
   }
 
@@ -6003,7 +6003,7 @@ export class Table extends Widget implements TableModel, Filterable<TableRow> {
   }
 
   protected _heightForRow(row: TableRow): number {
-    let height = 0;
+    let height: number;
     let aggregateRow = row.aggregateRowBefore;
     if (this.groupingStyle === Table.GroupingStyle.BOTTOM) {
       aggregateRow = row.aggregateRowAfter;

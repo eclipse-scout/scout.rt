@@ -220,6 +220,9 @@ export const objects = {
    * @throws Error if the given value cannot be cloned.
    */
   valueCopy<T>(val: T): T {
+    if (objects.isPrimitive(val)) {
+      return val;
+    }
     if (objects.isPojo(val)) {
       return objects.copyPropertiesRecursive(val, {}) as T;
     }
@@ -227,7 +230,7 @@ export const objects = {
       return val.map(e => objects.valueCopy(e)) as T;
     }
     if (!objects.isObject(val)) {
-      return val; // primitives, null, undefined
+      return val; // functions
     }
     return deepCloneClass(val); // handles all class types
   },
@@ -385,6 +388,13 @@ export const objects = {
   },
 
   /**
+   * @returns true if the given value is a primitive value (number, string, boolean, bigint, symbol), null or undefined.
+   */
+  isPrimitive(value: any): value is Primitive | undefined | null {
+    return value === null || (typeof value !== 'object' && typeof value !== 'function');
+  },
+
+  /**
    * @returns true if the given object is an object: no primitive type (number, string, boolean, bigint, symbol), no array, not null and not undefined.
    */
   isObject<T>(obj: T): obj is Exclude<typeof obj, Primitive | undefined | null | T[]> {
@@ -466,7 +476,7 @@ export const objects = {
 
   // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   isFunction(obj: any): obj is Function {
-    return $.isFunction(obj);
+    return typeof obj === 'function';
   },
 
   /**

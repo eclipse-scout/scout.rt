@@ -14,7 +14,7 @@
   <parent>
     <groupId>org.eclipse.scout</groupId>
     <artifactId>maven_rt_plugin_config-master</artifactId>
-    <version>27.1.0-SNAPSHOT</version>
+    <version>27.1.0-mvi-SNAPSHOT</version>
     <relativePath />
   </parent>
 
@@ -101,11 +101,9 @@
 
     <module>../eclipse-scout-cli</module>
     <module>../eclipse-scout-core</module>
-    <module>../karma-jasmine-scout</module>
     <module>../eclipse-scout-releng</module>
-    <module>../eclipse-scout-migrate</module>
     <module>../eclipse-scout-tsconfig</module>
-    <module>../eslint-config</module>
+    <module>../eclipse-scout-eslint</module>
 
     <module>../org.eclipse.scout.rt.oauth2</module>
     <module>../org.eclipse.scout.rt.opentelemetry.sdk</module>
@@ -614,12 +612,7 @@
       </dependency>
       <dependency>
         <groupId>org.eclipse.scout.rt</groupId>
-        <artifactId>eslint-config</artifactId>
-        <version>27.1-SNAPSHOT</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.scout.rt</groupId>
-        <artifactId>karma-jasmine-scout</artifactId>
+        <artifactId>eclipse-scout-eslint</artifactId>
         <version>27.1-SNAPSHOT</version>
       </dependency>
       <dependency>

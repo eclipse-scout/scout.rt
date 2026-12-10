@@ -10,9 +10,9 @@
   },
   "license": "EPL-2.0",
   "engines": {
-    "node": ">=24.12.0",
-    "npm": ">=11.6.2",
-    "pnpm": ">=10.26.1"
+    "node": ">=26.14.0",
+    "npm": ">=11.21.3",
+    "pnpm": ">=12.25.1"
   },
   "keywords": [
     "scout",
@@ -44,7 +44,6 @@
   },
   "files": [
     "dist",
-    "!dist/d.ts/test",
     "res",
     "src"
   ],
@@ -64,19 +63,15 @@
   },
   "devDependencies": {
     "@eclipse-scout/cli": ">=27.1.0-snapshot <27.1.0",
-    "@eclipse-scout/releng": "~26.2.0",
-    "jasmine-core": "5.13.0",
-    "jasmine-ajax": "4.0.0",
-    "jasmine-jquery": "2.1.1",
-    "@types/jquery": "3.5.33",
-    "@types/jasmine": "5.1.13",
-    "@types/jasmine-ajax": "3.3.5",
-    "@types/jasmine-jquery": "1.5.37",
-    "karma": "6.4.4"
+    "@eclipse-scout/releng": "~27.1.0",
+    "jasmine-core": "7.0.2",
+    "jasmine-ajax": "5.0.0",
+    "@types/jquery": "4.0.1",
+    "@types/jasmine": "7.0.0",
+    "@types/jasmine-ajax": "3.3.5"
   },
   "dependencies": {
-    "jquery": "3.7.1",
-    "reflect-metadata": "0.2.2",
+    "jquery": "4.1.0",
     "sourcemapped-stacktrace": "1.1.11"
   }
 }

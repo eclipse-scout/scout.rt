@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -47,7 +47,7 @@ describe('scrollbars', () => {
       let $element = createContent($container);
 
       scrollbars.onScroll($element, handler);
-      $container.scroll();
+      $container[0]?.dispatchEvent(new Event('scroll'));
       expect(exec).toBe(true);
       scrollbars.uninstall($container, session);
     });
@@ -68,12 +68,12 @@ describe('scrollbars', () => {
       let $element = createContent($container);
 
       scrollbars.onScroll($element, handler);
-      $container.scroll();
+      $container[0]?.dispatchEvent(new Event('scroll'));
       expect(exec).toBe(true);
 
       exec = false;
       scrollbars.offScroll(handler);
-      $container.scroll();
+      $container[0]?.dispatchEvent(new Event('scroll'));
       expect(exec).toBe(false);
       scrollbars.uninstall($container, session);
     });
@@ -151,8 +151,7 @@ describe('scrollbars', () => {
         .css('width', '10px')
         .css('position', 'absolute')
         .appendTo($('#sandbox'));
-      $scrollables = $();
-      $scrollables.push($scrollable, $scrollable2);
+      $scrollables = $scrollable.add($scrollable2);
     });
 
     it('returns the intersection of the rectangle and all scrollables', () => {
@@ -285,11 +284,11 @@ describe('scrollbars', () => {
       expect($scrollShadow).not.toHaveClass('top');
 
       $container[0].scrollTop = 10;
-      $container.scroll(); // trigger scroll event
+      $container[0]?.dispatchEvent(new Event('scroll')); // trigger scroll event
       expect($scrollShadow).toHaveClass('top');
 
       $container[0].scrollTop = 0;
-      $container.scroll();
+      $container[0]?.dispatchEvent(new Event('scroll'));
       expect($scrollShadow).not.toHaveClass('top');
 
       scrollbars.uninstall($container, session);

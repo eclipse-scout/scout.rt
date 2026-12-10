@@ -10,50 +10,49 @@
 const fs = require('fs');
 const path = require('path');
 const scoutBuildConstants = require('./constants');
-const DataObjectTransformer = require('./DataObjectTransformer');
-const ModuleResolver = require('./ModuleResolver');
-const CopyPlugin = require('copy-webpack-plugin');
-const {CycloneDxWebpackPlugin} = require('@cyclonedx/webpack-plugin');
-const MiniCssExtractPlugin = require('mini-css-extract-plugin');
-const AfterEmitWebpackPlugin = require('./AfterEmitWebpackPlugin');
-const KeepNonceVariablePlugin = require('./KeepNonceVariablePlugin');
-const {SourceMapDevToolPlugin, WatchIgnorePlugin, ProgressPlugin} = require('webpack');
-const ts = require('typescript');
+const {DataObjectContext, DataObjectContextPlugin} = require('./data-object/DataObjectContext');
+const CycloneDxRspackPlugin = require('./build/CycloneDxRspackPlugin');
+const FileListPlugin = require('./build/FileListPlugin');
+const TypeScriptCheckPlugin = require('./build/TypeScriptCheckPlugin');
+const {CopyRspackPlugin, LightningCssMinimizerRspackPlugin, ProgressPlugin, SourceMapDevToolPlugin, SwcJsMinimizerRspackPlugin} = require('@rspack/core');
+const DEFAULT_TS_CONFIG_FILE = require.resolve('@eclipse-scout/tsconfig');
 
 /**
  * @param {string} args.mode development or production
  * @param {boolean} args.clean true, to clean the dist folder before each build. Default is false.
- * @param {boolean} args.progress true, to show build progress in percentage. Default is true.
- * @param {boolean} args.profile true, to show timing information for each build step. Default is false.
- * @param {boolean} args.watch true, if webpack runs in watch mode. Default is false.
- * @param {boolean} args.cyclonedxSkip true, if no CycloneDX SBOM should be created. Default is false.
- * @param {string} args.cyclonedxVersion CycloneDX version to use. Default is '1.6'.
- * @param {[]} args.resDirArray an array containing directories which should be copied to dist/res
- * @param {object} args.tsOptions a config object to be passed to the ts-loader
- * @param {object} args.forkTypeCheckOptions a config object to be passed to the ForkTsCheckerWebpackPlugin
+ * @param {boolean} args.progress true, to show build progress in percentage. Default is true if the output is a terminal.
+ * @param {boolean} args.profile true, to show timing information for each build step. Requires args.progress. Default is false.
+ * @param {boolean} args.watch true, if build runs in watch mode. Default is false.
+ * @param {boolean} args.cyclonedxSkip true, if no CycloneDX SBOM should be created. Default is false. The SBOM is only created in production builds by the default run.
+ * @param {string} args.cyclonedxVersion CycloneDX spec version to use. Default is '1.6'.
+ * @param {[]} args.resDirArray an array containing directories which should be copied to dist/res. Default is none.
+ * @param {object} args.tsOptions TypeScript options: configFile (the tsconfig used to check the types and to resolve modules, default is tsconfig.json of the module)
+ * @param {object} args.swcOptions options merged into the options of the builtin:swc-loader which transpiles the TypeScript code
  * @param {boolean|'fork'|'auto'} args.typeCheck
- *    true: let the TypeScript compiler check the types.
- *    false: let the TypeScript compiler only transpile the TypeScript code without checking types, which makes it faster.
- *    fork: starts a separate process to run the type checks so that the build won't be blocked until type check completes.
- *          Also shows a notification if type check fails. This mode needs more memory.
+ *    true: let the TypeScript compiler check the types. The build fails on type errors. Libraries emit their declaration files (if enabled in the tsconfig).
+ *    false: only transpile the TypeScript code without checking types, which makes it faster.
+ *    fork: check the types in the background so that the build won't be blocked until type check completes. Type errors are logged only.
  *    auto:
  *    - In prod mode, types won't be checked (typeCheck is false).
+ *    - In additional runs (args.run other than 'default'), types won't be checked (typeCheck is false): the default run checks all files of the module.
  *    - In dev mode, types will be checked (typeCheck is true).
- *    - In watch mode: types will be checked in a separate process (typeCheck is fork).
+ *    - In watch mode: types will be checked in the background (typeCheck is fork).
+ * @param {string} [args.run] the name of the build run, e.g. 'default', 'global' or 'testing'. Default is 'default'.
  */
 module.exports = (env, args) => {
   const buildMode = args.mode;
   const {devMode, cssFilename, jsFilename} = scoutBuildConstants.getConstantsForMode(buildMode);
   const isMavenModule = scoutBuildConstants.isMavenModule();
+  const sourceDirs = isMavenModule ? scoutBuildConstants.sourceDir.maven : scoutBuildConstants.sourceDir.plain;
   const isWatchMode = nvl(args.watch, false);
   const outDir = scoutBuildConstants.getOutputDir(buildMode);
-  const resDirArray = args.resDirArray || ['res'];
-  let typeCheck = computeTypeCheck(args.typeCheck, devMode, isWatchMode);
-  console.log(`Webpack mode: ${buildMode}`);
+  const resDirArray = args.resDirArray || [];
+  const typeCheck = computeTypeCheck(args.typeCheck, devMode, isWatchMode, args.run);
+  console.log(`📦 Scout build mode: ${buildMode}`);
   if (isWatchMode) {
-    console.log('File watching enabled');
+    console.log('👀 File watching enabled');
   }
-  console.log(`Type check: ${typeCheck}`);
+  console.log(`🔍 Type check: ${typeCheck}`);
 
   // # Copy static web-resources delivered by the modules
   const copyPluginConfig = [];
@@ -62,63 +61,47 @@ module.exports = (env, args) => {
     copyPluginConfig.push(
       {
         from: resDir,
-        to: copyTarget
+        to: copyTarget,
+        info: {minimized: true} // the minimizers skip the static resources
       });
   }
 
-  // browser min. requirements for full ES2022 feature set
-  // Exception: static initialization blocks (https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Static_initialization_blocks) which would require Safari 16
-  // But static initialization blocks can be transpiled by Babel to static fields which are supported in all these browsers. Therefore, in the code full ES2022 feature set can be used.
-  const minimizerTarget = ['firefox92', 'chrome93', 'safari15.4'];
-  const babelOptions = {
-    compact: false,
-    cacheDirectory: true,
-    cacheCompression: false,
-    presets: [
-      [require.resolve('@babel/preset-env'), {
-        debug: false,
-        targets: {
-          firefox: '92',
-          chrome: '93',
-          safari: '15.4'
-        }
-      }]
-    ]
-  };
-
-  const transpileOnly = typeCheck === 'fork' ? true : !typeCheck;
-  const moduleResolver = new ModuleResolver();
-  const getCustomTransformers = program => ({
-    before: [ctx => {
-      const doTransformer = new DataObjectTransformer(program, ctx, moduleResolver);
-      return node => ts.visitNode(node, node => doTransformer.transform(node));
-    }]
-  });
-  getCustomTransformers.moduleResolver = moduleResolver; // for setDoTransformerOwnModuleNamespace below
-  const tsOptions = {
-    ...args.tsOptions,
-    transpileOnly: transpileOnly,
-    compilerOptions: {
-      noEmit: false,
-      ...args.tsOptions?.compilerOptions
-    },
-    getCustomTransformers
+  const tsConfigFile = path.resolve(args.tsOptions?.configFile || 'tsconfig.json');
+  const dataObjectContext = new DataObjectContext(fs.existsSync(tsConfigFile) ? tsConfigFile : DEFAULT_TS_CONFIG_FILE);
+  // TypeScript code is transpiled file by file (like isolatedModules) for the browsers of the target. The types are checked by the TypeScriptCheckPlugin.
+  const swcOptions = {
+    ...args.swcOptions,
+    jsc: {
+      externalHelpers: true, // import the helpers (e.g. for decorators) from @swc/helpers instead of inlining them in each file (reduces package size)
+      ...args.swcOptions?.jsc,
+      parser: {
+        syntax: 'typescript',
+        decorators: true,
+        ...args.swcOptions?.jsc?.parser
+      },
+      transform: {
+        decoratorVersion: '2023-11', // standard decorators including decorator metadata (context.metadata)
+        ...args.swcOptions?.jsc?.transform
+      }
+    }
   };
 
   const config = {
     mode: buildMode,
+    // browser min. requirements for full ES2023 feature set. Used by the swc loader, the CSS minimizer and the rspack runtime code. Must match the lib in tsconfig.json.
+    target: 'browserslist:firefox >= 146, chrome >= 110, safari >= 16.4',
     devtool: false, // disabled because SourceMapDevToolPlugin is used (see below)
-    ignoreWarnings: [(webpackError, compilation) => isWarningIgnored(devMode, webpackError, compilation)],
     resolve: {
       // no automatic polyfills. clients must add the desired polyfills themselves.
       fallback: {
         assert: false,
         buffer: false,
+        canvas: false,
         console: false,
         constants: false,
-        crypto: false,
         domain: false,
         events: false,
+        fs: false,
         http: false,
         https: false,
         os: false,
@@ -136,108 +119,78 @@ module.exports = (env, args) => {
         vm: false,
         zlib: false
       },
-      extensions: ['.ts', '.js', '.json', '.wasm', '.tsx', '.jsx']
+      extensions: ['.ts', '.js', '.json'],
+      alias: {
+        // the helpers imported by the transpiled TypeScript code, also for modules not depending on @swc/helpers themselves
+        '@swc/helpers': path.dirname(require.resolve('@swc/helpers/package.json'))
+      }
     },
-    // expect these apis in the browser
     externals: {
-      'crypto': 'crypto',
-      'canvas': 'canvas',
-      'fs': 'fs',
-      'http': 'http',
-      'https': 'https',
-      'url': 'url',
-      'zlib': 'zlib'
+      // Web Crypto API of the browser
+      'crypto': 'crypto'
     },
     output: {
       filename: jsFilename,
+      cssFilename: cssFilename,
+      cssChunkFilename: cssFilename,
       path: outDir,
-      clean: nvl(args.clean, false)
+      // the declaration files are written by tsc (see TypeScriptCheckPlugin)
+      clean: nvl(args.clean, false) ? {keep: /\.d\.[cm]?ts(\.map)?$/} : false
     },
     performance: {
       hints: false
     },
-    profile: args.profile,
     module: {
       rules: [{
         // LESS
+        // The compiled CSS is processed and extracted into separate files by rspack (native CSS, global scope, no CSS modules).
+        // see: https://rspack.rs/guide/tech/css
         test: /\.less$/,
+        type: 'css',
         use: [{
-          // Extracts CSS into separate files. It creates a CSS file per JS file which contains CSS.
-          // It supports On-Demand-Loading of CSS and SourceMaps.
-          // see: https://webpack.js.org/plugins/mini-css-extract-plugin/
-          //
-          // Note: this creates some useless *.js files, like dark-theme.js
-          // This seems to be an issue in webpack, workaround is to remove the files later
-          // see: https://github.com/webpack-contrib/mini-css-extract-plugin/issues/151
-          // seems to be fixed in webpack 5, workaround to manually delete js files can be removed as soon as webpack 5 is released
-          loader: MiniCssExtractPlugin.loader
-        }, {
-          // Interprets @import and url() like import/require() and will resolve them.
-          // see: https://webpack.js.org/loaders/css-loader/
-          loader: require.resolve('css-loader'),
-          options: {
-            sourceMap: devMode,
-            modules: false, // We don't want to work with CSS modules
-            url: false // Don't resolve URLs in LESS, because relative path does not match /res/fonts
-          }
-        }, {
           // Compiles Less to CSS.
-          // see: https://webpack.js.org/loaders/less-loader/
+          // see: https://rspack.rs/guide/languages/css#less
           loader: require.resolve('less-loader'),
+          // runs in worker threads instead of blocking the main thread. A module has only a few Less entry points (one per theme), so few threads suffice.
+          parallel: {maxWorkers: 2},
           options: {
             sourceMap: devMode,
             lessOptions: {
-              relativeUrls: false,
-              rewriteUrls: 'off',
-              math: 'always',
-              quiet: true // Disable deprecation warnings so they don't spam the log because of bug https://github.com/less/less.js/issues/4339
+              relativeUrls: false // keep the URLs as written in the Less files
             }
           }
         }]
       }, {
-        test: /\.[c|m]?tsx?$/,
+        // Typescript
+        test: /\.[cm]?tsx?$/,
         exclude: /node_modules/,
         use: [{
-          loader: require.resolve('babel-loader'),
-          options: babelOptions
+          loader: 'builtin:swc-loader',
+          options: swcOptions
         }, {
-          loader: require.resolve('ts-loader'),
-          options: tsOptions
+          loader: require.resolve('./data-object/data-object-loader'),
+          options: {context: dataObjectContext.id}
         }]
       }, {
-        test: /\.[c|m]?jsx?$/,
-        use: [{
-          loader: require.resolve('babel-loader'),
-          options: babelOptions
-        }]
+        // Includes the source maps of prebuilt JavaScript files (e.g. the ES modules of @eclipse-scout/core, also if linked) in the source maps of the bundle.
+        test: /\.[cm]?js$/,
+        extractSourceMap: true
       }],
       // Use 'fetchpriority=high' for dynamic imports
-      // https://webpack.js.org/configuration/module/#moduleparserjavascriptdynamicimportfetchpriority
+      // https://rspack.rs/config/module-parser#javascriptdynamicimportfetchpriority
       parser: {
         javascript: {
           dynamicImportFetchPriority: 'high'
+        },
+        css: {
+          url: false // Don't resolve URLs in LESS, because relative path does not match /res/fonts
         }
       }
     },
     plugins: [
-      new WatchIgnorePlugin({paths: [/\.d\.ts$/]}),
-      // see: extracts css into separate files
-      new MiniCssExtractPlugin({filename: cssFilename}),
-      // run post-build script hook
-      new AfterEmitWebpackPlugin({outDir: outDir}),
-      new SourceMapDevToolPlugin({
-        // Use external source maps in all modes because the browser is very slow in displaying a file containing large lines which is the case if source maps are inlined
-        filename: '[file].map',
-
-        // Don't create maps for static resources.
-        // They may already have maps which could lead to "multiple assets emit different content to the same file" exception.
-        exclude: /\/res\/.*/,
-
-        // In production mode create external source maps without source code to map stack traces.
-        // Otherwise, stack traces would point to the minified source code which makes it quite impossible to analyze productive issues.
-        noSources: !devMode,
-        moduleFilenameTemplate: devMode ? undefined : prodDevtoolModuleFilenameTemplate
-      })
+      new FileListPlugin(),
+      new DataObjectContextPlugin(dataObjectContext),
+      new SourceMapDevToolPlugin(sourceMapOptions(devMode))
     ],
     optimization: {
       splitChunks: {
@@ -247,96 +200,47 @@ module.exports = (env, args) => {
     }
   };
 
-  // Copy resources only add the plugin if there are resources to copy. Otherwise, the plugin fails.
+  // the plugin fails without patterns
   if (copyPluginConfig.length > 0) {
-    config.plugins.push(new CopyPlugin({patterns: copyPluginConfig}));
+    config.plugins.push(new CopyRspackPlugin({patterns: copyPluginConfig}));
   }
 
   // Shows progress information in the console in dev mode
-  if (nvl(args.progress, true)) {
+  if (nvl(args.progress, !!process.stdout.isTTY)) {
     config.plugins.push(new ProgressPlugin({profile: args.profile}));
   }
 
-  if (typeCheck === 'fork') {
-    // perform type checks asynchronously in a separate process
-    const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
-    const ForkTsCheckerNotifierWebpackPlugin = require('fork-ts-checker-notifier-webpack-plugin');
-
-    let forkTsCheckerConfig = {
-      typescript: {
-        memoryLimit: 4096,
-        ...args.forkTypeCheckOptions?.typescript
-      },
-      ...args.forkTypeCheckOptions
-    };
-    if (!fs.existsSync('./tsconfig.json')) {
-      // if the module has no tsconfig: use default from Scout.
-      // Otherwise, each module would need to provide a tsconfig even if there is no typescript code in the module.
-      forkTsCheckerConfig = {
-        ...forkTsCheckerConfig,
-        typescript: {
-          ...forkTsCheckerConfig.typescript,
-          configFile: require.resolve('@eclipse-scout/tsconfig'),
-          context: process.cwd(),
-          configOverwrite: {
-            compilerOptions: {skipLibCheck: true, sourceMap: false, inlineSourceMap: false, declarationMap: false, allowJs: true},
-            include: isMavenModule ? ['./src/main/js/**/*.ts', './src/main/js/**/*.js', './src/test/js/**/*.ts', './src/test/js/**/*.js']
-              : ['./src/**/*.ts', './src/**/*.js', './test/**/*.ts', './test/**/*.js']
-          }
-        }
-      };
-    }
-    config.plugins.push(new ForkTsCheckerWebpackPlugin(forkTsCheckerConfig));
-    config.plugins.push(new ForkTsCheckerNotifierWebpackPlugin({
-      title: getModuleName(),
-      skipSuccessful: true, // no notification for successful builds
-      excludeWarnings: true // no notification for warnings
+  if (typeCheck) {
+    config.plugins.push(new TypeScriptCheckPlugin({
+      configFile: tsConfigFile,
+      defaultConfigFile: DEFAULT_TS_CONFIG_FILE,
+      defaultInclude: [sourceDirs.main, sourceDirs.test].flatMap(dir => [`./${dir}/**/*.ts`, `./${dir}/**/*.js`]),
+      // the specs are checked but have no declarations
+      declarationExcludeDirs: [sourceDirs.test],
+      async: typeCheck === scoutBuildConstants.typeCheck.fork,
+      emitDeclarations: false // only libraries emit declarations (see libraryConfig)
     }));
   }
 
   if (!devMode) {
-    const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
-    const TerserPlugin = require('terser-webpack-plugin');
     config.optimization.minimizer = [
-      // minify css
-      new CssMinimizerPlugin({
-        test: /\.min\.css$/i, // only minimize required files
-        exclude: /res[\\/]/i, // exclude resources output directory from minimizing as these files are copied
-        parallel: 4, // best ratio between memory consumption and performance on most systems
-        minify: CssMinimizerPlugin.esbuildMinify,
-        minimizerOptions: {
-          logLevel: 'error', // show messages directly to see the details. The message passed to webpack is only an object which is ignored in isWarningIgnored
-          sourcemap: false, // no sourcemaps for css in prod build (needs more heap memory instead)
-          charset: 'utf8', // default is ASCII which requires more escaping. UTF-8 allows for more compact code.
-          target: minimizerTarget
-        }
+      new LightningCssMinimizerRspackPlugin({
+        test: /\.min\.css$/i // only minimize required files
       }),
-      // minify js
-      new TerserPlugin({
-        test: /\.min\.js$/i, // only minimize required files
-        exclude: [/log4javascript-1\.4\.9[\\/]/i, /res[\\/]/i], // exclude resources output directory from minimizing as these files are copied
-        parallel: 4, // best ratio between memory consumption and performance on most systems
-        minify: TerserPlugin.esbuildMinify,
-        terserOptions: {
-          legalComments: 'none',
-          logLevel: 'error', // show messages directly to see the details. The message passed to webpack is only an object which is ignored in isWarningIgnored
-          charset: 'utf8', // default is ASCII which requires more escaping. UTF-8 allows for more compact code.
-          target: minimizerTarget
-        }
+      new SwcJsMinimizerRspackPlugin({
+        test: /\.min\.js$/i // only minimize required files
       })
     ];
 
     const cyclonedxSkip = ('' + nvl(args.cyclonedxSkip, 'false')) === 'true';
-    if (!cyclonedxSkip) {
-      /** @type {import('@cyclonedx/webpack-plugin').CycloneDxWebpackPluginOptions} */
-      const cycloneDxWebpackPluginOptions = {
+    const isDefaultRun = nvl(args.run, scoutBuildConstants.run.default) === scoutBuildConstants.run.default;
+    // one SBOM per module, created by the default run
+    if (!cyclonedxSkip && isDefaultRun) {
+      config.plugins.push(new CycloneDxRspackPlugin({
         specVersion: nvl(args.cyclonedxVersion, '1.6'),
-        collectEvidence: true,
-        rootComponentType: 'application',
-        validateResults: false,
-        includeWellknown: false
-      };
-      config.plugins.push(new CycloneDxWebpackPlugin(cycloneDxWebpackPluginOptions));
+        // outside the output folder: not part of the jar, the npm package or the file list
+        outputLocation: path.resolve(scoutBuildConstants.outDir.target, 'cyclonedx')
+      }));
     }
   }
 
@@ -344,30 +248,106 @@ module.exports = (env, args) => {
 };
 
 /**
- * Creates a new object that contains the same keys as the given object. The values are replaced with the keys.
+ * Adds an entry for each dependency to dest. The dependencies are the keys of the given object or the elements of the given array.
  * So the resulting object looks like: {key1: key1, key2: key2}.
  */
 function toExternals(src, dest) {
-  if (!src) {
+  if (!src || typeof src !== 'object') {
     return;
   }
-  return Object.keys(src).reduce((obj, current) => {
-    obj[current] = current;
-    return obj;
-  }, dest);
+  const names = Array.isArray(src) ? src : Object.keys(src);
+  for (const name of names) {
+    dest[name] = name;
+  }
 }
 
 /**
  * Sets the Scout JS module namespace for the root module currently built.
+ * The namespace is used for the modules of all transformed data object files: the dependencies of the module have to be externals, so that only the files of the module itself are transformed.
  * @param config The build config to modify.
  * @param namespace The namespace of this module.
  */
 function setDoTransformerOwnModuleNamespace(config, namespace) {
-  config.module.rules
-    .flatMap(r => r.use || [])
-    .find(l => l.loader?.indexOf('ts-loader') >= 0)
-    .options.getCustomTransformers.moduleResolver
-    .ownModuleNamespace = namespace;
+  const plugin = config.plugins.find(plugin => plugin instanceof DataObjectContextPlugin);
+  plugin.context.moduleResolver.ownModuleNamespace = namespace;
+}
+
+/**
+ * @returns {TypeScriptCheckPlugin|undefined} the plugin checking the types (exists if types are checked)
+ */
+function findTypeScriptCheckPlugin(config) {
+  return config.plugins?.find(plugin => plugin instanceof TypeScriptCheckPlugin);
+}
+
+/**
+ * @returns {object} a copy of the given TypeScriptCheckPlugin with the given emitDeclarations option. Other plugins are returned unchanged.
+ */
+function withEmitDeclarations(plugin, emitDeclarations) {
+  if (!(plugin instanceof TypeScriptCheckPlugin)) {
+    return plugin;
+  }
+  return new TypeScriptCheckPlugin({...plugin.options, emitDeclarations});
+}
+
+/**
+ * @returns {object} a copy of the given CycloneDxRspackPlugin for libraries: the dependencies are externals, so they and their runtime dependencies are added to the SBOM. Other plugins are returned unchanged.
+ */
+function toLibrarySbomPlugin(plugin) {
+  if (!(plugin instanceof CycloneDxRspackPlugin)) {
+    return plugin;
+  }
+  return new CycloneDxRspackPlugin({...plugin.options, rootComponentType: 'library', externalDependencies: true});
+}
+
+/**
+ * @param {object} plugin
+ * @param {string} packageName the name of the library package
+ * @returns {object} a copy of the given SourceMapDevToolPlugin naming the sources of the library after its package (see libraryModuleFilenameTemplate). Other plugins are returned unchanged.
+ */
+function toLibrarySourceMapPlugin(plugin, packageName) {
+  if (!(plugin instanceof SourceMapDevToolPlugin) || !packageName) {
+    return plugin;
+  }
+  if (!Array.isArray(plugin._args)) {
+    throw new Error('The options of the SourceMapDevToolPlugin are not accessible.');
+  }
+  // the options are only accessible through the internal _args of the rspack plugin
+  const options = plugin._args[0] || {};
+  return new SourceMapDevToolPlugin({...options, moduleFilenameTemplate: libraryModuleFilenameTemplate(packageName, options.moduleFilenameTemplate)});
+}
+
+/**
+ * Names the sources of a library after its package, e.g. 'webpack://@eclipse-scout/core/src/App.ts'.
+ * Builds of other modules include the source maps of the library (see the rule using extractSourceMap). These names keep the sources of the library distinguishable from their own sources.
+ * @param {string} packageName the name of the library package
+ * @param {function|string} [fallbackTemplate] the template for files outside the module directory or in its node_modules. Default: the default template of rspack.
+ * @returns {function} the moduleFilenameTemplate of the SourceMapDevToolPlugin
+ */
+function libraryModuleFilenameTemplate(packageName, fallbackTemplate) {
+  const moduleDir = process.cwd();
+  return info => {
+    // modules without file (e.g. the runtime modules 'webpack/bootstrap') have no absolute path
+    const relativePath = info.absoluteResourcePath && path.isAbsolute(info.absoluteResourcePath) ? path.relative(moduleDir, info.absoluteResourcePath) : '';
+    if (isOwnModuleFile(relativePath)) {
+      return `webpack://${packageName}/${relativePath.replaceAll('\\', '/')}`;
+    }
+    if (typeof fallbackTemplate === 'function') {
+      return fallbackTemplate(info);
+    }
+    return `webpack://${info.namespace || ''}/${info.resourcePath}`;
+  };
+}
+
+/**
+ * @param {string} relativePath a path relative to the module directory
+ * @returns {boolean} true if the path points to a file of the module itself: inside the module directory but not in its node_modules
+ */
+function isOwnModuleFile(relativePath) {
+  if (!relativePath || path.isAbsolute(relativePath)) {
+    return false;
+  }
+  const firstSegment = relativePath.split(/[\\/]/)[0];
+  return firstSegment !== '..' && firstSegment !== 'node_modules';
 }
 
 /**
@@ -375,7 +355,7 @@ function setDoTransformerOwnModuleNamespace(config, namespace) {
  *
  * @param {object} config base config to convert to a library config
  * @param {object} [options]
- * @param {object} [options.externals] object holding custom externals for the module. See https://webpack.js.org/configuration/externals/ for details about supported formats and types.
+ * @param {object} [options.externals] object holding custom externals for the module. See https://rspack.rs/config/externals for details about supported formats and types.
  * @param {boolean} [options.externalizeDevDeps] Add devDependencies as externals. Default is true.
  * @param {boolean} [options.externalizePeerDeps] Add peerDependencies as externals. Default is true.
  * @param {boolean} [options.externalizeBundledDeps] Add bundledDependencies as externals. Default is true.
@@ -392,37 +372,38 @@ function libraryConfig(config, options = {}) {
     toExternals(packageJson.peerDependencies, packageJsonExternals);
   }
   if (options.externalizeBundledDeps ?? true) {
-    toExternals(packageJson.bundledDependencies, packageJsonExternals);
+    toExternals(packageJson.bundledDependencies || packageJson.bundleDependencies, packageJsonExternals);
   }
   if (options.externalizeOptionalDeps ?? true) {
     toExternals(packageJson.optionalDependencies, packageJsonExternals);
   }
-  packageJsonExternals.jquery = 'commonjs jquery'; // Make synthetic default import work (import $ from 'jquery') by importing jquery as commonjs module
+  packageJsonExternals.jquery = 'module jquery';
   const customExternals = options.externals || {};
   const allExternals = {...packageJsonExternals, ...config.externals, ...customExternals};
 
-  // Remove CycloneDxWebpackPlugin for libraries as dependencies are marked as externals anyway and are therefore not part of the build.
-  // The SBOM will be created for application level builds only.
-  config.plugins = config.plugins.filter(p => !(p instanceof CycloneDxWebpackPlugin));
-
-  // FileList is not necessary in library mode
-  let plugins = config.plugins.map(plugin => {
-    if (plugin instanceof AfterEmitWebpackPlugin) {
-      return new AfterEmitWebpackPlugin({outDir: plugin.options.outDir, createFileList: false});
-    }
-    return plugin;
-  });
-
-  // Do NOT replace '__webpack_nonce__' for libraries as it should only be replaced for browser builds.
-  // Otherwise, the final build targeting the browser cannot find '__webpack_nonce__' (as it has already been replaced in the first run).
-  // If it is not replaced in the final build, the nonce is set to the wrong '__webpack_require__' instance which lets all dynamic import() statements fail.
-  plugins.push(new KeepNonceVariablePlugin());
+  const plugins = config.plugins
+    .filter(plugin => !(plugin instanceof FileListPlugin)) // the file list is not necessary in library mode
+    .map(plugin => withEmitDeclarations(plugin, true)) // Libraries emit their declarations (if enabled in the tsconfig.json) relative to the module directory.
+    .map(toLibrarySbomPlugin)
+    .map(plugin => toLibrarySourceMapPlugin(plugin, packageJson.name));
 
   return {
     ...config,
+    module: {
+      ...config.module,
+      parser: {
+        ...config.module?.parser,
+        javascript: {
+          ...config.module?.parser?.javascript,
+          // Do NOT replace 'import.meta.rspackNonce' for libraries as it should only be replaced for browser builds.
+          // Otherwise, the nonce is set to the runtime of the library instead of the runtime of the application which lets all dynamic import() statements fail.
+          importMeta: {rspackNonce: false}
+        }
+      }
+    },
     optimization: {
       ...config.optimization,
-      splitChunks: undefined // disable splitting
+      splitChunks: false // disable splitting
     },
     output: {
       ...config.output,
@@ -430,30 +411,47 @@ function libraryConfig(config, options = {}) {
         type: 'module'
       }
     },
-    experiments: {
-      // required for library.type = 'module'
-      outputModule: true
-    },
     plugins,
-    externals: (context, callback) => markExternals(allExternals, context, callback)
+    externals: createExternalsHandler(allExternals)
   };
 }
 
-function markExternals(allExternals, context, callback) {
+/**
+ * @returns {function} rspack externals function externalizing the given externals and the files in their sub-folders
+ */
+function createExternalsHandler(allExternals) {
+  const prefixes = toExternalPrefixes(allExternals);
+  return (context, callback) => markExternals(allExternals, context, callback, prefixes);
+}
+
+/**
+ * @returns {[string, string][]} the entries of the given externals with a '/' appended to the keys
+ */
+function toExternalPrefixes(allExternals) {
+  return Object.entries(allExternals).map(([key, value]) => [key + '/', value]);
+}
+
+/**
+ * @param {object} allExternals
+ * @param {object} context
+ * @param {function} callback
+ * @param {[string, string][]} [prefixes] see toExternalPrefixes
+ */
+function markExternals(allExternals, context, callback, prefixes = toExternalPrefixes(allExternals)) {
   const request = context.request;
   if (request.startsWith('.')) {
     // fast check: continue without externalizing the import for relative paths
     return callback();
   }
 
-  if (allExternals[request]) {
+  if (Object.hasOwn(allExternals, request)) {
     // import matches exactly a declared dependency
     return callback(null, allExternals[request]);
   }
 
   // check for files in sub-folders of an external
-  for (const [key, value] of Object.entries(allExternals)) {
-    if (request.startsWith(key + '/')) {
+  for (const [prefix, value] of prefixes) {
+    if (request.startsWith(prefix)) {
       let result = request;
       let spacePos = value.indexOf(' ');
       if (spacePos > 0) {
@@ -467,7 +465,7 @@ function markExternals(allExternals, context, callback) {
 }
 
 /**
- * @param {object} entry the webpack entry object
+ * @param {object} entry the rspack entry object
  * @param {object} options the options object to configure which themes should be built and how
  * @param {[string]} options.themes one or more themes of the availableThemes that should be built. Use 'all' to build all available themes, or 'none' to build no themes. Default is 'all'.
  * @param {[string]} options.availableThemes the themes that are available.
@@ -477,20 +475,24 @@ function addThemes(entry, options = {}) {
   let themes = ensureArray(nvl(options.themes, 'all'));
   let availableThemes = options.availableThemes;
   if (!availableThemes) {
-    throw 'Please specify the availableThemes';
+    throw new Error('Please specify the availableThemes');
   }
   let generator = options.generator;
   if (!generator) {
-    throw 'Please specify a theme entry generator (themeEntryGen) that returns and array containing the key and value of the entry to generate for each theme.';
+    throw new Error('Please specify a theme entry generator that returns an array containing the key and value of the entry to generate for each theme.');
   }
   if (themes.includes('all')) {
     themes = availableThemes;
+  }
+  const unknownThemes = themes.filter(theme => theme !== 'none' && !availableThemes.includes(theme));
+  if (unknownThemes.length) {
+    console.warn(`⚠️ Unknown themes: ${unknownThemes.join(', ')}. Available themes: ${availableThemes.join(', ')}`);
   }
   themes = themes.filter(theme => availableThemes.includes(theme));
   if (themes.length === 0) {
     return;
   }
-  console.log(`Themes: ${themes}`);
+  console.log(`🎨 Themes: ${themes}`);
   themes.forEach(theme => {
     let name = theme === 'default' ? '' : `-${theme}`;
     let [key, value] = generator(name);
@@ -500,9 +502,11 @@ function addThemes(entry, options = {}) {
 
 function computeChunkName(module, chunks, cacheGroupKey) {
   const entryPointDelim = '~';
+  // entry points in alphabetical order, so that every build creates the same names
   const allChunksNames = chunks
     .map(chunk => chunk.name)
     .filter(chunkName => !!chunkName)
+    .sort()
     .join(entryPointDelim);
   let fileName = cacheGroupKey === 'defaultVendors' ? 'vendors' : cacheGroupKey;
 
@@ -524,11 +528,11 @@ function computeChunkName(module, chunks, cacheGroupKey) {
 function computeModuleId(module) {
   const nodeModules = 'node_modules';
   // noinspection JSUnresolvedVariable
-  let id = module.userRequest;
+  let id = module.userRequest || module.nameForCondition?.() || module.identifier();
   const nodeModulesPos = id.lastIndexOf(nodeModules);
   if (nodeModulesPos < 0) {
     // use file name
-    id = path.basename(id, '.js');
+    id = path.basename(id, path.extname(id));
   } else {
     // use js-module name
     id = id.substring(nodeModulesPos + nodeModules.length + path.sep.length);
@@ -568,48 +572,58 @@ function nvl(arg, defaultValue) {
   return arg;
 }
 
-function isWarningIgnored(devMode, webpackError) {
-  if (devMode || !webpackError) {
-    return false;
-  }
-  // Ignore warnings from esbuild minifier.
-  // One warning is 'Converting "require" to "esm" is currently not supported' which is not of interest.
-  // Others may be created by third party libs which are not of interest as well.
-  return webpackError.name === 'Warning';
+/**
+ * @param {boolean} devMode
+ * @returns {object} the options of the SourceMapDevToolPlugin of the default config
+ */
+function sourceMapOptions(devMode) {
+  return {
+    // Use external source maps in all modes because the browser is very slow in displaying a file containing large lines which is the case if source maps are inlined
+    filename: '[file].map',
+
+    // No source maps for CSS in production mode (the minimized CSS has no source maps, see CSS minimizer below).
+    test: devMode ? /\.([cm]?js|css)($|\?)/i : /\.[cm]?js($|\?)/i,
+
+    // In production mode create external source maps without source code to map stack traces.
+    // Otherwise, stack traces would point to the minified source code which makes it quite impossible to analyze productive issues.
+    noSources: !devMode,
+    moduleFilenameTemplate: devMode ? undefined : prodDevtoolModuleFilenameTemplate
+  };
 }
 
 /**
  * Don't reveal absolute file paths in production mode -> only return the file name relative to its module.
- * @param info.resourcePath
+ * Sources of prebuilt dependencies named after their package (e.g. '@eclipse-scout/core/src/App.ts', see libraryModuleFilenameTemplate) are returned unchanged.
+ * @param info.absoluteResourcePath
  */
 function prodDevtoolModuleFilenameTemplate(info) {
-  let path = info.resourcePath || '';
+  let resourcePath = (info.absoluteResourcePath || '').replaceAll('\\', '/');
+  if (isPackageSourceName(resourcePath)) {
+    return resourcePath;
+  }
   // Search for the last /src/ in the path and return the fragment starting from its parent
-  let result = path.match(/.*\/(.*\/src\/.*)/);
+  let result = resourcePath.match(/.*\/(.*\/src\/.*)/);
   if (result) {
     return result[1];
   }
   // Match everything after the /last node_modules/ in the path
-  result = path.match(/.*\/node_modules\/(.*)/);
+  result = resourcePath.match(/.*\/node_modules\/(.*)/);
   if (result) {
     return result[1];
   }
   // Return only the file name (the part after the last /)
-  result = path.match(/([^/\\]*)$/);
+  result = resourcePath.match(/([^/]*)$/);
   if (result) {
     return result[1];
   }
 }
 
-function getModuleName() {
-  let packageJsonFile = path.resolve('./package.json');
-  if (fs.existsSync(packageJsonFile)) {
-    let name = require(packageJsonFile).name;
-    if (name) {
-      return name;
-    }
-  }
-  return path.basename(process.cwd());
+/**
+ * @param {string} name a source name with forward slashes
+ * @returns {boolean} true if the name starts with a package name and contains neither a URL scheme, a drive letter nor '..' segments, e.g. '@eclipse-scout/core/src/App.ts'
+ */
+function isPackageSourceName(name) {
+  return /^(@[^/:]+\/)?[^/:.@][^/:]*\/[^:]+$/.test(name) && !name.split('/').includes('..');
 }
 
 /**
@@ -617,10 +631,10 @@ function getModuleName() {
  * Keep imports to the excludedFolder.
  * @param {string} newImport new name of the replaced import, typically the module name
  * @param {string} excludedFolder imports to that folder won't be replaced
- * @returns a function that should be added to the webpack externals
+ * @returns a function that should be added to the rspack externals
  */
 function rewriteIndexImports(newImport, excludedFolder) {
-  // If an import ends by one of these names, it is considered an index import.
+  // If the last path segments of an import are one of these names, it is considered an index import.
   let indexImports = ['index', 'main/js'];
 
   return ({context, request, contextInfo}, callback) => {
@@ -634,9 +648,9 @@ function rewriteIndexImports(newImport, excludedFolder) {
     callback();
   };
 
-  function isIndexImport(path) {
+  function isIndexImport(request) {
     for (let imp of indexImports) {
-      if (path.endsWith(imp)) {
+      if (request === imp || request.endsWith('/' + imp)) {
         return true;
       }
     }
@@ -644,19 +658,20 @@ function rewriteIndexImports(newImport, excludedFolder) {
   }
 }
 
-function computeTypeCheck(typeCheck, devMode, watchMode) {
-  typeCheck = '' + nvl(typeCheck, 'auto');
-  if (typeCheck !== 'auto' && typeCheck !== 'fork') {
-    typeCheck = typeCheck.toLowerCase() === 'true';
+function computeTypeCheck(typeCheck, devMode, watchMode, run) {
+  const {auto, fork} = scoutBuildConstants.typeCheck;
+  typeCheck = ('' + nvl(typeCheck, auto)).toLowerCase();
+  if (typeCheck !== auto && typeCheck !== fork) {
+    typeCheck = typeCheck === 'true';
   }
-  if (typeCheck !== 'auto') {
+  if (typeCheck !== auto) {
     return typeCheck;
   }
-  if (!devMode) {
+  if (!devMode || (run && run !== scoutBuildConstants.run.default)) {
     return false;
   }
   if (watchMode) {
-    return 'fork';
+    return fork;
   }
   return true;
 }
@@ -665,4 +680,8 @@ module.exports.addThemes = addThemes;
 module.exports.libraryConfig = libraryConfig;
 module.exports.markExternals = markExternals;
 module.exports.setDoTransformerOwnModuleNamespace = setDoTransformerOwnModuleNamespace;
+module.exports.findTypeScriptCheckPlugin = findTypeScriptCheckPlugin;
+module.exports.withEmitDeclarations = withEmitDeclarations;
+module.exports.sourceMapOptions = sourceMapOptions;
+module.exports.libraryModuleFilenameTemplate = libraryModuleFilenameTemplate;
 module.exports.rewriteIndexImports = rewriteIndexImports;

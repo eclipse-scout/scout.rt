@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {Constructor, dataObjects, DataObjectVisitor, dataObjectVisitors, DeepPartial, DoContributionClassOrType, DoEntity, doValueMetaData, InitModelOf, objectFactoryHints, objects, ObjectType} from '../index';
+import {Constructor, dataObjects, DataObjectVisitor, dataObjectVisitors, DeepPartial, DoContributionClassOrType, DoEntity, doValueMetaData, InitModelOf, objectFactoryHints, objects, ObjectType, TYPE_NAME_META_DATA_KEY} from '../index';
 import $ from 'jquery';
 
 /**
@@ -21,6 +21,10 @@ export class BaseDoEntity implements DoEntity {
   _type?: string;
   _typeVersion?: string;
   _contributions?: BaseDoEntity[];
+
+  constructor() {
+    this._type = this.constructor[Symbol.metadata]?.[TYPE_NAME_META_DATA_KEY] as string;
+  }
 
   /**
    * Shallow copies all properties of the model to this instance. The model may be a pojo (which is deserialized first) or a {@link BaseDoEntity}.
@@ -101,14 +105,16 @@ export class BaseDoEntity implements DoEntity {
   }
 
   /**
-   * Creates a deep clone of this data object by serializing and deserializing this instance.
+   * Creates a deep clone of this data object.
    *
-   * In most cases the result will be equal to this instance. However, there are some exceptions:
-   * * If you pass an extra model to apply to this function.
-   * * If this data object contains Maps having keys that are unique for the Map implementation, but are no longer unique after conversion.
+   * Without a model, all properties are copied recursively using {@link objects.valueCopy}: the result is an instance of the same class having the same structure.
+   *
+   * With a model, this instance is serialized, the model is applied and the result is deserialized. In this case the result may differ from this instance:
+   * * The model overrides attributes.
+   * * Maps having keys that are unique for the Map implementation, but are no longer unique after conversion, lose entries.
    * One example are {@link Date} instances: While two different instances with the same date value may be added to the Map,
    * it cannot be retained during serialization as it is converted to an object property key (string) which must be unique.
-   * * If this data object contains pojo objects (e.g. Record) with properties having the value 'undefined'. These properties will not be part of the result.
+   * * Properties of pojo objects (e.g. Record) having the value 'undefined' are not part of the result.
    *
    * See {@link dataObjects.serialize} for details.
    *
@@ -118,6 +124,9 @@ export class BaseDoEntity implements DoEntity {
    * @returns A deep clone of this data object instance (compare {@link toPojo}).
    */
   clone(model?: InitModelOf<this> | BaseDoEntity): this {
+    if (!model) {
+      return objects.copyPropertiesRecursive(this, Object.create(Object.getPrototypeOf(this)));
+    }
     const addModel = model instanceof BaseDoEntity ? model.toPojo() : model;
     const thisModel = this.toPojo();
     const cloneModel = $.extend(thisModel, addModel);

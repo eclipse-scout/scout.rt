@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -17,16 +17,54 @@ const mode = {
   development: 'development'
 };
 
+// the build runs (argument --run). Modules can define further runs, e.g. 'testing' or 'global'.
+const run = {
+  default: 'default'
+};
+
+// the values of the argument typeCheck besides true and false
+const typeCheck = {
+  auto: 'auto',
+  fork: 'fork'
+};
+
+// the source directories of the main sources and the specs
+const sourceDir = {
+  maven: {
+    main: 'src/main/js',
+    test: 'src/test/js'
+  },
+  plain: {
+    main: 'src',
+    test: 'test'
+  }
+};
+
+// the namespace and global variable of @eclipse-scout/core
+const scoutNamespace = 'scout';
+
+// the arguments of the test scripts by type, which can also be set in the test config file
+const testArgs = {
+  string: ['filter', 'junitReportDir'],
+  boolean: ['headless', 'openBrowser'],
+  number: ['port', 'parallel']
+};
+
 const outDir = {
   target: 'target',
   dist: 'dist',
-  distKarma: 'dist-karma'
+  distTest: 'dist-test'
 };
 
 const outSubDir = {
   production: 'prod',
-  development: 'dev'
+  development: 'dev',
+  testSpec: 'spec',
+  testHelpers: 'helpers'
 };
+
+const testBundleName = 'spec-bundle';
+const testConfigFileName = 'test.config.js';
 
 const jsFilename = {
   production: '[name]-[contenthash].min.js',
@@ -60,20 +98,26 @@ function getConstantsForMode(buildMode) {
   };
 }
 
-function getOutputDir(mode) {
-  const outSubDir = getConstantsForMode(mode).outSubDir;
-  const isMavenModule = this.isMavenModule();
-  if (isMavenModule) {
-    return path.resolve(this.outDir.target, this.outDir.dist, outSubDir);
+function getOutputDir(buildMode) {
+  const modeOutSubDir = getConstantsForMode(buildMode).outSubDir;
+  if (isMavenModule()) {
+    return path.resolve(outDir.target, outDir.dist, modeOutSubDir);
   }
-  return path.resolve(this.outDir.dist);
+  return path.resolve(outDir.dist);
 }
 
 module.exports = {
   contentHashSuffix: contentHashSuffix,
   mode: mode,
+  run: run,
+  typeCheck: typeCheck,
+  sourceDir: sourceDir,
+  scoutNamespace: scoutNamespace,
+  testArgs: testArgs,
   outDir: outDir,
   outSubDir: outSubDir,
+  testBundleName: testBundleName,
+  testConfigFileName: testConfigFileName,
   fileListName: 'file-list',
   jsFilename: jsFilename,
   cssFilename: cssFilename,

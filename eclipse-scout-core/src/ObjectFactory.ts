@@ -90,7 +90,7 @@ export class ObjectFactory {
     }
     options = options || {};
 
-    let Class = null;
+    let Class;
     let typeDescriptor: TypeDescriptor = null;
     if (typeof objectType === 'string') {
       typeDescriptor = TypeDescriptor.parse(objectType);
@@ -188,13 +188,18 @@ export class ObjectFactory {
   }
 
   protected _ensureObjectType(scoutObject: any): boolean {
-    let hints = Reflect.getMetadata(ObjectFactory.HINTS_META_DATA_KEY, scoutObject) as ObjectFactoryHints;
-    return scout.nvl(hints?.ensureObjectType, true);
+    return scout.nvl(this._getHints(scoutObject)?.ensureObjectType, true);
   }
 
   protected _ensureUniqueId(scoutObject: any, options?: ObjectFactoryOptions): boolean {
-    let hints = Reflect.getMetadata(ObjectFactory.HINTS_META_DATA_KEY, scoutObject) as ObjectFactoryHints;
-    return scout.nvl(hints?.ensureId, false);
+    return scout.nvl(this._getHints(scoutObject)?.ensureId, false);
+  }
+
+  /**
+   * @returns the hints of the {@link objectFactoryHints} decorator of the class of the given object or of a superclass.
+   */
+  protected _getHints(scoutObject: any): ObjectFactoryHints {
+    return scoutObject.constructor?.[Symbol.metadata]?.[ObjectFactory.HINTS_META_DATA_KEY] as ObjectFactoryHints;
   }
 
   resolveTypedObjectType<T>(objectType: ObjectType<T>): ObjectType<T> {
@@ -335,7 +340,9 @@ export class ObjectFactory {
     for (const objectType of objectTypes) {
       let name = this.getObjectType(objectType);
       if (name) {
-        let [namespace, objectName] = name.split('.');
+        const separatorIndex = name.lastIndexOf(ObjectFactory.NAMESPACE_SEPARATOR);
+        const namespace = separatorIndex < 0 ? 'scout' : name.substring(0, separatorIndex); // object types of the scout namespace have no namespace prefix
+        const objectName = name.substring(separatorIndex + 1);
         if (window[namespace]) {
           delete window[namespace][objectName];
 
@@ -380,8 +387,7 @@ export type ObjectFactoryHints = {
  * It is possible to override existing hints by extending from the class having hints and adding the decorator with the customized hints to the subclass.
  */
 export function objectFactoryHints(hints: ObjectFactoryHints) {
-  return <T extends Constructor | AbstractConstructor>(BaseClass: T) => {
-    Reflect.defineMetadata(ObjectFactory.HINTS_META_DATA_KEY, hints, BaseClass.prototype);
-    return BaseClass;
+  return (value: Constructor | AbstractConstructor, context: ClassDecoratorContext) => {
+    context.metadata[ObjectFactory.HINTS_META_DATA_KEY] = hints;
   };
 }

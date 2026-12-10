@@ -1,0 +1,62 @@
+{
+  "name": "@eclipse-scout/eslint-config",
+  "version": "27.1.0-snapshot",
+  "description": "ESLint shareable config for the Scout style",
+  "author": "BSI Business Systems Integration AG",
+  "homepage": "https://eclipse.dev/scout/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eclipse-scout/scout.rt.git"
+  },
+  "license": "EPL-2.0",
+  "engines": {
+    "node": ">=26.14.0",
+    "npm": ">=11.21.3",
+    "pnpm": ">=12.25.1"
+  },
+  "keywords": [
+    "scout",
+    "code",
+    "quality",
+    "style",
+    "lint",
+    "linter",
+    "jscs",
+    "jshint",
+    "jslint",
+    "eslint",
+    "validate",
+    "code style",
+    "strict",
+    "check",
+    "checker",
+    "verify",
+    "enforce",
+    "hint"
+  ],
+  "main": "src/index.mjs",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "cleanup:snapshots": "releng-scripts cleanup:snapshots",
+    "version:snapshot:dependencies": "releng-scripts version:snapshot:dependencies",
+    "version:snapshot": "releng-scripts version:snapshot",
+    "version:release:dependencies": "releng-scripts version:release:dependencies",
+    "version:release": "releng-scripts version:release"
+  },
+  "devDependencies": {
+    "@eclipse-scout/releng": "~27.1.0",
+    "eslint": "10.16.0"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "globals": "17.15.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.74.0",
+    "@stylistic/eslint-plugin": "5.10.0"
+  },
+  "peerDependencies": {
+    "eslint": "^10.0.0"
+  }
+}

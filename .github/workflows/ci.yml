@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: bsisoftware/scout-maven-chrome:mvn-3.9.11-node-24.12.0-java-25
+    container: bsisoftware/scout-maven-chrome:mvn-3.9.11-node-26.14.0-java-25
     steps:
       - uses: actions/checkout@v7
       - name: Build with Maven
@@ -21,7 +21,7 @@ jobs:
           fail_on_failure: true
           report_paths: |
             **/target/surefire-reports/TEST-*.xml
-            **/target/karma-reports/**/test-results.xml
+            **/target/npm-test-reports/**/test-results.xml
           check_name: |
             JUnit tests
             Jasmine tests

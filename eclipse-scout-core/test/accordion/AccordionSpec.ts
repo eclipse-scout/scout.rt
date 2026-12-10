@@ -315,6 +315,11 @@ describe('Accordion', () => {
       $('<style>' +
         '.group.collapsed:not(.collapsing) > .group-body { display: none; }' +
         '</style>').appendTo($('#sandbox'));
+      $.fx.off = true;
+    });
+
+    afterEach(() => {
+      $.fx.off = false;
     });
 
     it('removes status when collapsed', async () => {
@@ -340,8 +345,9 @@ describe('Accordion', () => {
       expect(field.fieldStatus.tooltip.rendered).toBeTrue();
       expect(field.fieldStatus.tooltip.$container.isVisible()).toBeTrue();
 
+      const collapsed = group.when('bodyHeightChangeDone');
       group.setCollapsed(true);
-      await group.when('bodyHeightChangeDone');
+      await collapsed;
       expect(field.fieldStatus.rendered).toBeFalse();
       expect(field.fieldStatus.tooltip).toBe(null);
 
@@ -353,8 +359,9 @@ describe('Accordion', () => {
       expect(field.fieldStatus.rendered).toBeFalse();
       expect(field.fieldStatus.tooltip).toBe(null);
 
+      const expanded = group.when('bodyHeightChangeDone');
       group.setCollapsed(false);
-      await group.when('bodyHeightChangeDone');
+      await expanded;
       expect(field.fieldStatus.tooltip.rendered).toBeTrue();
       expect(field.fieldStatus.tooltip.$container.isVisible()).toBeTrue();
     });
@@ -406,8 +413,9 @@ describe('Accordion', () => {
 
       const anchorAndDiffs = calcAnchorAndDiffs(tooltip);
 
+      const collapsed = group0.when('bodyHeightChangeDone');
       group0.setCollapsed(true);
-      await group0.when('bodyHeightChangeDone');
+      await collapsed;
       accordion.validateLayout();
       expect(tooltip.$container.isVisible()).toBeTrue();
 
@@ -417,8 +425,9 @@ describe('Accordion', () => {
       expect(anchorAndDiffsCollapsed.xDiff).toBeCloseTo(anchorAndDiffs.xDiff, 2);
       expect(anchorAndDiffsCollapsed.yDiff).toBeCloseTo(anchorAndDiffs.yDiff, 2);
 
+      const expanded = group0.when('bodyHeightChangeDone');
       group0.setCollapsed(false);
-      await group0.when('bodyHeightChangeDone');
+      await expanded;
       accordion.validateLayout();
       expect(tooltip.$container.isVisible()).toBeTrue();
 

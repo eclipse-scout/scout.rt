@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -21,7 +21,7 @@ export class TestingApp extends RemoteApp {
     // otherwise, they might overwrite the global error handlers of Jasmine which will then not be notified about failing specs.
 
     // Jasmine registers its 'unhandledrejection' listener before any spec code runs, so a listener added here cannot stop it.
-    // Instead, the listener registered by karma-jasmine-scout (unhandledRejectionFilter.js, loaded before jasmine-core) consults this filter.
+    // Instead, the listener registered by unhandledRejectionFilter.js of @eclipse-scout/cli (loaded before jasmine-core) consults this filter.
     (window as JasmineScoutWindow).jasmineScoutUnhandledRejectionFilter = this._onUnhandledRejection.bind(this);
   }
 
@@ -50,7 +50,7 @@ export class TestingApp extends RemoteApp {
 
 type JasmineScoutWindow = Window & {
   /**
-   * Called by the 'unhandledrejection' listener of karma-jasmine-scout, which runs before Jasmine's listener.
+   * Called by the 'unhandledrejection' listener (see unhandledRejectionFilter.js), which runs before Jasmine's listener.
    * If it returns true, the rejection is not reported to Jasmine.
    */
   jasmineScoutUnhandledRejectionFilter?: (event: PromiseRejectionEvent) => boolean;

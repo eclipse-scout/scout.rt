@@ -1824,7 +1824,7 @@ export class ChartJsRenderer extends AbstractChartRenderer {
 
     let data = config.data,
       type = config.type,
-      colors: DatasetColors = {};
+      colors: DatasetColors;
 
     if (config.options && config.options.autoColor) {
       colors = this._computeDatasetColorsAutoColor(config, multipleColorsPerDataset);
@@ -2511,7 +2511,7 @@ export class ChartJsRenderer extends AbstractChartRenderer {
     }
 
     if (config.options.handleResize) {
-      config.options.onResize = this._resizeHandler;
+      config.options.onResize = (chart, size) => this._resizeHandler(chart, size);
     }
   }
 

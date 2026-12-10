@@ -19,6 +19,26 @@ describe('DataObjectDeserializer', () => {
     }, {allowedReplacements: ['scout.Fixture01Do', 'scout.Fixture02Do', 'scout.Fixture03Do', 'scout.Fixture03SubDo', 'scout.FixtureLookupRowDo']});
   });
 
+  it('does not ask the deserializers for primitive values', () => {
+    const deserializer = {
+      canSerialize: () => false,
+      serialize: () => null,
+      canDeserialize: jasmine.createSpy('canDeserialize').and.returnValue(false),
+      deserialize: () => null
+    };
+    dataObjects.serializers.unshift(deserializer);
+    try {
+      const result = dataObjects.deserialize({propStr: 'a', propNum: '1', propNull: null, propDate: '2026-12-05 10:00:00.000Z'}, Fixture01Do) as Fixture01Do;
+      expect(result.propStr).toBe('a');
+      expect(result.propNum).toBe(1);
+      expect(result.propNull).toBeNull();
+      expect(result.propDate).toEqual(dates.parseJsonDate('2026-12-05 10:00:00.000Z'));
+      expect(deserializer.canDeserialize).toHaveBeenCalledTimes(1); // the raw object only
+    } finally {
+      arrays.remove(dataObjects.serializers, deserializer);
+    }
+  });
+
   it('can deserialize LookupResponse', () => {
     const json = `{
       "_type": "scout.LookupResponse",
@@ -438,7 +458,34 @@ describe('DataObjectDeserializer', () => {
     expect(foo.abstractPropDate).toEqual(dates.parseJsonDate('2013-05-25 22:30:00.000Z'));
     expect(foo.propDate).toEqual(dates.parseJsonDate('2013-05-25 22:30:00.000Z'));
   });
+
+  describe('with a data object replaced by an object factory', () => {
+    beforeEach(() => {
+      ObjectFactory.get().register(ReplacedFixtureDo, () => new ReplacementFixtureDo());
+    });
+
+    afterEach(() => {
+      ObjectFactory.get().unregister(ReplacedFixtureDo);
+    });
+
+    it('converts the attributes of the replacement', () => {
+      const json = '{"_type": "scout.ReplacedFixture", "date": "2024-07-15 13:51:39.708Z", "additionalDate": "2024-07-16 13:51:39.708Z"}';
+      const replacement = dataObjects.parse(json, ReplacedFixtureDo) as ReplacementFixtureDo;
+      expect(replacement).toBeInstanceOf(ReplacementFixtureDo);
+      expect(replacement.date).toEqual(dates.parseJsonDate('2024-07-15 13:51:39.708Z'));
+      expect(replacement.additionalDate).toEqual(dates.parseJsonDate('2024-07-16 13:51:39.708Z'));
+    });
+  });
 });
+
+@typeName('scout.ReplacedFixture')
+export class ReplacedFixtureDo extends BaseDoEntity {
+  date: Date;
+}
+
+export class ReplacementFixtureDo extends ReplacedFixtureDo {
+  additionalDate: Date;
+}
 
 export abstract class AbstractFixture01Do extends BaseDoEntity {
   abstractPropDate: Date;

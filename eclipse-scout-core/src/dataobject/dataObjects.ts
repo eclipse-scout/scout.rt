@@ -8,8 +8,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 import {
-  ArrayDoNodeSerializer, arrays, BaseDoEntity, Constructor, DataObjectDeserializer, DataObjectDeserializerModel, DataObjectSerializer, DataObjectSerializerModel, DateDoNodeSerializer, DefaultDoTypeResolver, DoEntity, DoNodeSerializer,
-  DoTypeResolver, doValueMetaData, InitModelOf, MapDoNodeSerializer, NumberDoNodeSerializer, objects, ObjectType, scout, SetDoNodeSerializer, ValueDoSerializer
+  ArrayDoNodeSerializer, arrays, BaseDoEntity, Constructor, DataObjectDeserializer, DataObjectDeserializerModel, DataObjectSerializer, DataObjectSerializerModel, DefaultDoTypeResolver, DoEntity, DoNodeSerializer,
+  DoTypeResolver, doValueMetaData, InitModelOf, MapDoNodeSerializer, objects, ObjectType, scout, SetDoNodeSerializer, ValueDoSerializer
 } from '../index';
 
 /**
@@ -24,12 +24,11 @@ export const dataObjects = {
   /**
    * Editable array of {@link DoNodeSerializer} instances.
    * May be modified to add custom (de)serialization logic for custom types.
+   * Primitive values and {@link Date}s are converted by the {@link DataObjectSerializer} and {@link DataObjectDeserializer} directly and are not passed to these instances.
    */
   serializers: [
-    new DateDoNodeSerializer(),
     new MapDoNodeSerializer(),
     new SetDoNodeSerializer(),
-    new NumberDoNodeSerializer(),
     new ArrayDoNodeSerializer(), // must be after Set
     ValueDoSerializer.get()
   ] as DoNodeSerializer<any>[],

@@ -11,7 +11,7 @@
 // Ensure types are imported for JQuery, also for projects using Scout.
 // Important: these directives must be on top of a file and can only be preceded by single or multi-line comments and empty lines.
 /// <reference types="jquery" preserve="true" />
-import 'reflect-metadata/lite';
+import './util/symbolMetadata';
 import {ObjectFactory} from './ObjectFactory';
 
 export * from './dataobject/DataObjectInventory';
@@ -130,10 +130,8 @@ export * from './id/idCodec';
 export * from './dataobject/ValueDo';
 export * from './dataobject/serialize/doValueMetaData';
 export * from './dataobject/serialize/DoNodeSerializer';
-export * from './dataobject/serialize/DateDoNodeSerializer';
 export * from './dataobject/serialize/MapDoNodeSerializer';
 export * from './dataobject/serialize/ArrayDoNodeSerializer';
-export * from './dataobject/serialize/NumberDoNodeSerializer';
 export * from './dataobject/serialize/SetDoNodeSerializer';
 export * from './dataobject/serialize/ValueDoSerializer';
 export * from './dataobject/serialize/DataObjectDeserializer';
@@ -1259,8 +1257,6 @@ import './jquery/jquery-scout-selectors';
 
 import {scout} from './scout';
 import * as self from './index';
-
-export default self;
 
 // Add all functions from the scout object to the scout object on the window
 // Note: the scout object on the window still needs its own scout object (window.scout.scout).

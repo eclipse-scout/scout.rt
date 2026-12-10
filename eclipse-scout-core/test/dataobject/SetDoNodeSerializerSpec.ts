@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -70,6 +70,12 @@ describe('SetDoNodeSerializer', () => {
     const secondInnerSet = Array.from(complexSet[1]);
     expect(secondInnerSet.length).toBe(1);
     expect(secondInnerSet[0]).toEqual(['f', 'g']);
+  });
+
+  it('keeps null', () => {
+    const fixture = dataObjects.parse('{"_type": "scout.SetFixture01", "numSet": null, "complexSet": [null]}') as SetFixture01Do;
+    expect(fixture.numSet).toBeNull();
+    expect(Array.from(fixture.complexSet)).toEqual([null]);
   });
 
   function createSetFixture02Do(val: string): SetFixture02Do {

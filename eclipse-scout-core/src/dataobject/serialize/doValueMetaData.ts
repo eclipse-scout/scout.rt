@@ -20,11 +20,17 @@ export const doValueMetaData = {
     return {type: Array, objectType: null, args: [doValueMetaData.createSimple(constructor)]};
   },
 
+  /**
+   * @param prototype The prototype of the data object class.
+   * @param fieldName The name of the data object attribute.
+   * @returns The data type of the attribute stored in the metadata of the class (written by the data object loader of the build) or of a superclass.
+   */
   getFieldMetaData(prototype: object, fieldName: string): DoValueMetaData {
     if (!prototype || !fieldName) {
       return null;
     }
-    const meta = Reflect.getMetadata(doValueMetaData.TYPE_META_DATA_KEY, prototype, fieldName) as RawFieldMetaData;
+    const fieldTypes = prototype.constructor?.[Symbol.metadata]?.[doValueMetaData.TYPE_META_DATA_KEY] as Record<string, RawFieldMetaData>;
+    const meta = fieldTypes?.[fieldName];
     return doValueMetaData.resolveFieldMetaData(meta);
   },
 
