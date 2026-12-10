@@ -45,7 +45,8 @@ public class IdSignatureRestClientFilter implements IGlobalRestRequestFilter, IG
   @Override
   public void filter(ClientRequestContext requestContext) throws IOException {
     ObjectWriterInjector.set(null);
-    if (!enableSignature(requestContext)) {
+    // set only if an entity is written, which consumes the modifier
+    if (!requestContext.hasEntity() || !enableSignature(requestContext)) {
       return;
     }
     ObjectWriterInjector.set(BEANS.get(IdSignatureObjectWriterModifier.class));
