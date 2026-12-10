@@ -48,6 +48,10 @@ public final class RuleBasedSamplerBuilder {
     return customize(Sampler.alwaysOn(), conditions);
   }
 
+  public RuleBasedSamplerBuilder ratioBased(double ratio, ISamplingCondition... conditions) {
+    return customize(Sampler.traceIdRatioBased(ratio), conditions);
+  }
+
   public RuleBasedSampler build() {
     return new RuleBasedSampler(rules, kind, defaultDelegate);
   }
