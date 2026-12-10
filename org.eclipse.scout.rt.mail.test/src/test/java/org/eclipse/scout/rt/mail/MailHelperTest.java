@@ -69,7 +69,7 @@ public class MailHelperTest {
   private static final byte[] NORMAL_DATA = new byte[]{0xA};
   private static final byte[] MALICIOUS_DATA = new byte[]{0xB};
 
-  private static List<IBean<Object>> s_beans = new ArrayList<>();
+  private static List<IBean<Object>> s_beans;
 
   /**
    * Very rare, unknown character set. Currently, UTF-7, by default Oracle JDK does not support it.
@@ -79,6 +79,7 @@ public class MailHelperTest {
 
   @BeforeClass
   public static void beforeClass() {
+    s_beans = new ArrayList<>();
     final BeanTestingHelper testingHelper = BeanTestingHelper.get();
 
     MalwareScanner malwareScannerMock = mock(MalwareScanner.class);

@@ -46,7 +46,7 @@ public class ClientNotificationNodeQueueTest {
 
   protected static final int MAX_TEST_CAPACITY = 10;
   protected static final FixedDateProvider DATE_PROVIDER = new FixedDateProvider();
-  protected static List<IBean<Object>> s_beans = new ArrayList<>();
+  protected static List<IBean<Object>> s_beans;
 
   protected ClientNotificationNodeQueue m_queue;
 
@@ -55,6 +55,7 @@ public class ClientNotificationNodeQueueTest {
 
   @BeforeClass
   public static void beforeClass() {
+    s_beans = new ArrayList<>();
     s_beans.add(BeanTestingHelper.get().registerBean(new BeanMetaData(IDateProvider.class)
         .withApplicationScoped(true)
         .withInitialInstance(DATE_PROVIDER)));
