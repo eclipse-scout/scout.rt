@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -32,13 +32,15 @@ public class MultiSessionCookieStoreTest {
 
   private static final HttpCookie COOKIE1 = new HttpCookie("Testname1", "Testvalue1");
   private static final HttpCookie COOKIE2 = new HttpCookie("Testname2", "Testvalue2");
-  private static final IClientSession SESSION1 = mock(IClientSession.class);
-  private static final IClientSession SESSION2 = mock(IClientSession.class);
+  private static IClientSession s_session1;
+  private static IClientSession s_session2;
   private static URI s_testuri1;
   private static URI s_testuri2;
 
   @BeforeClass
   public static void setup() throws Exception {
+    s_session1 = mock(IClientSession.class);
+    s_session2 = mock(IClientSession.class);
     // These URIs must be top-level - and http. Default cookie store of (Oracle) Java
     // just ignores path and changes https -> http when retrieving URIs.
     s_testuri1 = new URI("http://www.eclipse.org");
@@ -103,19 +105,19 @@ public class MultiSessionCookieStoreTest {
   public void testAddMultipleClients() {
     // Simulate concurrency by changing the client session
     MultiSessionCookieStore cookieStore = new MultiSessionCookieStore();
-    ISession.CURRENT.set(SESSION1);
+    ISession.CURRENT.set(s_session1);
     cookieStore.add(s_testuri1, COOKIE1);
-    ISession.CURRENT.set(SESSION2);
+    ISession.CURRENT.set(s_session2);
     cookieStore.add(s_testuri2, COOKIE2);
 
     // Change back to first
-    ISession.CURRENT.set(SESSION1);
+    ISession.CURRENT.set(s_session1);
     List<HttpCookie> storedCookies = cookieStore.get(s_testuri1);
     assertNotNull(storedCookies);
     assertEquals(1, storedCookies.size());
     assertCookieEquals(COOKIE1, CollectionUtility.firstElement(storedCookies));
     // Change back to second
-    ISession.CURRENT.set(SESSION2);
+    ISession.CURRENT.set(s_session2);
     List<HttpCookie> storedCookies2 = cookieStore.get(s_testuri2);
     assertNotNull(storedCookies2);
     assertEquals(1, storedCookies2.size());
@@ -125,7 +127,7 @@ public class MultiSessionCookieStoreTest {
   @Test
   public void testGetCookies() {
     MultiSessionCookieStore cookieStore = new MultiSessionCookieStore();
-    ISession.CURRENT.set(SESSION1);
+    ISession.CURRENT.set(s_session1);
     createCookies(cookieStore);
 
     List<HttpCookie> cookies = cookieStore.getCookies();
@@ -137,7 +139,7 @@ public class MultiSessionCookieStoreTest {
   @Test
   public void testGetURIs() {
     MultiSessionCookieStore cookieStore = new MultiSessionCookieStore();
-    ISession.CURRENT.set(SESSION1);
+    ISession.CURRENT.set(s_session1);
     createCookies(cookieStore);
 
     List<URI> uris = cookieStore.getURIs();
@@ -147,7 +149,7 @@ public class MultiSessionCookieStoreTest {
   @Test
   public void testRemoveAll() {
     MultiSessionCookieStore cookieStore = new MultiSessionCookieStore();
-    ISession.CURRENT.set(SESSION1);
+    ISession.CURRENT.set(s_session1);
     createCookies(cookieStore);
     assertFalse(CollectionUtility.isEmpty(cookieStore.getCookies()));
     assertFalse(CollectionUtility.isEmpty(cookieStore.getURIs()));
@@ -162,7 +164,7 @@ public class MultiSessionCookieStoreTest {
   @Test
   public void testRemoveByUri() {
     MultiSessionCookieStore cookieStore = new MultiSessionCookieStore();
-    ISession.CURRENT.set(SESSION1);
+    ISession.CURRENT.set(s_session1);
     createCookies(cookieStore);
     assertEquals(2, CollectionUtility.size(cookieStore.getCookies()));
 
@@ -177,12 +179,12 @@ public class MultiSessionCookieStoreTest {
   @Test
   public void testSessionStopped() {
     MultiSessionCookieStore cookieStore = new MultiSessionCookieStore();
-    ISession.CURRENT.set(SESSION1);
+    ISession.CURRENT.set(s_session1);
     createCookies(cookieStore);
     assertFalse(CollectionUtility.isEmpty(cookieStore.getCookies()));
     assertFalse(CollectionUtility.isEmpty(cookieStore.getURIs()));
 
-    cookieStore.sessionStopped(SESSION1);
+    cookieStore.sessionStopped(s_session1);
 
     assertTrue(CollectionUtility.isEmpty(cookieStore.getCookies()));
     assertTrue(CollectionUtility.isEmpty(cookieStore.getURIs()));
