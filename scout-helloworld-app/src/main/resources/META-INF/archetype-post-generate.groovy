@@ -7,15 +7,13 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
+
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.security.GeneralSecurityException
-import java.security.KeyPair
-import java.security.KeyPairGenerator
 import java.security.SecureRandom
-import java.security.spec.*
 import java.text.SimpleDateFormat
 
 //noinspection GrUnresolvedAccess
@@ -65,9 +63,9 @@ renameFile(new File(runConfigsFile, 'pnpm-install.run_.xml'), 'pnpm-install.run.
 renameFile(new File(uiHtmlModuleFile, 'dotgitignore'), '.gitignore')
 
 if (request.properties.get('skipChangeMeReplacement') != 'true') {
-  writeKeyPair(serverAppImageModuleFile, uiAppImageModuleFile)
-  writeKeyPair(serverAppZipModuleFile, uiAppZipModuleFile)
-  writeKeyPair(serverAppDevModuleFile, uiAppDevModuleFile)
+  writeKey(serverAppImageModuleFile, uiAppImageModuleFile)
+  writeKey(serverAppZipModuleFile, uiAppZipModuleFile)
+  writeKey(serverAppDevModuleFile, uiAppDevModuleFile)
 }
 
 log('Post processing done.')
@@ -84,15 +82,15 @@ static def renameFile(File file, String newName) {
     }
 }
 
-def writeKeyPair(File serverModuleDir, File uiModuleDir) {
-    String[] keyPair = generateKeyPairSafe()
+def writeKey(File serverModuleDir, File uiModuleDir) {
+    String key = generateKeySafe()
     String configPropertiesPath = 'src/main/resources/config.properties'
 
     Path uiConfig = new File(uiModuleDir, configPropertiesPath).toPath()
-    replaceIn(uiConfig, 'changeme', keyPair[0])
+    replaceIn(uiConfig, 'changeme', key)
 
     Path serverConfig = new File(serverModuleDir, configPropertiesPath).toPath()
-    replaceIn(serverConfig, 'changeme', keyPair[1])
+    replaceIn(serverConfig, 'changeme', key)
 }
 
 static def replaceIn(Path file, String search, String replace) {
@@ -100,42 +98,29 @@ static def replaceIn(Path file, String search, String replace) {
     Files.writeString(file, content, StandardCharsets.UTF_8, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)
 }
 
-def generateKeyPairSafe() {
+def generateKeySafe() {
     try {
-        return generateKeyPair()
+        return generateKey()
     }
     catch (GeneralSecurityException e) {
         log(e.message)
-        String keyPlaceholder = "TODO_use_org.eclipse.scout.rt.platform.security.SecurityUtility.main(String[])"
-        String[] fallback = new String[2]
-        fallback[0] = keyPlaceholder
-        fallback[1] = keyPlaceholder
-        return fallback
+        return "TODO_use_org.eclipse.scout.rt.platform.security.SecurityUtility.createRandomBytes(int)"
     }
 }
 
 /**
- * Creates a new key pair (private and public key) compatible with the Scout Runtime.<br>
+ * Creates a new key compatible with the Scout Runtime.<br>
  * <b>This method must behave exactly like the one implemented in
- * org.eclipse.scout.rt.platform.security.SecurityUtility#generateKeyPair().</b>
+ * org.eclipse.scout.rt.platform.security.SecurityUtility#createRandomBytes(int).</b>
  *
- * @return A string array of length=2 containing the base64 encoded private key at index zero and the base64 encoded public key at index 1.
+ * @return A string containing the base64 encoded key.
  */
-static def generateKeyPair() {
-  KeyPairGenerator keyGen = KeyPairGenerator.getInstance("EC")
-  AlgorithmParameterSpec spec = new ECGenParameterSpec("secp256r1")
-  keyGen.initialize(spec, new SecureRandom())
-  KeyPair keyPair = keyGen.generateKeyPair()
-
-  EncodedKeySpec x509EncodedKeySpec = new X509EncodedKeySpec(keyPair.getPublic().getEncoded())
-  EncodedKeySpec pkcs8EncodedKeySpec = new PKCS8EncodedKeySpec(keyPair.getPrivate().getEncoded())
-
+static def generateKey() {
+  SecureRandom secureRandom = new SecureRandom();
+  byte[] rnd = new byte[32];
+  secureRandom.nextBytes(rnd);
   Base64.Encoder base64Encoder = Base64.getEncoder()
-
-  String[] result = new String[2]
-  result[0] = base64Encoder.encodeToString(pkcs8EncodedKeySpec.getEncoded()) // private key
-    result[1] = base64Encoder.encodeToString(x509EncodedKeySpec.getEncoded()) // public key
-    return result
+  return base64Encoder.encodeToString(rnd)
 }
 
 def dumpObject(Object o) {

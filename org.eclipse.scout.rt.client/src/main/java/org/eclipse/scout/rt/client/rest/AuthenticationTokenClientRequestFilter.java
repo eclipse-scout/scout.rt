@@ -14,8 +14,8 @@ import jakarta.ws.rs.client.ClientRequestFilter;
 
 import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.Bean;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthToken;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenSigner;
+import org.eclipse.scout.rt.security.authentication.DefaultAuthToken;
+import org.eclipse.scout.rt.security.authentication.DefaultAuthTokenSigner;
 
 @Bean
 public class AuthenticationTokenClientRequestFilter implements ClientRequestFilter {
