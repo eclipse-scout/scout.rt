@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -71,7 +71,7 @@ export class TagBarOverflowPopup extends Popup {
     let tagBar = this.parent;
     let visibleTags = tagBar.visibleTags();
     let allTags = arrays.ensure(tagBar.tags);
-    let overflowTags = allTags.filter(tagText => visibleTags.indexOf(tagText) === -1);
+    let overflowTags = allTags.filter(tagText => !visibleTags.includes(tagText));
     tagBar.renderTags(this.$body, overflowTags);
 
     if (!this.rendering) {

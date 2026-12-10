@@ -43,14 +43,14 @@ public class InternalTableRow extends TableRow implements ICellObserver {
 
   public InternalTableRow(ITable table) {
     super(table.getColumnSet());
-    m_updatedCells = new HashMap<>(table.getColumnSet().getColumnCount());
+    m_updatedCells = HashMap.newHashMap(table.getColumnSet().getColumnCount());
     setFilterAcceptedInternal(true);
     m_table = table;
   }
 
   public InternalTableRow(ITable table, ITableRow row) {
     super(table.getColumnSet(), row);
-    m_updatedCells = new HashMap<>(table.getColumnSet().getColumnCount());
+    m_updatedCells = HashMap.newHashMap(table.getColumnSet().getColumnCount());
     setFilterAcceptedInternal(true);
     setEnabled(row.isEnabled());
     m_rowIndex = row.getRowIndex();

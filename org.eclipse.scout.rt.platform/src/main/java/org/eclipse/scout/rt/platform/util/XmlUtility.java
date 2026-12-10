@@ -138,7 +138,7 @@ public final class XmlUtility {
   }
 
   private static Map<String, Boolean> getXmlFeaturesMap() {
-    Map<String, Boolean> features = new HashMap<>(5);
+    Map<String, Boolean> features = HashMap.newHashMap(5);
     features.put("http://apache.org/xml/features/disallow-doctype-decl", Boolean.TRUE);
     features.put("http://xml.org/sax/features/external-general-entities", Boolean.FALSE);
     features.put("http://xml.org/sax/features/external-parameter-entities", Boolean.FALSE);

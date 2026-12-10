@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -791,7 +791,7 @@ public abstract class AbstractComposerField extends AbstractFormField implements
         @Override
         public TreeVisitResult preVisit(ITreeNode node, int level, int index) {
           if (node instanceof AbstractComposerNode) {
-            ((AbstractComposerNode) node).dispose();
+            node.dispose();
           }
           return TreeVisitResult.CONTINUE;
         }

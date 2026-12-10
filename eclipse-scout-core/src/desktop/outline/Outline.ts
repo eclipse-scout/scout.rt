@@ -434,9 +434,9 @@ export class Outline extends Tree implements DisplayParent, OutlineModel {
   }
 
   protected _getMenu(menus: Menu[], menuClass: abstract new() => Menu): Menu {
-    for (let i = 0; i < menus.length; i++) {
-      if (menus[i] instanceof menuClass) {
-        return menus[i];
+    for (const menu of menus) {
+      if (menu instanceof menuClass) {
+        return menu;
       }
     }
     return null;
@@ -1054,7 +1054,7 @@ export class Outline extends Tree implements DisplayParent, OutlineModel {
         outline: this,
         menuContainers: [],
         addMenuContainer: function(container: CompositeField) {
-          if (this.menuContainers.indexOf(container) > -1) {
+          if (this.menuContainers.includes(container)) {
             return;
           }
           this.menuContainers.push(container);
@@ -1063,10 +1063,10 @@ export class Outline extends Tree implements DisplayParent, OutlineModel {
           if (event.type !== 'nodesSelected') {
             return;
           }
-          this.menuContainers.forEach(function(container) {
+          this.menuContainers.forEach(container => {
             container.off('propertyChange', this.outline._detailMenusChangeHandler);
             container.off('destroy', this.outline._detailMenusDestroyHandler);
-          }, this);
+          });
           this.menuContainers = [];
         }
       };

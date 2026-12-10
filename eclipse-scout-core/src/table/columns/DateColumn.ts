@@ -8,8 +8,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 import {
-  Column, comparators, DateColumnEventMap, DateColumnModel, DateColumnTableHeaderMenu, DateColumnUserFilter, DateField, DateFormat, DateGroupType, dates, InitModelOf, Locale, scout, TableHeader, TableHeaderMenu, TableMatrix,
-  TableMatrixKeyAxis, TableRow
+  Column, comparators, DateColumnEventMap, DateColumnModel, DateColumnTableHeaderMenu, DateField, DateFormat, DateGroupType, dates, InitModelOf, Locale, scout, TableHeader, TableHeaderMenu, TableMatrix, TableMatrixKeyAxis, TableRow
 } from '../../index';
 
 export class DateColumn extends Column<Date> implements DateColumnModel {

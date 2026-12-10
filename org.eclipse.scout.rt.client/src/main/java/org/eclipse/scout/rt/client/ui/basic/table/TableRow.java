@@ -63,7 +63,7 @@ public class TableRow implements ITableRow {
     m_childRowListLock = new Object();
     m_childRowList = new ArrayList<>();
     m_columnSet = columnSet;
-    m_customValues = new HashMap<>(0);
+    m_customValues = HashMap.newHashMap(0);
 
     int colCount = columnSet != null ? columnSet.getColumnCount() : 0;
     m_cells = new ArrayList<>(colCount);

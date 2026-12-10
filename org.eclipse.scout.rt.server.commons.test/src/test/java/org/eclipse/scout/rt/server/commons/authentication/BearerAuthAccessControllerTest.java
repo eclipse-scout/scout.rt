@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -109,7 +109,7 @@ public class BearerAuthAccessControllerTest {
    */
   private void setAuthorizationHeader(HttpServletRequest request, String bearerToken) {
     Mockito
-        .when(request.getHeader(ArgumentMatchers.eq(ServletFilterHelper.HTTP_HEADER_AUTHORIZATION)))
+        .when(request.getHeader(ServletFilterHelper.HTTP_HEADER_AUTHORIZATION))
         .thenReturn(bearerToken == null ? null : BearerAuthAccessController.HTTP_BEARER_AUTH_NAME + " " + bearerToken);
   }
 

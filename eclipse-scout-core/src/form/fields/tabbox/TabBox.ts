@@ -173,7 +173,7 @@ export class TabBox extends CompositeField implements TabBoxModel {
 
     this.header.setTabItems(this.tabItems);
     // if no tab is selected select first
-    if (this.tabItems.indexOf(this.selectedTab) < 0) {
+    if (!this.tabItems.includes(this.selectedTab)) {
       this.setSelectedTab(this.tabItems[0]);
     }
   }

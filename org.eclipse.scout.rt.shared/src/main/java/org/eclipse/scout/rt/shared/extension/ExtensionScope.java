@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -76,7 +76,7 @@ public class ExtensionScope<T extends AbstractExtensionRegistryItem> {
    * Creates a new global scope for the given class identifiers.
    */
   protected Map<Class<?>, Set<ScopeItem>> createGlobalScope(Collection<ClassIdentifier> classIdentifiers, boolean topDownStrategy) {
-    Map<Class<?>, Set<ScopeItem>> scopeItems = new HashMap<>(classIdentifiers.size());
+    Map<Class<?>, Set<ScopeItem>> scopeItems = HashMap.newHashMap(classIdentifiers.size());
     for (ClassIdentifier identifier : classIdentifiers) {
       ScopeItem item = new ScopeItem(identifier, topDownStrategy);
       scopeItems.computeIfAbsent(item.getCurrentSegment(), k -> new HashSet<>()).add(item);
@@ -120,7 +120,7 @@ public class ExtensionScope<T extends AbstractExtensionRegistryItem> {
     }
 
     // 2. create new sub scope
-    Map<Class<?>, Set<ScopeItem>> subScopeItems = new HashMap<>(items.size());
+    Map<Class<?>, Set<ScopeItem>> subScopeItems = HashMap.newHashMap(items.size());
     for (ScopeItem item : items) {
       collectSubScopeItems(item, subScopeItems);
     }
@@ -147,7 +147,7 @@ public class ExtensionScope<T extends AbstractExtensionRegistryItem> {
     // 2. filter matching items and create sub scope
     Set<ScopeItem> potentialScopeItems = new HashSet<>(scopeItems);
     Set<ScopeItem> filteredScopeItems = new HashSet<>();
-    Map<Class<?>, Set<ScopeItem>> subScopeItems = new HashMap<>(potentialScopeItems.size());
+    Map<Class<?>, Set<ScopeItem>> subScopeItems = HashMap.newHashMap(potentialScopeItems.size());
     collectFilteredAndSubScopeItems(potentialScopeItems, filteredScopeItems, subScopeItems);
 
     // 3. apply additional parent model object filter if provided

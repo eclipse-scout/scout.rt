@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -34,8 +34,7 @@ export class LazyNodeFilter implements Filter<LazyNodeFilterTreeNode> {
     }
 
     // if this node is not expanded and parent is lazyExpanding.
-    for (let i = 0; i < this.tree.selectedNodes.length; i++) {
-      let selectedNode = this.tree.selectedNodes[i];
+    for (let selectedNode of this.tree.selectedNodes) {
       if (typeof selectedNode === 'string') {
         break;
       }

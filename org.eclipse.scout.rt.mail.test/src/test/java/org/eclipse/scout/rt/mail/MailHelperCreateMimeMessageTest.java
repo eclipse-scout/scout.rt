@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -328,19 +328,19 @@ public class MailHelperCreateMimeMessageTest {
 
   protected void verifyPlainTextPart(Part plainTextPart) throws IOException, MessagingException {
     assertTrue(plainTextPart.getContent() instanceof String);
-    assertEquals(SAMPLE_PLAIN_TEXT, (String) plainTextPart.getContent());
+    assertEquals(SAMPLE_PLAIN_TEXT, plainTextPart.getContent());
     assertEquals("text/plain; charset=\"UTF-8\"", plainTextPart.getContentType());
   }
 
   protected void verifyHtmlPart(Part htmlPart) throws IOException, MessagingException {
     assertTrue(htmlPart.getContent() instanceof String);
-    assertEquals(SAMPLE_HTML, (String) htmlPart.getContent());
+    assertEquals(SAMPLE_HTML, htmlPart.getContent());
     assertEquals("text/html; charset=\"UTF-8\"", htmlPart.getContentType());
   }
 
   protected void verifyHtmlPartWithInlineImage(Part htmlPart) throws IOException, MessagingException {
     assertTrue(htmlPart.getContent() instanceof String);
-    assertEquals(SAMPLE_HTML_FOR_INLINE_ATTACHMENT, (String) htmlPart.getContent());
+    assertEquals(SAMPLE_HTML_FOR_INLINE_ATTACHMENT, htmlPart.getContent());
     assertEquals("text/html; charset=\"UTF-8\"", htmlPart.getContentType());
   }
 

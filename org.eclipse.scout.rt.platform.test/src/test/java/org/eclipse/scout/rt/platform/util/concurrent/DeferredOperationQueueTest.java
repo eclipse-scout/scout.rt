@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2024 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -197,22 +197,22 @@ public class DeferredOperationQueueTest {
 
   @Test(timeout = 750)
   public void testFlushDeferredQueueHasLessThanBatchSizeElements() {
-    testFlushDeferredQueue(2, 500, false, (queue) -> queue.add("A"), List.of(List.of("A")));
+    testFlushDeferredQueue(2, 500, false, queue -> queue.add("A"), List.of(List.of("A")));
   }
 
   @Test(timeout = 750)
   public void testFlushDeferredQueueHasLessThanBatchSizeElementsSingleRun() {
-    testFlushDeferredQueue(2, 500, true, (queue) -> queue.add("A"), List.of(List.of("A")));
+    testFlushDeferredQueue(2, 500, true, queue -> queue.add("A"), List.of(List.of("A")));
   }
 
   @Test(timeout = 750)
   public void testFlushDeferredQueueHasMoreThanBatchSizeElements() {
-    testFlushDeferredQueue(2, 500, false, (queue) -> queue.addAll(Stream.of("A", "B", "C", "D", "E")), List.of(List.of("A", "B"), List.of("C", "D"), List.of("E")));
+    testFlushDeferredQueue(2, 500, false, queue -> queue.addAll(Stream.of("A", "B", "C", "D", "E")), List.of(List.of("A", "B"), List.of("C", "D"), List.of("E")));
   }
 
   @Test(timeout = 1000)
   public void testFlushDeferredQueueHasMoreThanBatchSizeElementsSingleRun() {
-    testFlushDeferredQueue(2, TimeUnit.HOURS.toMillis(10), true, (queue) -> queue.addAll(Stream.of("A", "B", "C", "D", "E")), List.of(List.of("A", "B")));
+    testFlushDeferredQueue(2, TimeUnit.HOURS.toMillis(10), true, queue -> queue.addAll(Stream.of("A", "B", "C", "D", "E")), List.of(List.of("A", "B")));
   }
 
   @Test(timeout = 1000)

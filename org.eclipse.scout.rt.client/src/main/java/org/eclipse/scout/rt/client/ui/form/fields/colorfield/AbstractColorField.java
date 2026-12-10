@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -28,7 +28,7 @@ import org.eclipse.scout.rt.platform.util.StringUtility;
 public abstract class AbstractColorField extends AbstractBasicField<String> implements IColorField {
   private IBasicFieldUIFacade m_uiFacade;
 
-  protected static final Pattern RGB_COLOR_PATTERN = Pattern.compile("^([0-9]{1,3})[\\-\\,\\;\\/\\\\\\s]{1}([0-9]{1,3})[\\-\\,\\;\\/\\\\\\s]{1}([0-9]{1,3})$");
+  protected static final Pattern RGB_COLOR_PATTERN = Pattern.compile("^(\\d{1,3})[\\-\\,\\;\\/\\\\\\s]{1}(\\d{1,3})[\\-\\,\\;\\/\\\\\\s]{1}(\\d{1,3})$");
 
   public AbstractColorField() {
     this(true);

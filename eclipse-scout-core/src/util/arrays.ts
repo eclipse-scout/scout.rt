@@ -105,7 +105,7 @@ export const arrays = {
       return false;
     }
     for (let i = arr.length - 1; i >= 0; i--) {
-      if (elements.indexOf(arr[i]) > -1) {
+      if (elements.includes(arr[i])) {
         arr.splice(i, 1);
         modified = true;
       }
@@ -294,21 +294,21 @@ export const arrays = {
 
   contains<T>(haystack: T[], needle: T): boolean {
     haystack = arrays.ensure(haystack);
-    return haystack.indexOf(needle) !== -1;
+    return haystack.includes(needle);
   },
 
   containsAny<T>(haystack: T[] | T, needles: T[] | T): boolean {
     let haystackArr = arrays.ensure(haystack);
     let needlesArr = arrays.ensure(needles);
     return needlesArr.some(element => {
-      return haystackArr.indexOf(element) >= 0;
+      return haystackArr.includes(element);
     });
   },
 
   containsAll<T>(haystack: T[] | T, needles: T[] | T): boolean {
     let haystackArr = arrays.ensure(haystack);
     let needlesArr = arrays.ensure(needles);
-    return needlesArr.every(element => haystackArr.indexOf(element) >= 0);
+    return needlesArr.every(element => haystackArr.includes(element));
   },
 
   first<T>(arr: T[]): T {
@@ -571,7 +571,7 @@ export const arrays = {
    * can only be added once to the collection. Note: the comparison is done with the === operator.
    */
   pushSet<T>(arr: T[], element: T) {
-    if (element && arr.indexOf(element) === -1) {
+    if (element && !arr.includes(element)) {
       arr.push(element);
     }
   },

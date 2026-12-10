@@ -114,7 +114,7 @@ import org.slf4j.LoggerFactory;
 public class FormDataStatementBuilder implements DataModelConstants {
   private static final Logger LOG = LoggerFactory.getLogger(FormDataStatementBuilder.class);
   @SuppressWarnings("bsiRulesDefinition:htmlInString")
-  private static final Pattern PLAIN_ATTRIBUTE_PATTERN = Pattern.compile("(<attribute>)([a-zA-Z_][a-zA-Z0-9_]*)(</attribute>)");
+  private static final Pattern PLAIN_ATTRIBUTE_PATTERN = Pattern.compile("(<attribute>)([a-zA-Z_]\\w*)(</attribute>)");
 
   /**
    * Strategy used in
@@ -795,7 +795,7 @@ public class FormDataStatementBuilder implements DataModelConstants {
         // remove possible outer join signs (+) in where / having constraint
         // this is necessary because outer joins are not allowed in OR clause
         // the removal of outer joins does not influence the result set
-        buf.append(CollectionUtility.format(CollectionUtility.combine(subContrib.getWhereParts(), subContrib.getHavingParts()), " AND ").replaceAll("\\(\\+\\)", ""));
+        buf.append(CollectionUtility.format(CollectionUtility.combine(subContrib.getWhereParts(), subContrib.getHavingParts()), " AND ").replace("(+)", ""));
         buf.append(")");
         count++;
       }

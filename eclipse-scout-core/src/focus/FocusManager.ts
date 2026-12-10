@@ -219,7 +219,7 @@ export class FocusManager implements FocusManagerOptions {
       return false; // no glasspanes active.
     }
 
-    if (this._glassPaneDisplayParents.indexOf(scout.widget(element)) >= 0) {
+    if (this._glassPaneDisplayParents.includes(scout.widget(element))) {
       return true;
     }
     // Checks whether the element is a child of a glasspane target but not of the last glasspane itself.

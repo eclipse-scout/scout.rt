@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -56,7 +56,7 @@ import org.slf4j.LoggerFactory;
 public abstract class AbstractSqlLookupService<T> extends AbstractLookupService<T> {
 
   @SuppressWarnings("bsiRulesDefinition:htmlInString")
-  private static final Pattern REFUSING_ALL_TAGS_REGEX = Pattern.compile("<all>\\s*and\\s*([0-9]+)\\s*=\\s*([0-9]+)\\s*</all>", Pattern.DOTALL);
+  private static final Pattern REFUSING_ALL_TAGS_REGEX = Pattern.compile("<all>\\s*and\\s*(\\d+)\\s*=\\s*(\\d+)\\s*</all>", Pattern.DOTALL);
 
   private static final Logger LOG = LoggerFactory.getLogger(AbstractSqlLookupService.class);
 

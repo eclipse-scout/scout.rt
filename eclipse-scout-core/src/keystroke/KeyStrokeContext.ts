@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -122,8 +122,8 @@ export class KeyStrokeContext implements KeyStrokeContextOptions {
    */
   registerKeyStrokes(keyStrokes: KeyStroke | KeyStroke[] | Action | Action[]) {
     arrays.ensure(keyStrokes)
-      .map(this._resolveKeyStroke, this)
-      .filter(ks => this.keyStrokes.indexOf(ks) === -1) // must not be registered yet
+      .map(this._resolveKeyStroke.bind(this))
+      .filter(ks => !this.keyStrokes.includes(ks)) // must not be registered yet
       .forEach(keystroke => {
         this.keyStrokes.push(keystroke);
         let ks: KeyStroke & { destroyListener?: EventHandler };
@@ -148,7 +148,7 @@ export class KeyStrokeContext implements KeyStrokeContextOptions {
 
   unregisterKeyStrokes(keyStrokes: KeyStroke | KeyStroke[] | Action | Action[]) {
     arrays.ensure(keyStrokes)
-      .map(this._resolveKeyStroke, this)
+      .map(this._resolveKeyStroke.bind(this))
       .forEach(keystroke => {
         let ks: KeyStroke & { destroyListener?: EventHandler };
         ks = keystroke;

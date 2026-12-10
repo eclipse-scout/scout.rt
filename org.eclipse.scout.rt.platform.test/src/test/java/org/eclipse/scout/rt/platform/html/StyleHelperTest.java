@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -38,7 +38,7 @@ public class StyleHelperTest {
 
   @Test
   public void testAddCssClassToNull() {
-    String newClasses = BEANS.get(StyleHelper.class).addCssClass((String) null, ADDED_CLASS);
+    String newClasses = BEANS.get(StyleHelper.class).addCssClass(null, ADDED_CLASS);
     assertEquals(ADDED_CLASS, newClasses);
   }
 
@@ -112,7 +112,7 @@ public class StyleHelperTest {
 
   @Test
   public void testRemoveCssClassToNull() {
-    String newClasses = BEANS.get(StyleHelper.class).removeCssClass((String) null, ADDED_CLASS);
+    String newClasses = BEANS.get(StyleHelper.class).removeCssClass(null, ADDED_CLASS);
     assertEquals("", newClasses);
   }
 

@@ -186,11 +186,11 @@ public final class StringUtility {
       s = s.substring(nextCindex + 1);
       nextCindex = s.indexOf(c);
     }
-    returnValue[count++] = s;
+    returnValue[count] = s;
     return returnValue;
   }
 
-  private static final Set<String> BOOLEAN_TRUE = new HashSet<>(3);
+  private static final Set<String> BOOLEAN_TRUE = HashSet.newHashSet(3);
 
   static {
     BOOLEAN_TRUE.add("true");
@@ -198,7 +198,7 @@ public final class StringUtility {
     BOOLEAN_TRUE.add("1");
   }
 
-  private static final Set<String> BOOLEAN_FALSE = new HashSet<>(3);
+  private static final Set<String> BOOLEAN_FALSE = HashSet.newHashSet(3);
 
   static {
     BOOLEAN_FALSE.add("false");
@@ -286,7 +286,6 @@ public final class StringUtility {
       if (ulen > 0 && unit.charAt(ulen - 1) == '\r') {
         unit = unit.substring(0, ulen - 1);
       }
-      ulen = unit.length();
       lines[index] = unit;
       // next
       pos++;
@@ -457,7 +456,7 @@ public final class StringUtility {
     if ((a = getStartTag(text, tagName, ignoreCase, 0)).begin >= 0 && (b = getEndTag(text, tagName, ignoreCase, a.end)).begin >= 0) {
       return text.substring(a.end, b.begin).trim();
     }
-    if ((a = getSingleTag(text, tagName, 0)).begin >= 0) {
+    if (getSingleTag(text, tagName, 0).begin >= 0) {
       return "";
     }
     return null;
@@ -970,8 +969,8 @@ public final class StringUtility {
 
   private static final Pattern PHONE_0_PATTERN = Pattern.compile("[^#]");
   private static final Pattern PHONE_1_PATTERN = Pattern.compile("[^(0-9|\\+)]|(\\(|\\))");
-  private static final Pattern PHONE_2_PATTERN = Pattern.compile("(^(0{2})[0-9]*)|(^\\+{1}[0-9]*)");
-  private static final Pattern PHONE_3_PATTERN = Pattern.compile("[^0-9]");
+  private static final Pattern PHONE_2_PATTERN = Pattern.compile("(^(0{2})\\d*)|(^\\+{1}\\d*)");
+  private static final Pattern PHONE_3_PATTERN = Pattern.compile("\\D");
   private static final Pattern PHONE_4_PATTERN = Pattern.compile("^(0{0,2})");
   private static final Pattern PHONE_5_PATTERN = Pattern.compile("^(\\+)");
   private static final Pattern PHONE_6_PATTERN = Pattern.compile("^[0]+");

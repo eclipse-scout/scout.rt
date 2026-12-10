@@ -308,7 +308,7 @@ public final class ConfigurationUtility {
     Set<Class<? extends T>> replacingClasses = getReplacingLeafClasses(classes);
     if (replacingClasses.isEmpty()) {
       // there are no replacing classes
-      return new HashMap<>(0);
+      return HashMap.newHashMap(0);
     }
 
     // compute resulting replacement mapping
@@ -349,7 +349,7 @@ public final class ConfigurationUtility {
    */
   public static <T> Set<Class<? extends T>> getReplacingLeafClasses(List<? extends Class<? extends T>> classes) {
     // gather all replacing and replaced classes (i.e. those annotated with @Replace and their super classes)
-    Set<Class<? extends T>> replacingClasses = new HashSet<>(classes.size());
+    Set<Class<? extends T>> replacingClasses = HashSet.newHashSet(classes.size());
     Set<Class<?>> replacedClasses = new HashSet<>();
     for (Class<? extends T> c : classes) {
       if (c.isAnnotationPresent(Replace.class)) {

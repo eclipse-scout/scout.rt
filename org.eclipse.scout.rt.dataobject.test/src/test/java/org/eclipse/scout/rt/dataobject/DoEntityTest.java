@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -168,7 +168,7 @@ public class DoEntityTest {
     entity.put("attribute", 100);
     entity.put("attribute2", 200);
     entity.put("attribute1", 300);
-    Map<String, Integer> all = entity.all((value) -> (Integer) value);
+    Map<String, Integer> all = entity.all(value -> (Integer) value);
     assertEquals(Integer.valueOf(100), all.get("attribute"));
     assertEquals(Integer.valueOf(200), all.get("attribute2"));
     // expect same order of attributes

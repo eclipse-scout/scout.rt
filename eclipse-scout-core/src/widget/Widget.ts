@@ -2102,8 +2102,7 @@ export class Widget extends PropertyEventEmitter implements WidgetModel, ObjectW
       return this;
     }
     let widgets = [...this._children]; // list of widgets to check
-    for (let i = 0; i < widgets.length; i++) {
-      let widget = widgets[i];
+    for (let widget of widgets) {
       if (widget.id === widgetId) {
         return widget; // found
       }

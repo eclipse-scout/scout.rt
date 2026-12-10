@@ -132,8 +132,8 @@ public class TableCompactHandler implements ITableCompactHandler {
       cacheAndSetProperty(ITable.PROP_AUTO_RESIZE_COLUMNS, () -> getTable().isAutoResizeColumns(), () -> getTable().setAutoResizeColumns(true));
     }
     else {
-      resetProperty(ITable.PROP_HEADER_VISIBLE, (value) -> getTable().setHeaderVisible(value), Boolean.class);
-      resetProperty(ITable.PROP_AUTO_RESIZE_COLUMNS, (value) -> getTable().setAutoResizeColumns(value), Boolean.class);
+      resetProperty(ITable.PROP_HEADER_VISIBLE, value -> getTable().setHeaderVisible(value), Boolean.class);
+      resetProperty(ITable.PROP_AUTO_RESIZE_COLUMNS, value -> getTable().setAutoResizeColumns(value), Boolean.class);
     }
   }
 

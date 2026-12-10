@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -39,7 +39,7 @@ public class AbstractRowDataColumnTest {
     table.init();
     ITableRow row = table.createRow();
     table.getRowDataColumn().setValue(row, "newValue");
-    row = table.addRow(row);
+    table.addRow(row);
 
     assertEquals("newValue", table.getRowDataColumn().getValue(0));
     assertNull(table.getRowDataColumn().getDisplayText(table.getRow(0)));

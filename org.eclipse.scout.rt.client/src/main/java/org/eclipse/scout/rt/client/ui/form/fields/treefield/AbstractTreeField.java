@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -246,7 +246,7 @@ public abstract class AbstractTreeField extends AbstractFormField implements ITr
       return;
     }
     if (m_tree instanceof AbstractTree) {
-      ((AbstractTree) m_tree).setParentInternal(null);
+      m_tree.setParentInternal(null);
     }
     if (m_tree != null && !m_treeExternallyManaged && m_treeListener != null) {
       m_tree.removeTreeListener(m_treeListener);
@@ -254,7 +254,7 @@ public abstract class AbstractTreeField extends AbstractFormField implements ITr
     }
     m_tree = tree;
     if (m_tree instanceof AbstractTree) {
-      ((AbstractTree) m_tree).setParentInternal(this);
+      m_tree.setParentInternal(this);
     }
     if (m_tree != null && !m_treeExternallyManaged) {
       m_tree.setAutoDiscardOnDelete(false);

@@ -609,7 +609,7 @@ export class TableHeaderMenu extends Popup implements TableHeaderMenuModel {
       parent: this.hierarchyGroup,
       text: '${textKey:ui.CollapseAll}',
       cssClass: 'hierarchy-collapse-all',
-      enabled: !!arrays.find(table.rows, row => row.expanded && !arrays.empty(row.childRows))
+      enabled: table.rows.some(row => row.expanded && !arrays.empty(row.childRows))
     });
     this.collapseAllButton.on('action', () => {
       menuPopup.close();
@@ -620,7 +620,7 @@ export class TableHeaderMenu extends Popup implements TableHeaderMenuModel {
       parent: this.hierarchyGroup,
       text: '${textKey:ui.ExpandAll}',
       cssClass: 'hierarchy-expand-all',
-      enabled: !!arrays.find(table.rows, row => !row.expanded && !arrays.empty(row.childRows))
+      enabled: table.rows.some(row => !row.expanded && !arrays.empty(row.childRows))
     });
     this.expandAllButton.on('action', () => {
       menuPopup.close();
@@ -685,7 +685,7 @@ export class TableHeaderMenu extends Popup implements TableHeaderMenuModel {
         text: '${textKey:ui.Aggregation}'
       }),
       allowedAggregationFunctions = arrays.ensure(column.allowedAggregationFunctions),
-      isAggregationNoneAllowed = allowedAggregationFunctions.indexOf('none') !== -1;
+      isAggregationNoneAllowed = allowedAggregationFunctions.includes('none');
 
     this.sumButton = createHeaderMenuButtonForAggregationFunction('${textKey:ui.Sum}', 'sum');
     this.averageButton = createHeaderMenuButtonForAggregationFunction('${textKey:ui.Average}', 'avg');
@@ -697,7 +697,7 @@ export class TableHeaderMenu extends Popup implements TableHeaderMenuModel {
     return group;
 
     function createHeaderMenuButtonForAggregationFunction(text: string, aggregation: NumberColumnAggregationFunction): TableHeaderMenuButton {
-      if (allowedAggregationFunctions.indexOf(aggregation) !== -1) {
+      if (allowedAggregationFunctions.includes(aggregation)) {
         let aggrButton = scout.create(TableHeaderMenuButton, {
           parent: group,
           text: text,
@@ -958,7 +958,7 @@ export class TableHeaderMenu extends Popup implements TableHeaderMenuModel {
     let $filterFieldsText = this.$filterFieldsGroup
       .appendDiv('table-header-menu-group-text')
       .text(this.filter.filterFieldsTitle());
-    htmlComp = HtmlComponent.install($filterFieldsText, this.session);
+    HtmlComponent.install($filterFieldsText, this.session);
     this.filterFieldsGroupBox.render(this.$filterFieldsGroup);
     this.filterFieldsGroupBox.linkFieldsWithTitle($filterFieldsText);
     return this.$filterFieldsGroup;

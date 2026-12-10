@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -190,19 +190,19 @@ public class CsvHelperTest {
   public void testDefaultSettings() {
     // empty constructor
     CsvHelper csvHelper = new CsvHelper();
-    assertEquals("Default separator character is wrong", (char) ',', csvHelper.getSeparatorChar());
-    assertEquals("Default text delimiter character is wrong", (char) '"', csvHelper.getTextDelimiterChar());
+    assertEquals("Default separator character is wrong", ',', csvHelper.getSeparatorChar());
+    assertEquals("Default text delimiter character is wrong", '"', csvHelper.getTextDelimiterChar());
     assertEquals("Default line separator is wrong", "\n", csvHelper.getLineSeparator());
 
     // non-empty constructor (different default value behavior: separator , vs. ;)
     csvHelper = new CsvHelper(null, null, null, null);
-    assertEquals("Default separator character is wrong", (char) ';', csvHelper.getSeparatorChar());
-    assertEquals("Default text delimiter character is wrong", (char) '"', csvHelper.getTextDelimiterChar());
+    assertEquals("Default separator character is wrong", ';', csvHelper.getSeparatorChar());
+    assertEquals("Default text delimiter character is wrong", '"', csvHelper.getTextDelimiterChar());
     assertEquals("Default line separator is wrong", "\n", csvHelper.getLineSeparator());
 
     csvHelper = new CsvHelper(null, (char) 0, (char) 0, null);
-    assertEquals("Default separator character is wrong", (char) ';', csvHelper.getSeparatorChar());
-    assertEquals("Default text delimiter character is wrong", (char) '"', csvHelper.getTextDelimiterChar());
+    assertEquals("Default separator character is wrong", ';', csvHelper.getSeparatorChar());
+    assertEquals("Default text delimiter character is wrong", '"', csvHelper.getTextDelimiterChar());
     assertEquals("Default line separator is wrong", "\n", csvHelper.getLineSeparator());
   }
 
