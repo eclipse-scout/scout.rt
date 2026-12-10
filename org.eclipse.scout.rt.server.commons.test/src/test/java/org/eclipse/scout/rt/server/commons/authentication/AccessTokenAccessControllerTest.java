@@ -14,7 +14,7 @@ import static org.junit.Assert.*;
 import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.IgnoreBean;
 import org.eclipse.scout.rt.server.commons.authentication.AccessTokenAccessController.AccessTokenAuthConfig;
-import org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenVerifier;
+import org.eclipse.scout.rt.security.authentication.DefaultAuthTokenVerifier;
 import org.junit.Test;
 
 public class AccessTokenAccessControllerTest {

@@ -970,6 +970,7 @@ public final class SecurityUtility {
    * @since 10.0
    */
   public static String keyStoreToHumanReadableText(String keyStorePath, String storePass, String keyPass) {
+    //noinspection deprecation
     try (InputStream in = new URL(keyStorePath).openStream()) {
       return keyStoreToHumanReadableText(in, storePass, keyPass);
     }

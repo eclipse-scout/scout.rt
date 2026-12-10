@@ -674,7 +674,7 @@ public class SunSecurityProvider implements ISecurityProvider, ILegacySecurityPr
     }
     catch (NoSuchProviderException | NoSuchAlgorithmException | InvalidKeySpecException | InvalidKeyException | SignatureException | IOException e) {
       throw new ProcessingException("Unable to create signature. If the curve is not supported (see cause below), consider creating a new key-pair"
-          + " by running '{}' on the command line and configure the properties (e.g. 'scout.auth.publicKey' and 'scout.auth.privateKey') with the new values.", SecurityUtility.class.getName(), e);
+          + " by running '{}' on the command line and configure the corresponding properties with the new values.", SecurityUtility.class.getName(), e);
     }
   }
 

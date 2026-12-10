@@ -13,20 +13,25 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.annotation.Priority;
+import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.client.ClientRequestContext;
 import jakarta.ws.rs.client.ClientRequestFilter;
 import jakarta.ws.rs.core.Response;
 
+import org.eclipse.scout.rt.client.servicetunnel.ProcessResourceClient;
 import org.eclipse.scout.rt.client.servicetunnel.ServiceTunnelClientConfigProperties.BackendUrlProperty;
 import org.eclipse.scout.rt.platform.ApplicationScoped;
 import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.Bean;
 import org.eclipse.scout.rt.platform.config.CONFIG;
 import org.eclipse.scout.rt.platform.context.RunContext;
+import org.eclipse.scout.rt.platform.util.ObjectUtility;
 import org.eclipse.scout.rt.rest.ServletConstants;
 import org.eclipse.scout.rt.rest.cancellation.RestRequestCancellationClientRequestFilter;
 import org.eclipse.scout.rt.rest.client.AbstractRestClientHelper;
+import org.eclipse.scout.rt.rest.client.cancellation.CancellationResourceClient;
 import org.eclipse.scout.rt.rest.client.proxy.ErrorDoRestClientExceptionTransformer;
 import org.eclipse.scout.rt.rest.id.IdSignatureClientRequestFilter;
 import org.eclipse.scout.rt.shared.servicetunnel.ServiceTunnelOptions;
@@ -43,12 +48,16 @@ public class ScoutBackendRestClientHelper extends AbstractRestClientHelper {
   protected List<ClientRequestFilter> getRequestFiltersToRegister() {
     List<ClientRequestFilter> filters = super.getRequestFiltersToRegister();
     filters.add(BEANS.get(AuthenticationTokenClientRequestFilter.class));
-    filters.add(new RestRequestCancellationClientRequestFilter(BEANS.get(CancellationResourceClient.class)::cancel));
-    // no classic IdSignatureClientRequestFilter; process resource will determine on its own if header should be added
+    filters.add(new RestRequestCancellationClientRequestFilter(this::cancelRequest));
+    // service tunnel requests add the ID signature header only if requested by ServiceTunnelOptions, all other requests add it according to default IdSignatureClientRequestFilter
     filters.add(BEANS.get(ServiceTunnelIdSignatureClientRequestFilter.class));
     filters.add(BEANS.get(SessionIdClientRequestFilter.class));
     filters.add(BEANS.get(NodeIdClientRequestFilter.class));
     return filters;
+  }
+
+  protected void cancelRequest(String requestId) {
+    BEANS.get(CancellationResourceClient.class).cancel(this, requestId);
   }
 
   @Override
@@ -69,17 +78,24 @@ public class ScoutBackendRestClientHelper extends AbstractRestClientHelper {
   }
 
   /**
-   * Special implementation similar to {@link IdSignatureClientRequestFilter}, however for service-tunnel header is not added by default; only if {@link ServiceTunnelOptions} on {@link RunContext} does request it.
+   * Special implementation similar to {@link IdSignatureClientRequestFilter}, however for service-tunnel requests the ID signature header is not added by default
+   * but only if {@link ServiceTunnelOptions} on {@link RunContext} does request it.
    */
   @ApplicationScoped
-  public static class ServiceTunnelIdSignatureClientRequestFilter implements ClientRequestFilter {
+  @Priority(Priorities.HEADER_DECORATOR)
+  public static class ServiceTunnelIdSignatureClientRequestFilter extends IdSignatureClientRequestFilter {
 
     @Override
     public void filter(ClientRequestContext requestContext) throws IOException {
-      addIdSignatureHeader(requestContext);
+      if (ObjectUtility.equals(requestContext.getProperty(ProcessResourceClient.SERVICE_TUNNEL_REQUEST_HINT), true)) {
+        addServiceTunnelIdSignatureHeader(requestContext);
+      }
+      else {
+        addIdSignatureHeader(requestContext);
+      }
     }
 
-    protected void addIdSignatureHeader(ClientRequestContext requestContext) {
+    protected void addServiceTunnelIdSignatureHeader(ClientRequestContext requestContext) {
       if (Optional.ofNullable(RunContext.CURRENT.get())
           .map(rc -> rc.getPropertyOrDefault(ServiceTunnelOptions.ID_SIGNATURE_PROP, false))
           .orElse(false)) {
