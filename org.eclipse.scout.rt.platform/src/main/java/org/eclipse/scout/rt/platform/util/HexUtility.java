@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -41,10 +41,10 @@ public final class HexUtility {
       charToByte[i] = -1;
     }
     for (int i = 0; i < BYTE_TO_CHAR_LOWER.length; i++) {
-      charToByte[(int) BYTE_TO_CHAR_LOWER[i]] = i;
+      charToByte[BYTE_TO_CHAR_LOWER[i]] = i;
     }
     for (int i = 0; i < BYTE_TO_CHAR_UPPER.length; i++) {
-      charToByte[(int) BYTE_TO_CHAR_UPPER[i]] = i;
+      charToByte[BYTE_TO_CHAR_UPPER[i]] = i;
     }
     CHAR_TO_BYTE = charToByte;
   }

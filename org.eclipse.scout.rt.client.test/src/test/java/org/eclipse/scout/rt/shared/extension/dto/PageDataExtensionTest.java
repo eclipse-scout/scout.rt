@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -14,7 +14,6 @@ import java.math.BigDecimal;
 import org.eclipse.scout.extension.AbstractLocalExtensionTestCase;
 import org.eclipse.scout.rt.client.IClientSession;
 import org.eclipse.scout.rt.platform.BEANS;
-import org.eclipse.scout.rt.shared.session.ISession;
 import org.eclipse.scout.rt.shared.extension.IExtensionRegistry;
 import org.eclipse.scout.rt.shared.extension.dto.fixture.MultiColumnExtension;
 import org.eclipse.scout.rt.shared.extension.dto.fixture.MultiColumnExtensionData;
@@ -23,6 +22,7 @@ import org.eclipse.scout.rt.shared.extension.dto.fixture.OrigPageWithTableData;
 import org.eclipse.scout.rt.shared.extension.dto.fixture.OrigPageWithTableData.OrigPageWithTableRowData;
 import org.eclipse.scout.rt.shared.extension.dto.fixture.ThirdIntegerColumn;
 import org.eclipse.scout.rt.shared.extension.dto.fixture.ThirdIntegerColumnData;
+import org.eclipse.scout.rt.shared.session.ISession;
 import org.eclipse.scout.rt.shared.ui.UserAgents;
 import org.junit.After;
 import org.junit.Assert;
@@ -81,7 +81,7 @@ public class PageDataExtensionTest extends AbstractLocalExtensionTestCase {
     pwt.getTable().exportToTableBeanData(data);
     Assert.assertEquals(EXT_TEST_VAL1_EXPORT, data.getRows()[0].getContribution(MultiColumnExtensionData.class).getThirdLong());
     Assert.assertEquals(EXT_TEST_VAL2_EXPORT, data.getRows()[0].getContribution(MultiColumnExtensionData.class).getFourthBigDecimal());
-    Assert.assertTrue(EXT_TEST_VAL2_EXPORT.compareTo((BigDecimal) data.getRows()[0].getContribution(MultiColumnExtensionData.class).getFourthBigDecimal()) == 0);
+    Assert.assertTrue(EXT_TEST_VAL2_EXPORT.compareTo(data.getRows()[0].getContribution(MultiColumnExtensionData.class).getFourthBigDecimal()) == 0);
 
     // test import
     data.getRows()[0].getContribution(MultiColumnExtensionData.class).setThirdLong(EXT_TEST_VAL1_IMPORT);

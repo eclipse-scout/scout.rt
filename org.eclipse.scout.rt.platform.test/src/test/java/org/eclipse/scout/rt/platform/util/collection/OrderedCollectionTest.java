@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -12,7 +12,6 @@ package org.eclipse.scout.rt.platform.util.collection;
 import static org.junit.Assert.*;
 
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -397,8 +396,8 @@ public class OrderedCollectionTest {
 
   @Test
   public void testAddBeforeNull() {
-    assertFalse(c.addBefore((IOrdered) null, (IOrdered) null));
-    assertFalse(c.addBefore((IOrdered) null, m_ordered10));
+    assertFalse(c.addBefore(null, (IOrdered) null));
+    assertFalse(c.addBefore(null, m_ordered10));
   }
 
   @Test(expected = IllegalArgumentException.class)
@@ -441,8 +440,8 @@ public class OrderedCollectionTest {
 
   @Test
   public void testAddBeforeClassNull() {
-    assertFalse(c.addBefore((IOrdered) null, (Class<? extends IOrdered>) null));
-    assertFalse(c.addBefore((IOrdered) null, Ordered.class));
+    assertFalse(c.addBefore(null, (Class<? extends IOrdered>) null));
+    assertFalse(c.addBefore(null, Ordered.class));
   }
 
   @Test(expected = IllegalArgumentException.class)
@@ -474,8 +473,8 @@ public class OrderedCollectionTest {
 
   @Test
   public void testAddAfterClassNull() {
-    assertFalse(c.addAfter((IOrdered) null, (Class<? extends IOrdered>) null));
-    assertFalse(c.addAfter((IOrdered) null, Ordered.class));
+    assertFalse(c.addAfter(null, (Class<? extends IOrdered>) null));
+    assertFalse(c.addAfter(null, Ordered.class));
   }
 
   @Test(expected = IllegalArgumentException.class)
@@ -507,8 +506,8 @@ public class OrderedCollectionTest {
 
   @Test
   public void testAddAfterNull() {
-    assertFalse(c.addAfter((IOrdered) null, (IOrdered) null));
-    assertFalse(c.addAfter((IOrdered) null, m_ordered10));
+    assertFalse(c.addAfter(null, (IOrdered) null));
+    assertFalse(c.addAfter(null, m_ordered10));
   }
 
   @Test(expected = IllegalArgumentException.class)
@@ -599,8 +598,8 @@ public class OrderedCollectionTest {
   @Test
   public void testAddAllBeforeNullOrEmptyOrNullElements() {
     // null
-    assertFalse(c.addAllBefore((Collection<IOrdered>) null, (IOrdered) null));
-    assertFalse(c.addAllBefore((Collection<IOrdered>) null, m_ordered10));
+    assertFalse(c.addAllBefore(null, (IOrdered) null));
+    assertFalse(c.addAllBefore(null, m_ordered10));
     // empty
     assertFalse(c.addAllBefore(Collections.<IOrdered> emptyList(), (IOrdered) null));
     assertFalse(c.addAllBefore(Collections.<IOrdered> emptyList(), m_ordered10));
@@ -664,8 +663,8 @@ public class OrderedCollectionTest {
   @Test
   public void testAddAllAfterNullOrEmptyOrNullElements() {
     // null
-    assertFalse(c.addAllAfter((Collection<IOrdered>) null, (IOrdered) null));
-    assertFalse(c.addAllAfter((Collection<IOrdered>) null, m_ordered10));
+    assertFalse(c.addAllAfter(null, (IOrdered) null));
+    assertFalse(c.addAllAfter(null, m_ordered10));
     // empty
     assertFalse(c.addAllAfter(Collections.<IOrdered> emptyList(), (IOrdered) null));
     assertFalse(c.addAllAfter(Collections.<IOrdered> emptyList(), m_ordered10));
@@ -729,8 +728,8 @@ public class OrderedCollectionTest {
   @Test
   public void testAddAllBeforeClassNullOrEmptyOrNullElements() {
     // null
-    assertFalse(c.addAllBefore((Collection<IOrdered>) null, (Class<? extends IOrdered>) null));
-    assertFalse(c.addAllBefore((Collection<IOrdered>) null, Ordered.class));
+    assertFalse(c.addAllBefore(null, (Class<? extends IOrdered>) null));
+    assertFalse(c.addAllBefore(null, Ordered.class));
     // empty
     assertFalse(c.addAllBefore(Collections.<IOrdered> emptyList(), (Class<? extends IOrdered>) null));
     assertFalse(c.addAllBefore(Collections.<IOrdered> emptyList(), Ordered.class));
@@ -794,8 +793,8 @@ public class OrderedCollectionTest {
   @Test
   public void testAddAllAfterClassNullOrEmptyOrNullElements() {
     // null
-    assertFalse(c.addAllAfter((Collection<IOrdered>) null, (Class<? extends IOrdered>) null));
-    assertFalse(c.addAllAfter((Collection<IOrdered>) null, Ordered.class));
+    assertFalse(c.addAllAfter(null, (Class<? extends IOrdered>) null));
+    assertFalse(c.addAllAfter(null, Ordered.class));
     // empty
     assertFalse(c.addAllAfter(Collections.<IOrdered> emptyList(), (Class<? extends IOrdered>) null));
     assertFalse(c.addAllAfter(Collections.<IOrdered> emptyList(), Ordered.class));

@@ -548,7 +548,7 @@ public class TileGridTest {
     assertEquals(tile1, tileGrid.getTiles().get(1));
     assertEquals(tile2, tileGrid.getTiles().get(2));
 
-    ITileFilter<P_Tile> filter = tile -> !((P_Tile) tile).text.equals("d"); // accept tile0, tile2 and tile3
+    ITileFilter<P_Tile> filter = tile -> !tile.text.equals("d"); // accept tile0, tile2 and tile3
     tileGrid.addFilter(filter);
     assertEquals(2, tileGrid.getFilteredTiles().size());
     assertEquals(tile0, tileGrid.getFilteredTiles().get(0));
