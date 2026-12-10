@@ -55,10 +55,11 @@ import tools.jackson.databind.ObjectReader;
 @RunWith(PlatformTestRunner.class)
 public class IdSignatureRestFilterTest {
 
-  protected static List<IBean<?>> s_beans = new ArrayList<>();
+  protected static List<IBean<?>> s_beans;
 
   @BeforeClass
   public static void beforeClass() {
+    s_beans = new ArrayList<>();
     s_beans.add(BeanTestingHelper.get().registerBean(new BeanMetaData(P_IdCodec.class).withReplace(true)));
     BEANS.get(JerseyTestApplication.class).ensureStarted();
   }

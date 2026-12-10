@@ -17,10 +17,11 @@ import org.junit.Test;
 
 public class NamedBitMaskHelperTest {
 
-  private static String[] BIT_NAMES = new String[NamedBitMaskHelper.NUM_BITS + 1];
+  private static String[] BIT_NAMES;
 
   @BeforeClass
   public static void setup() {
+    BIT_NAMES = new String[NamedBitMaskHelper.NUM_BITS + 1];
     for (int i = 0; i < BIT_NAMES.length; i++) {
       BIT_NAMES[i] = "bitName" + Integer.toString(i);
     }
