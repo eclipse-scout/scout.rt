@@ -44,7 +44,7 @@ import org.junit.runner.RunWith;
 @RunWith(PlatformTestRunner.class)
 public class DefaultAuthTokenTest {
   private static KeyPairBytes s_pair;
-  private static List<IBean<?>> s_beans = new ArrayList<>();
+  private static List<IBean<?>> s_beans;
 
   @Replace
   private static class AuthTokenPrivateKeyPropertyEx extends AuthTokenPrivateKeyProperty {
@@ -64,6 +64,7 @@ public class DefaultAuthTokenTest {
 
   @BeforeClass
   public static void beforeClass() {
+    s_beans = new ArrayList<>();
     s_pair = SecurityUtility.generateKeyPair();
     s_beans.addAll(BeanTestingHelper.get().registerBeans(
         new BeanMetaData(AuthTokenPrivateKeyProperty.class).withApplicationScoped(true).withInitialInstance(new AuthTokenPrivateKeyPropertyEx()),

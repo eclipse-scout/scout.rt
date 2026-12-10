@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -21,11 +21,17 @@ import org.eclipse.scout.rt.platform.internal.PlatformImplementor;
 import org.eclipse.scout.rt.platform.util.CollectionUtility;
 import org.junit.AfterClass;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 public class PreDestroyTest {
 
-  private static Set<String> events = new HashSet<>();
+  private static Set<String> events;
+
+  @BeforeClass
+  public static void beforeClass() {
+    events = new HashSet<>();
+  }
 
   @AfterClass
   public static void cleanup() {
