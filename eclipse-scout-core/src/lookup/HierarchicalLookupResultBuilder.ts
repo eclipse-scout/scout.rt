@@ -7,70 +7,82 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {LookupCall, LookupRow, objects, scout} from '../index';
-import $ from 'jquery';
+import {arrays, LookupCall, LookupRow, objects, scout} from '../index';
 
 export class HierarchicalLookupResultBuilder<TKey> {
 
   lookupCall: LookupCall<TKey>;
-  protected _lookupRowMap: Record<PropertyKey, LookupRow<TKey>>;
+
+  // One lookup row per key. Cannot use Map because we need to compare keys with equals()!
+  protected _lookupRows: LookupRow<TKey>[] = [];
 
   constructor(lookupCall: LookupCall<TKey>) {
-    scout.assertParameter('lookupCall', lookupCall);
-    this.lookupCall = lookupCall;
-    this._lookupRowMap = {};
+    this.lookupCall = scout.assertParameter('lookupCall', lookupCall);
+  }
+
+  protected _addLookupRows(lookupRows: LookupRow<TKey>[]) {
+    lookupRows.forEach(lookupRow => this._addLookupRow(lookupRow));
+  }
+
+  protected _addLookupRow(lookupRow: LookupRow<TKey>): LookupRow<TKey> {
+    if (lookupRow) {
+      let existingRow = this._getLookupRowByKey(lookupRow.key);
+      if (existingRow) {
+        return existingRow;
+      }
+      this._lookupRows.push(lookupRow);
+    }
+    return lookupRow;
+  }
+
+  protected _getLookupRowByKey(key: TKey): LookupRow<TKey> {
+    return arrays.find(this._lookupRows, lookupRow => objects.equals(lookupRow.key, key));
   }
 
   /**
    * Load all parent nodes of the given lookup rows up to the root.
    */
   addParentLookupRows(lookupRows: LookupRow<TKey>[]): Promise<LookupRow<TKey>[]> {
-    this._fillMap(lookupRows);
+    this._addLookupRows(lookupRows);
 
-    let promises = lookupRows.map(this._addParent.bind(this));
+    let promises = lookupRows.map(lookupRow => this._addParent(lookupRow));
     return Promise.all(promises)
-      .then(() => objects.values(this._lookupRowMap));
+      .then(() => [...this._lookupRows]);
   }
 
   protected _addParent(lookupRow: LookupRow<TKey>): Promise<void> {
-    let key = lookupRow.parentKey;
+    let parentKey = lookupRow.parentKey;
 
-    if (!key) {
-      return $.resolvedPromise();
+    if (!parentKey) {
+      return Promise.resolve();
     }
 
     // parent already exists in map
-    if (this._lookupRowMap.hasOwnProperty(key + '')) {
-      lookupRow = this._lookupRowMap[key + ''];
-      return this._addParent(lookupRow);
+    let parentRow = this._getLookupRowByKey(parentKey);
+    if (parentRow) {
+      return this._addParent(parentRow);
     }
 
     // load parent and add it to the map
     return this.lookupCall
-      .cloneForKey(key)
+      .cloneForKey(parentKey)
       .execute()
       .then(result => {
-        let lookupRow = LookupCall.firstLookupRow(result);
-        this._lookupRowMap[lookupRow.key + ''] = lookupRow;
-        return this._addParent(lookupRow);
+        parentRow = LookupCall.firstLookupRow(result);
+        parentRow = this._addLookupRow(parentRow);
+        return this._addParent(parentRow);
       });
-  }
-
-  protected _fillMap(lookupRows: LookupRow<TKey>[]) {
-    lookupRows.forEach(lookupRow => {
-      this._lookupRowMap[lookupRow.key + ''] = lookupRow;
-    });
   }
 
   /**
    * Load all parent child of the given lookup rows.
    */
   addChildLookupRows(lookupRows: LookupRow<TKey>[]): Promise<LookupRow<TKey>[]> {
-    this._fillMap(lookupRows);
+    this._addLookupRows(lookupRows);
 
-    let promises = lookupRows.map(this._addChildren.bind(this));
+    let promises = lookupRows.map(lookupRow => this._addChildren(lookupRow));
     return Promise.all(promises)
-      .then(() => objects.values(this._lookupRowMap));
+      .then(() => [...this._lookupRows]);
   }
 
   protected _addChildren(lookupRow: LookupRow<TKey>): Promise<LookupRow<TKey>[]> {

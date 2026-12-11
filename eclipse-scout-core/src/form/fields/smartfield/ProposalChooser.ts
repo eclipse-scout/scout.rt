@@ -227,11 +227,12 @@ export abstract class ProposalChooser<TValue, TContent extends ProposalChooserCo
   }
 
   protected _insertActiveFilterButton(value: string, index: number) {
+    let currentValue = this.smartField.activeFilter ?? SmartField.ActiveFilter.UNDEFINED;
     let radio = scout.create(RadioButton, {
       parent: this.activeFilterGroup,
       label: this._activeFilterLabel(index),
       radioValue: SmartField.ACTIVE_FILTER_VALUES[index],
-      selected: this.smartField.activeFilter === value,
+      selected: value === currentValue,
       focusWhenSelected: false,
       gridDataHints: {
         useUiWidth: true

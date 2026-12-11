@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -7,10 +7,8 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {LookupCallModel} from '../index';
+import {LocalLookupCallModel} from '../index';
 
-export interface StaticLookupCallModel<TKey> extends LookupCallModel<TKey> {
-  /** delay in [ms]. By default that value is 0. */
-  delay?: number;
+export interface StaticLookupCallModel<TKey> extends LocalLookupCallModel<TKey> {
   data?: any[];
 }
