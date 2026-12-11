@@ -7,141 +7,62 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {AbortError, arrays, Deferred, LookupCall, LookupResult, LookupRow, QueryBy, scout, strings} from '../index';
+import {arrays, LocalLookupCall, LocalLookupCallModel, LookupRow, objects} from '../index';
 
-export class PrepopulatedLookupCall<TKey> extends LookupCall<TKey> {
+/**
+ * Lookup call with a fixed list of {@link LookupRow}s that can be set in the init model or using {@link setLookupRows}.
+ */
+export class PrepopulatedLookupCall<TKey> extends LocalLookupCall<TKey> implements PrepopulatedLookupCallModel<TKey> {
+  declare model: PrepopulatedLookupCallModel<TKey>;
+
   lookupRows: LookupRow<TKey>[];
-  protected _deferred: Deferred<LookupResult<TKey>>;
+
+  protected _sortIndexCache: Map<TKey, number>;
 
   constructor() {
     super();
     this.lookupRows = [];
-    this._deferred = null;
-  }
-
-  override abort() {
-    this._deferred?.reject(new AbortError());
-    super.abort();
   }
 
   setLookupRows(lookupRows: LookupRow<TKey>[] | LookupRow<TKey>) {
     this.lookupRows = arrays.ensure(lookupRows);
+    this._sortIndexCache = null;
   }
 
-  protected _filterActiveLookupRow(lookupRow: LookupRow<TKey>): boolean {
-    return !!scout.nvl(lookupRow.active, true);
+  protected override _getSortIndex(key: TKey): number {
+    this._sortIndexCache = this._sortIndexCache ?? new Map<TKey, number>(this.lookupRows.map((lookupRow, index) => [lookupRow.key, index]));
+    return this._sortIndexCache.get(key);
   }
 
-  // --- ALL ---
+  // --------------------
 
-  protected override _getAll(): Promise<LookupResult<TKey>> {
-    this._deferred = new Deferred();
-    setTimeout(this._queryByAll.bind(this));
-    return this._deferred.promise();
+  protected override _lookupRowsByAll(): LookupRow<TKey>[] {
+    let lookupRows = this.lookupRows;
+    return this._limitMaxRows(this._filterLookupRows(lookupRows)).map(lookupRow => lookupRow.clone());
   }
 
-  protected _queryByAll() {
-    if (this.session?.destroyed) {
-      // May cause unhandled rejection errors if session is destroyed
-      return;
-    }
-    this._deferred.resolve({
-      queryBy: QueryBy.ALL,
-      lookupRows: this._lookupRowsByAll()
-    });
+  protected override _lookupRowsByText(text: string): LookupRow<TKey>[] {
+    let regex = this._createSearchPattern(text);
+    let lookupRows = this.lookupRows.filter(lookupRow => regex.test(lookupRow.text));
+    return this._limitMaxRows(this._filterLookupRows(lookupRows)).map(lookupRow => lookupRow.clone());
   }
 
-  protected _lookupRowsByAll(): LookupRow<TKey>[] {
-    return this.lookupRows
-      .filter(this._filterActiveLookupRow, this)
-      .slice(0, this.maxRowCount);
+  protected override _lookupRowByKey(key: TKey): LookupRow<TKey> {
+    return arrays.find(this.lookupRows, lookupRow => objects.equals(lookupRow.key, key))?.clone();
   }
 
-  // --- TEXT ---
-
-  protected override _getByText(text: string): Promise<LookupResult<TKey>> {
-    this._deferred = new Deferred();
-    setTimeout(this._queryByText.bind(this, text));
-    return this._deferred.promise();
-  }
-
-  protected _queryByText(text: string) {
-    if (this.session?.destroyed) {
-      // May cause unhandled rejection errors if session is destroyed
-      return;
-    }
-    this._deferred.resolve({
-      queryBy: QueryBy.TEXT,
-      text: text,
-      lookupRows: this._lookupRowsByText(text)
-    });
-  }
-
-  protected _lookupRowsByText(text: string): LookupRow<TKey>[] {
-    let filterText = String(scout.nvl(text, '')).trim().toLowerCase();
-    return this.lookupRows
-      .filter(lookupRow => strings.startsWith(scout.nvl(lookupRow.text, '').toLowerCase(), filterText))
-      .filter(this._filterActiveLookupRow, this)
-      .slice(0, this.maxRowCount);
-  }
-
-  // --- KEY ---
-
-  protected override _getByKey(key: TKey): Promise<LookupResult<TKey>> {
-    this._deferred = new Deferred();
-    setTimeout(this._queryByKey.bind(this, key));
-    return this._deferred.promise();
-  }
-
-  protected _queryByKey(key: TKey) {
-    if (this.session?.destroyed) {
-      // May cause unhandled rejection errors if session is destroyed
-      return;
-    }
-    let lookupRow = this._lookupRowByKey(key);
-    if (lookupRow) {
-      this._deferred.resolve({
-        queryBy: QueryBy.KEY,
-        lookupRows: [lookupRow]
-      });
-    } else {
-      this._deferred.reject();
-    }
-  }
-
-  protected _lookupRowByKey(key: TKey): LookupRow<TKey> {
-    return arrays.find(this.lookupRows, lookupRow => lookupRow.key === key);
-  }
-
-  // --- REC ---
-
-  protected override _getByRec(rec: TKey): Promise<LookupResult<TKey>> {
-    this._deferred = new Deferred();
-    setTimeout(this._queryByRec.bind(this, rec));
-    return this._deferred.promise();
-  }
-
-  protected _queryByRec(rec: TKey) {
-    if (this.session?.destroyed) {
-      // May cause unhandled rejection errors if session is destroyed
-      return;
-    }
-    this._deferred.resolve({
-      queryBy: QueryBy.REC,
-      rec: rec,
-      lookupRows: this._lookupRowsByRec(rec)
-    });
-  }
-
-  protected _lookupRowsByRec(rec: TKey): LookupRow<TKey>[] {
-    return this.lookupRows
+  protected override _lookupRowsByRec(rec: TKey): LookupRow<TKey>[] {
+    let lookupRows = this.lookupRows
       .reduce((aggr, lookupRow) => {
-        if (lookupRow.parentKey === rec) {
+        if (objects.equals(lookupRow.parentKey, rec)) {
           aggr.push(lookupRow);
         }
         return aggr;
-      }, [])
-      .filter(this._filterActiveLookupRow, this)
-      .slice(0, this.maxRowCount);
+      }, []);
+    return this._limitMaxRows(this._filterLookupRows(lookupRows)).map(lookupRow => lookupRow.clone());
   }
+}
+
+export interface PrepopulatedLookupCallModel<TKey> extends LocalLookupCallModel<TKey> {
+  lookupRows?: LookupRow<TKey>[];
 }
