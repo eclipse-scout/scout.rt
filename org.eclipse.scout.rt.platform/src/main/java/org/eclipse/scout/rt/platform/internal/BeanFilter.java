@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -10,7 +10,10 @@
 package org.eclipse.scout.rt.platform.internal;
 
 import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.eclipse.scout.rt.platform.Bean;
 import org.eclipse.scout.rt.platform.IgnoreBean;
@@ -25,18 +28,12 @@ import org.slf4j.LoggerFactory;
 public class BeanFilter {
   private static final Logger LOG = LoggerFactory.getLogger(BeanFilter.class);
 
-  private IClassInventory m_classInventory;
-  private Set<Class> m_allBeans;
-
   /**
    * @return all {@link Bean} annotated classes
    * <p>
    * Includes all classes that implement an interface that has a {@link Bean} annotation
    */
   public Set<Class> collect(IClassInventory classInventory) {
-    m_classInventory = classInventory;
-    m_allBeans = new HashSet<>();
-
     // 1. collect all annotations annotated with @Bean and register all classes that are directly annotated with @Bean
     Set<IClassInfo> annotationsWithBeanAnnotation = new HashSet<>();
     Set<IClassInfo> candidates = new HashSet<>();
@@ -59,31 +56,50 @@ public class BeanFilter {
       }
     }
 
-    // find all classes that are somehow annotated with @Bean
-    candidates
-        .parallelStream()
-        .forEach(this::collectWithSubClasses);
+    // 3. find all bean classes based on the class inventory only (no class loading)
+    Set<IClassInfo> candidatesWithSubClasses = new HashSet<>();
+    for (IClassInfo ci : candidates) {
+      addWithSubClasses(classInventory, ci, candidatesWithSubClasses);
+    }
+    List<IClassInfo> beanClassInfos = candidatesWithSubClasses.stream()
+        .filter(this::isBean)
+        .toList();
 
-    return m_allBeans;
+    // 4. load and link the bean classes in parallel without initializing them, evenly distributed over all worker threads
+    beanClassInfos
+        .parallelStream()
+        .forEach(this::preloadClass);
+
+    // 5. initialize the bean classes sequentially
+    return beanClassInfos
+        .stream()
+        .map(this::resolveClass)
+        .filter(Objects::nonNull)
+        .collect(Collectors.toSet());
   }
 
-  /**
-   * @param ci
-   */
-  private void collectWithSubClasses(IClassInfo ci) {
+  private void preloadClass(IClassInfo ci) {
+    try {
+      // loads the class without initializing it; reflection links (verifies) the class on HotSpot, which loads the classes referenced by its bytecode
+      //noinspection ResultOfMethodCallIgnored
+      Class.forName(ci.name(), false, BeanFilter.class.getClassLoader()).getDeclaredConstructors();
+    }
+    catch (ClassNotFoundException | LinkageError e) { // NOSONAR
+      // reported by resolveClass
+    }
+  }
+
+  private void addWithSubClasses(IClassInventory classInventory, IClassInfo ci, Set<IClassInfo> result) {
     if (ci.isEnum() || ci.isAnnotation() || ci.isSynthetic()) {
       LOG.warn("Skipping bean candidate '{}' because it is no supported class type (enum, annotation, anonymous class).", ci.name());
       return;
     }
 
-    collect(ci);
+    result.add(ci);
 
     if (!ci.isFinal()) {
       try {
-        Set<IClassInfo> allKnownSubClasses = m_classInventory.getAllKnownSubClasses(ci);
-        for (IClassInfo subClass : allKnownSubClasses) {
-          collect(subClass);
-        }
+        result.addAll(classInventory.getAllKnownSubClasses(ci));
       }
       catch (Exception e) {
         LOG.warn("Could not resolve known sub classes of [{}]", ci.name(), e);
@@ -91,31 +107,30 @@ public class BeanFilter {
     }
   }
 
-  private void collect(IClassInfo ci) {
+  private boolean isBean(IClassInfo ci) {
     if (ci.hasAnnotation(IgnoreBean.class)) {
       LOG.debug("Skipping bean candidate '{}' because it is annotated with '{}'.", ci.name(), IgnoreBean.class.getSimpleName());
-      return;
+      return false;
     }
     if (!ci.isInstanciable()) {
       LOG.debug("Skipping bean candidate '{}' because it is not instanciable.", ci.name());
-      return;
+      return false;
     }
     if (!(ci.hasNoArgsConstructor() || ci.hasInjectableConstructor())) {
       LOG.warn("Skipping bean candidate '{}' because it has no empty or injectable constructor().", ci.name());
-      return;
+      return false;
     }
-    addBean(ci);
+    return true;
   }
 
-  private void addBean(IClassInfo ci) {
+  @SuppressWarnings("rawtypes")
+  private Class resolveClass(IClassInfo ci) {
     try {
-      Class<?> clazz = ci.resolveClass();
-      synchronized (m_allBeans) {
-        m_allBeans.add(clazz);
-      }
+      return ci.resolveClass();
     }
     catch (Exception ex) {
       LOG.warn("Could not resolve class [{}]", ci.name(), ex);
+      return null;
     }
   }
 }
