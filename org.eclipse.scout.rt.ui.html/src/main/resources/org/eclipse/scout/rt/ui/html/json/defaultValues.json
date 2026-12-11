@@ -627,7 +627,9 @@
           "SearchOutline": null
         }
       },
-      "Form": null,
+      "Form": {
+        "JsForm": null
+      },
       "MessageBox": null,
       "Calendar": null,
       "Planner": null,
