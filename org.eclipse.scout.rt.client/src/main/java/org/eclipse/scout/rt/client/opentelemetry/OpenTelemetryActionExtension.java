@@ -19,20 +19,22 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 
 public class OpenTelemetryActionExtension extends AbstractActionExtension<AbstractAction> {
-  private Instrumenter<OpenTelemetryExtensionRequest<AbstractAction>, Void> m_instrumenter;
   private static final AttributeKey<String> OWNER_ACTION_ID = AttributeKey.stringKey("scout.extension.owner.action.id");
+  private Instrumenter<OpenTelemetryExtensionRequest, Void> m_instrumenter;
 
   public OpenTelemetryActionExtension(AbstractAction owner) {
     super(owner);
-    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).createInstrumenter(
-        getClass(),
-        request -> request.getOwner().getText());
+    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).getInstrumenter();
   }
 
   @Override
   public void execAction(ActionActionChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execAction")
+    new OpenTelemetryExtensionRequest(getOwner(), "execAction", getDisplayName())
         .withAdditionalAttributesProvider(attributes -> attributes.put(OWNER_ACTION_ID, getOwner().getActionId()))
         .wrapCall(() -> super.execAction(chain), m_instrumenter);
+  }
+
+  protected String getDisplayName() {
+    return getOwner().getText();
   }
 }

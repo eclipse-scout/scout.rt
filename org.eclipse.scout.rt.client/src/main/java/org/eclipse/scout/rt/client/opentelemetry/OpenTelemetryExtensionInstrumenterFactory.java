@@ -11,7 +11,6 @@ package org.eclipse.scout.rt.client.opentelemetry;
 
 import java.util.Objects;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 import javax.annotation.Nullable;
@@ -19,6 +18,7 @@ import javax.annotation.Nullable;
 import org.eclipse.scout.rt.platform.ApplicationScoped;
 import org.eclipse.scout.rt.platform.config.CONFIG;
 import org.eclipse.scout.rt.platform.opentelemetry.OpenTelemetryProperties.OpenTelemetryTracingEnabledProperty;
+import org.eclipse.scout.rt.platform.util.LazyValue;
 
 import io.opentelemetry.api.GlobalOpenTelemetry;
 import io.opentelemetry.api.common.AttributeKey;
@@ -31,52 +31,52 @@ import io.opentelemetry.instrumentation.api.instrumenter.SpanNameExtractor;
 
 @ApplicationScoped
 public class OpenTelemetryExtensionInstrumenterFactory {
+  private LazyValue<Instrumenter<OpenTelemetryExtensionRequest, Void>> m_instrumenter = new LazyValue<>(this::createInstrumenter);
 
-  public <OWNER> Instrumenter<OpenTelemetryExtensionRequest<OWNER>, Void> createInstrumenter(Class<?> instrumentationClass,
-      Function<OpenTelemetryExtensionRequest<OWNER>, String> getTextFunction) {
-    SpanNameExtractor<OpenTelemetryExtensionRequest<OWNER>> spanNameExtractor = request -> request.getOwner().getClass().getSimpleName() + "." + request.getEventName();
-    ScoutExtensionAttributesExtractor<OWNER> attributesExtractor = new ScoutExtensionAttributesExtractor<>(getTextFunction);
-    return Instrumenter.<OpenTelemetryExtensionRequest<OWNER>, Void> builder(GlobalOpenTelemetry.getOrNoop(),
-            "scout." + instrumentationClass.getSimpleName(),
+  public Instrumenter<OpenTelemetryExtensionRequest, Void> getInstrumenter() {
+    return m_instrumenter.get();
+  }
+
+  public Instrumenter<OpenTelemetryExtensionRequest, Void> createInstrumenter() {
+    SpanNameExtractor<OpenTelemetryExtensionRequest> spanNameExtractor = request -> request.getOwner().getClass().getSimpleName() + "." + request.getEventName();
+    ScoutExtensionAttributesExtractor attributesExtractor = new ScoutExtensionAttributesExtractor();
+    return Instrumenter.<OpenTelemetryExtensionRequest, Void> builder(GlobalOpenTelemetry.getOrNoop(),
+            "scout.OpenTelemetryExtension",
             spanNameExtractor)
         .addAttributesExtractor(attributesExtractor)
         .setEnabled(CONFIG.getPropertyValue(OpenTelemetryTracingEnabledProperty.class).booleanValue())
         .buildInstrumenter();
   }
 
-  public static class ScoutExtensionAttributesExtractor<T> implements AttributesExtractor<OpenTelemetryExtensionRequest<T>, Void> {
+  public static class ScoutExtensionAttributesExtractor implements AttributesExtractor<OpenTelemetryExtensionRequest, Void> {
 
     private static final AttributeKey<String> OWNER_CLASS = AttributeKey.stringKey("scout.extension.owner.class");
     private static final AttributeKey<String> OWNER_DISPLAY_TEXT = AttributeKey.stringKey("scout.extension.owner.display_text");
 
-    private final Function<OpenTelemetryExtensionRequest<T>, String> m_getTextFunction;
-
-    public ScoutExtensionAttributesExtractor(Function<OpenTelemetryExtensionRequest<T>, String> getTextFunction) {
-      m_getTextFunction = getTextFunction;
-    }
-
     @Override
-    public void onStart(AttributesBuilder attributes, Context parentContext, OpenTelemetryExtensionRequest<T> request) {
+    public void onStart(AttributesBuilder attributes, Context parentContext, OpenTelemetryExtensionRequest request) {
       attributes.put(OWNER_CLASS, request.getOwner().getClass().getName());
-      attributes.put(OWNER_DISPLAY_TEXT, m_getTextFunction.apply(request));
+      attributes.put(OWNER_DISPLAY_TEXT, request.getDisplayName());
 
       request.getAdditionalAttributesProvider().accept(attributes);
     }
 
     @Override
-    public void onEnd(AttributesBuilder attributes, Context context, OpenTelemetryExtensionRequest<T> request, @Nullable Void unused, @Nullable Throwable error) {
+    public void onEnd(AttributesBuilder attributes, Context context, OpenTelemetryExtensionRequest request, @Nullable Void unused, @Nullable Throwable error) {
       // nop
     }
   }
 
-  public static class OpenTelemetryExtensionRequest<T> {
-    private T m_owner;
+  public static class OpenTelemetryExtensionRequest {
+    private Object m_owner;
     private String m_eventName;
+    private String m_displayName;
     private Consumer<AttributesBuilder> m_additionalAttributesProvider;
 
-    public OpenTelemetryExtensionRequest(T owner, String eventName) {
+    public OpenTelemetryExtensionRequest(Object owner, String eventName, String displayName) {
       m_owner = owner;
       m_eventName = eventName;
+      m_displayName = displayName;
       m_additionalAttributesProvider = attributes -> {};
     }
 
@@ -88,16 +88,16 @@ public class OpenTelemetryExtensionInstrumenterFactory {
       if (o == null || getClass() != o.getClass()) {
         return false;
       }
-      OpenTelemetryExtensionRequest<?> that = (OpenTelemetryExtensionRequest<?>) o;
-      return Objects.equals(m_owner, that.m_owner) && Objects.equals(m_eventName, that.m_eventName);
+      OpenTelemetryExtensionRequest that = (OpenTelemetryExtensionRequest) o;
+      return Objects.equals(m_owner, that.m_owner) && Objects.equals(m_eventName, that.m_eventName) && Objects.equals(m_displayName, that.m_displayName);
     }
 
     @Override
     public int hashCode() {
-      return Objects.hash(m_owner, m_eventName);
+      return Objects.hash(m_owner, m_eventName, m_displayName);
     }
 
-    public T getOwner() {
+    public Object getOwner() {
       return m_owner;
     }
 
@@ -105,16 +105,20 @@ public class OpenTelemetryExtensionInstrumenterFactory {
       return m_eventName;
     }
 
+    public String getDisplayName() {
+      return m_displayName;
+    }
+
     public Consumer<AttributesBuilder> getAdditionalAttributesProvider() {
       return m_additionalAttributesProvider;
     }
 
-    public OpenTelemetryExtensionRequest<T> withAdditionalAttributesProvider(Consumer<AttributesBuilder> additionalAttributesProvider) {
+    public OpenTelemetryExtensionRequest withAdditionalAttributesProvider(Consumer<AttributesBuilder> additionalAttributesProvider) {
       m_additionalAttributesProvider = additionalAttributesProvider;
       return this;
     }
 
-    public <R> R wrapCall(Supplier<R> callable, Instrumenter<OpenTelemetryExtensionRequest<T>, Void> m_instrumenter) {
+    public <R> R wrapCall(Supplier<R> callable, Instrumenter<OpenTelemetryExtensionRequest, Void> m_instrumenter) {
       Context parentContext = Context.current();
 
       if (!m_instrumenter.shouldStart(parentContext, this)) {
@@ -134,7 +138,7 @@ public class OpenTelemetryExtensionInstrumenterFactory {
       return result;
     }
 
-    public void wrapCall(Runnable callable, Instrumenter<OpenTelemetryExtensionRequest<T>, Void> m_instrumenter) {
+    public void wrapCall(Runnable callable, Instrumenter<OpenTelemetryExtensionRequest, Void> m_instrumenter) {
       Context parentContext = Context.current();
 
       if (!m_instrumenter.shouldStart(parentContext, this)) {
