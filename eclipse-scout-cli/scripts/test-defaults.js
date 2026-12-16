@@ -7,8 +7,8 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const scoutBuildConstants = require('./constants');
 const {withEmitDeclarations} = require('./webpack-defaults');
 const {SourceMapDevToolPlugin} = require('@rspack/core');

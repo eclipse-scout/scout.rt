@@ -8,13 +8,14 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const {MagicString} = require('magic-string');
 const DataObjectTransformer = require('./DataObjectTransformer');
 const {DataObjectContext} = require('./DataObjectContext');
-// a data object has a typeName decorator or a superclass (skips e.g. files only containing interfaces)
-const DO_CANDIDATE_PATTERN = /@typeName\b|\bclass\b[\s\S]*?\bextends\b/;
+const TYPE_NAME_PATTERN = /@typeName\b/;
+const CLASS_PATTERN = /\bclass\b/;
+const EXTENDS_PATTERN = /\bextends\b/g;
 
 /**
  * Webpack and Rspack loader which adds the data type metadata of data objects to TS files (see DataObjectTransformer).
@@ -27,7 +28,7 @@ module.exports = function dataObjectLoader(source, inputSourceMap) {
   const callback = this.async();
 
   // quick check
-  if (!DO_CANDIDATE_PATTERN.test(source)) {
+  if (!isDataObjectCandidate(source)) {
     callback(null, source, inputSourceMap);
     return;
   }
@@ -46,6 +47,21 @@ module.exports = function dataObjectLoader(source, inputSourceMap) {
       callback(error);
     });
 };
+
+/**
+ * @returns {boolean} true if the source has a typeName decorator or a class with a superclass (skips e.g. files only containing interfaces)
+ */
+function isDataObjectCandidate(source) {
+  if (TYPE_NAME_PATTERN.test(source)) {
+    return true;
+  }
+  const classIndex = source.search(CLASS_PATTERN);
+  if (classIndex < 0) {
+    return false;
+  }
+  EXTENDS_PATTERN.lastIndex = classIndex;
+  return EXTENDS_PATTERN.test(source);
+}
 
 /**
  * @param source {string}

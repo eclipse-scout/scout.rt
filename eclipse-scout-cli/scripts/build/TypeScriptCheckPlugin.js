@@ -5,23 +5,27 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * SPDX-License-Identifier: EPL-2.0
+ * AI Disclosure: This file was partially AI-generated.
+ * The AI-generated portions are made available under CC0-1.0
+ * and not subject to the project's licence.
+ *
+ * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
  */
-const {execFile, spawn} = require('child_process');
-const {existsSync} = require('fs');
-const fs = require('fs/promises');
-const path = require('path');
-const readline = require('readline');
-const {stripVTControlCharacters} = require('util');
+const {execFile, spawn} = require('node:child_process');
+const {existsSync} = require('node:fs');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const readline = require('node:readline');
+const {stripVTControlCharacters} = require('node:util');
 const scoutBuildConstants = require('../constants');
 const pluginName = 'TypeScriptCheckPlugin';
 const {TSC} = require('../tsc');
 // e.g. "src/App.ts(10,5): error TS2322: Type 'string' is not assignable to type 'number'." or "error TS5023: Unknown compiler option 'x'."
-const DIAGNOSTIC_START_PATTERN = /^(\S.*\(\d+,\d+\)|)\s*:?\s*(error|warning) TS\d+:/;
+const DIAGNOSTIC_START_PATTERN = /^(?:\S.*\(\d+,\d+\))?\s*(?::\s*)?(?:error|warning) TS\d+:/;
 // e.g. "[03:46:31 PM] Starting compilation in watch mode..." or "03:46:31 PM - File change detected. Starting incremental compilation..."
-const WATCH_START_PATTERN = /Starting (compilation in watch mode|incremental compilation)\.\.\.$/;
+const WATCH_START_MESSAGES = ['Starting compilation in watch mode...', 'Starting incremental compilation...'];
 // e.g. "[03:46:35 PM] Found 0 errors. Watching for file changes."
-const WATCH_END_PATTERN = /Watching for file changes\.$/;
+const WATCH_END_MESSAGE = 'Watching for file changes.';
 // written by tsc --listEmittedFiles, e.g. "TSFILE: /path/to/module/dist/d.ts/src/main/js/index.d.ts"
 const EMITTED_FILE_PREFIX = 'TSFILE: ';
 // tsc ignores SIGTERM and SIGINT while it checks
@@ -104,6 +108,7 @@ class TypeScriptCheckPlugin {
     if (this.options.async) {
       compiler.hooks.run.tap(pluginName, () => {
         this._compiling = true;
+        this._logAfterCompilation(() => console.log('⏳ Type check started'));
         this._check(this.options.emitDeclarations).then(result => this._logAfterCompilation(() => this._log(result)));
       });
       compiler.hooks.watchRun.tap(pluginName, () => {
@@ -344,7 +349,7 @@ class TypeScriptCheckPlugin {
     } else if (result.diagnostics.length) {
       console.error(`❌ Type check found ${result.diagnostics.length} error(s) in ${result.durationMs} ms:\n${result.diagnostics.join('\n')}`);
     } else {
-      console.log(`✅ Type check completed without errors in ${result.durationMs} ms`);
+      console.log(`🎉 Type check completed without errors in ${result.durationMs} ms`);
     }
   }
 
@@ -384,16 +389,17 @@ class TypeScriptCheckPlugin {
   }
 
   /**
-   * Collects the lines written by tsc --watch, except the messages announcing a check.
-   * The output of a check is written as a whole after its last line.
+   * Collects the lines written by tsc --watch. The output of a check is written as a whole after its last line.
+   * The message announcing a check is written on its own.
    */
   _onWatchOutput(line) {
     const text = stripVTControlCharacters(line).trim();
-    if (WATCH_START_PATTERN.test(text)) {
+    if (WATCH_START_MESSAGES.some(message => text.endsWith(message))) {
+      this._logAfterCompilation(() => console.log(line));
       return;
     }
     this._watchOutput.push(line);
-    if (WATCH_END_PATTERN.test(text)) {
+    if (text.endsWith(WATCH_END_MESSAGE)) {
       this._writeWatchOutput();
     }
   }
@@ -402,8 +408,17 @@ class TypeScriptCheckPlugin {
    * Writes the collected lines without leading and trailing blank lines.
    */
   _writeWatchOutput() {
-    const output = this._watchOutput.join('\n').replace(/^\s*\n|\n\s*$/g, '');
+    const lines = this._watchOutput;
     this._watchOutput = [];
+    let start = 0;
+    let end = lines.length;
+    while (start < end && !lines[start].trim()) {
+      start++;
+    }
+    while (end > start && !lines[end - 1].trim()) {
+      end--;
+    }
+    const output = lines.slice(start, end).join('\n');
     if (output.trim()) {
       this._logAfterCompilation(() => console.log(output));
     }

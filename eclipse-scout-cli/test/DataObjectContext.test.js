@@ -9,7 +9,7 @@
  */
 const {describe, it} = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('path');
+const path = require('node:path');
 const {DataObjectContext, DataObjectContextPlugin} = require('../scripts/data-object/DataObjectContext');
 
 const CONFIG_FILE = path.resolve(__dirname, '../tsconfig.json');

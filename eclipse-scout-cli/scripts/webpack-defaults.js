@@ -7,8 +7,8 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const scoutBuildConstants = require('./constants');
 const {DataObjectContext, DataObjectContextPlugin} = require('./data-object/DataObjectContext');
 const CycloneDxRspackPlugin = require('./build/CycloneDxRspackPlugin');
@@ -548,7 +548,7 @@ function computeModuleId(module) {
     }
   }
 
-  return id.replace(/[/\\\-@:_.|]+/g, '').toLowerCase();
+  return id.replaceAll(/[/\\\-@:_.|]+/g, '').toLowerCase();
 }
 
 function ensureArray(array) {
@@ -597,25 +597,24 @@ function sourceMapOptions(devMode) {
  * @param info.absoluteResourcePath
  */
 function prodDevtoolModuleFilenameTemplate(info) {
-  let resourcePath = (info.absoluteResourcePath || '').replaceAll('\\', '/');
+  const resourcePath = (info.absoluteResourcePath || '').replaceAll('\\', '/');
   if (isPackageSourceName(resourcePath)) {
     return resourcePath;
   }
-  // Search for the last /src/ in the path and return the fragment starting from its parent
-  let result = resourcePath.match(/.*\/(.*\/src\/.*)/);
-  if (result) {
-    return result[1];
+  // the fragment starting at the parent of the last /src/
+  const srcIndex = resourcePath.lastIndexOf('/src/');
+  const srcParentIndex = srcIndex > 0 ? resourcePath.lastIndexOf('/', srcIndex - 1) : -1;
+  if (srcParentIndex >= 0) {
+    return resourcePath.slice(srcParentIndex + 1);
   }
-  // Match everything after the /last node_modules/ in the path
-  result = resourcePath.match(/.*\/node_modules\/(.*)/);
-  if (result) {
-    return result[1];
+  // everything after the last /node_modules/
+  const nodeModulesDir = '/node_modules/';
+  const nodeModulesIndex = resourcePath.lastIndexOf(nodeModulesDir);
+  if (nodeModulesIndex >= 0) {
+    return resourcePath.slice(nodeModulesIndex + nodeModulesDir.length);
   }
-  // Return only the file name (the part after the last /)
-  result = resourcePath.match(/([^/]*)$/);
-  if (result) {
-    return result[1];
-  }
+  // the file name (the part after the last /)
+  return resourcePath.slice(resourcePath.lastIndexOf('/') + 1);
 }
 
 /**

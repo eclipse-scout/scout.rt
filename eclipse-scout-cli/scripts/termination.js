@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-const os = require('os');
+const os = require('node:os');
 
 /**
  * Calls the cleanup function and exits the process when SIGINT (Ctrl+C) or SIGTERM is received. A second signal exits immediately.

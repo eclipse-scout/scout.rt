@@ -12,16 +12,16 @@
  * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
  */
 
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const scoutBuildConstants = require('../constants');
 const TypeReferenceResolver = require('./TypeReferenceResolver');
 const {deleteIfSame} = TypeReferenceResolver;
 const REGISTER_NS_FUNCTION = 'registerNamespace';
 const REGISTER_NS_PATTERN = new RegExp(`\\.${REGISTER_NS_FUNCTION}\\s*\\(\\s*(['"])(\\w+)\\1\\s*,`);
-const JS_COMMENTS_PATTERN = new RegExp('\\/\\*[\\s\\S]*?\\*\\/|(?<=[^:])\\/\\/.*|^\\/\\/.*', 'g');
+const JS_COMMENTS_PATTERN = /\/\*[\s\S]*?\*\/|(?<=[^:])\/\/.*|^\/\/.*/g;
 const TS_EXTENSIONS = new Set(['.ts', '.tsx', '.d.ts', '.mts', '.cts', '.d.mts', '.d.cts']);
-const STAR_EXPORT_PATTERN = new RegExp('export\\s*\\*');
+const STAR_EXPORT_PATTERN = /export\s*\*/;
 // the suffixes of the files a relative module name without extension resolves to, by priority (moduleResolution bundler with allowJs)
 const FILE_SUFFIXES = ['.ts', '.tsx', '.d.ts', '.js', '.jsx'];
 const DIRECTORY_SUFFIXES = FILE_SUFFIXES.map(suffix => '/index' + suffix);
@@ -337,22 +337,21 @@ module.exports = class ModuleResolver {
   }
 
   /**
-   * Breadth-first visit of all *.ts or *.ts files within the given root directory excluding node_modules sub folders.
+   * Breadth-first visit of all *.ts or *.js files within the given root directory excluding node_modules sub folders.
    * @param root {string} The root directory path
    * @param callback {(string) => boolean} Callback for all *.ts or *.js file paths in given directory. Visiting is aborted as soon as the callback returns false.
    */
   _visitFiles(root, callback) {
-    const buf = this._readDir(root);
-    for (let i = 0; i < buf.length; i++) {
-      const dirent = buf[i];
-      const filePath = path.join(dirent.parentPath || dirent.path, dirent.name);
+    const queue = this._readDir(root);
+    // the entries of the subdirectories appended to the queue are visited by the same loop
+    for (const dirent of queue) {
+      const filePath = path.join(dirent.parentPath, dirent.name);
       if (dirent.isFile()) {
-        const cont = callback(filePath);
-        if (!cont) {
+        if (!callback(filePath)) {
           return;
         }
       } else {
-        buf.push(...this._readDir(filePath));
+        queue.push(...this._readDir(filePath));
       }
     }
   }

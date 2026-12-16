@@ -9,10 +9,10 @@
  */
 const {after, afterEach, before, describe, it} = require('node:test');
 const assert = require('node:assert/strict');
-const {once} = require('events');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const {once} = require('node:events');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const scoutBuildConstants = require('../scripts/constants');
 const TypeScriptCheckPlugin = require('../scripts/build/TypeScriptCheckPlugin');
 
@@ -398,7 +398,7 @@ describe('TypeScriptCheckPlugin', () => {
       assert.equal(watchProcess.spawnargs.includes('--pretty'), !!process.stdout.isTTY);
     });
 
-    it('writes the output of a check by tsc --watch as a whole without the start messages', async t => {
+    it('writes the start message of tsc --watch immediately and the output of a check as a whole', async t => {
       const log = t.mock.method(console, 'log', () => undefined);
       createPlugin();
       plugin._onWatchOutput('03:46:48 PM - File change detected. Starting incremental compilation...');
@@ -407,12 +407,15 @@ describe('TypeScriptCheckPlugin', () => {
       plugin._onWatchOutput('');
       plugin._onWatchOutput('b.ts:2:7 - error TS2322: Y');
       plugin._onWatchOutput('');
-      assert.equal(log.mock.callCount(), 0);
+      assert.deepEqual(log.mock.calls.map(call => call.arguments), [
+        ['03:46:48 PM - File change detected. Starting incremental compilation...']
+      ]);
       plugin._onWatchOutput('03:46:49 PM - Found 2 errors. Watching for file changes.');
       plugin._onWatchOutput('');
-      assert.deepEqual(log.mock.calls.map(call => call.arguments), [[
-        'a.ts:1:7 - error TS2322: X\n\nb.ts:2:7 - error TS2322: Y\n\n03:46:49 PM - Found 2 errors. Watching for file changes.'
-      ]]);
+      assert.deepEqual(log.mock.calls.map(call => call.arguments), [
+        ['03:46:48 PM - File change detected. Starting incremental compilation...'],
+        ['a.ts:1:7 - error TS2322: X\n\nb.ts:2:7 - error TS2322: Y\n\n03:46:49 PM - Found 2 errors. Watching for file changes.']
+      ]);
     });
 
     it('logs the result of a check without watch mode after the compilation', async () => {
@@ -457,13 +460,15 @@ describe('TypeScriptCheckPlugin', () => {
 
       await compiler.call('done');
       await new Promise(resolve => setImmediate(resolve));
-      assert.deepEqual(log.mock.calls.map(call => call.arguments), [[
-        'index.ts(1,14): error TS2322: Type \'string\' is not assignable to type \'number\'.\n\n03:46:48 PM - Found 1 error. Watching for file changes.'
-      ]]);
+      assert.deepEqual(log.mock.calls.map(call => call.arguments), [
+        ['[\x1b[90m03:46:43 PM\x1b[0m] Starting compilation in watch mode...'],
+        ['03:46:48 PM - File change detected. Starting incremental compilation...'],
+        ['index.ts(1,14): error TS2322: Type \'string\' is not assignable to type \'number\'.\n\n03:46:48 PM - Found 1 error. Watching for file changes.']
+      ]);
 
       plugin._onWatchOutput('03:46:50 PM - Found 0 errors. Watching for file changes.');
-      assert.equal(log.mock.callCount(), 2);
-      assert.deepEqual(log.mock.calls[1].arguments, ['03:46:50 PM - Found 0 errors. Watching for file changes.']);
+      assert.equal(log.mock.callCount(), 4);
+      assert.deepEqual(log.mock.calls[3].arguments, ['03:46:50 PM - Found 0 errors. Watching for file changes.']);
     });
 
     it('starts tsc --watch only once', async () => {

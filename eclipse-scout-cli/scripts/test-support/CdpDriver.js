@@ -7,10 +7,10 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-const {spawn} = require('child_process');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const {spawn} = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 /**
  * Minimal WebDriver replacement for the jasmine-browser-runner (get, executeScript, close) based on the Chrome DevTools Protocol.
@@ -54,22 +54,66 @@ module.exports = class CdpDriver {
 
   static async launch({binary = CdpDriver.findChromeBinary(), headless = true, args = [], startupTimeoutMs = 30000} = {}) {
     const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scout-test-chrome-'));
-    // Flags of karma-chrome-launcher 3.2.0 (https://github.com/karma-runner/karma-chrome-launcher/blob/v3.2.0/index.js)
+    // Flags of karma-chrome-launcher 3.2.0 and the default flags of Puppeteer
     const chromeArgs = [
+      // no window
       ...(headless ? ['--headless=new'] : []),
+      // software rendering
       '--disable-gpu',
+      // shared memory in the temp directory instead of /dev/shm, which is small in Docker containers
       '--disable-dev-shm-usage',
-      // isolated profile without background throttling
+      // marks the browser as controlled by automated software
       '--enable-automation',
+      // no question whether to make it the default browser
       '--no-default-browser-check',
+      // no first run wizard
       '--no-first-run',
+      // no default apps installed in the new profile
       '--disable-default-apps',
+      // no built-in extensions running in the background
+      '--disable-component-extensions-with-background-pages',
+      // window.open is not blocked
       '--disable-popup-blocking',
-      '--disable-translate',
+      // no confirmation dialog when a POST request is sent again
+      '--disable-prompt-on-repost',
+      // no info bars, e.g. the one about the automated software
+      '--disable-infobars',
+      // no search engine choice screen
+      '--disable-search-engine-choice-screen',
+      // no "page unresponsive" dialog when a spec blocks the page
+      '--disable-hang-monitor',
+      // timers of background tabs are not throttled
       '--disable-background-timer-throttling',
+      // background tabs keep their priority
       '--disable-renderer-backgrounding',
-      '--disable-device-discovery-notifications',
+      // windows covered by other windows are not throttled
+      '--disable-backgrounding-occluded-windows',
+      // no throttling of pages sending many messages to the browser, e.g. many history changes
+      '--disable-ipc-flooding-protection',
+      // no component downloads, e.g. the ad block lists of Brave
+      '--disable-component-update',
+      // no update checks, pings or other background requests
+      '--disable-background-networking',
+      // no synchronization of the profile
+      '--disable-sync',
+      // metrics are not sent
+      '--metrics-recording-only',
+      // no crash dumps
+      '--disable-breakpad',
+      '--disable-crash-reporter',
+      // no phishing check of the visited pages
+      '--disable-client-side-phishing-detection',
+      // passwords are not stored in the keyring of the OS, which may prompt for a password (Linux)
+      '--password-store=basic',
+      // a mock keychain instead of the keychain of the OS, which may prompt for a password (macOS)
+      '--use-mock-keychain',
+      // the same colors on every machine
+      '--force-color-profile=srgb',
+      // no translation offers, client hints of frames, casting, optimization hints downloads, process sharing for frames of the same site and separate processes for sandboxed iframes
+      '--disable-features=Translate,AcceptCHFrame,MediaRouter,OptimizationHints,ProcessPerSiteUpToMainFrameThreshold,IsolateSandboxedIframes',
+      // a free port for the DevTools protocol, written to stderr
       '--remote-debugging-port=0',
+      // an empty profile
       `--user-data-dir=${userDataDir}`,
       ...args,
       // Starts with an empty page. The test page is loaded by get(): the URL is built by the jasmine-browser-runner Runner,

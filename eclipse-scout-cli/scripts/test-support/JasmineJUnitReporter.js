@@ -7,8 +7,8 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 
 /**
  * Jasmine reporter (Node side) writing a JUnit XML file. Suite and global errors (e.g. in afterAll or asynchronous errors between specs) are reported as failed test cases.
@@ -22,7 +22,7 @@ module.exports = class JasmineJUnitReporter {
    */
   constructor(reportDir, browserName) {
     this.browserName = browserName;
-    this.file = path.join(reportDir, browserName.replace(/\s+/g, '_'), 'test-results.xml');
+    this.file = path.join(reportDir, browserName.replaceAll(/\s+/g, '_'), 'test-results.xml');
     this.cases = [];
     this.start = Date.now();
     this.stats = {total: 0, failed: 0, skipped: 0, specs: 0};
@@ -73,6 +73,6 @@ module.exports = class JasmineJUnitReporter {
  */
 function escapeXml(s) {
   return String(s ?? '')
-    .replace(/[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    .replaceAll(/[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }

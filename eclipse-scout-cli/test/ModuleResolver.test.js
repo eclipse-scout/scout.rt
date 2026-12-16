@@ -5,13 +5,17 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * SPDX-License-Identifier: EPL-2.0
+ * AI Disclosure: This file was partially AI-generated.
+ * The AI-generated portions are made available under CC0-1.0
+ * and not subject to the project's licence.
+ *
+ * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
  */
 const {afterEach, beforeEach, describe, it} = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const ModuleResolver = require('../scripts/data-object/ModuleResolver');
 const TypeReferenceResolver = require('../scripts/data-object/TypeReferenceResolver');
 const {Meaning} = TypeReferenceResolver;
@@ -150,12 +154,14 @@ describe('ModuleResolver', () => {
   });
 
   describe('candidateFiles', () => {
-    const toPaths = files => files.map(file => path.resolve(file).replaceAll('\\', '/'));
+    // absolute paths as TypeScript returns them, including the drive letter on Windows
+    const toPath = file => path.resolve(file).replaceAll('\\', '/');
+    const toPaths = files => files.map(toPath);
     const index = dir => ['.ts', '.tsx', '.d.ts', '.js', '.jsx'].map(suffix => `${dir}/index${suffix}`);
 
     it('returns the files and then the index files of a module name without extension', () => {
       const resolver = new ModuleResolver();
-      assert.deepEqual(resolver.candidateFiles('./a', '/x/b.ts', '/x/a.tsx'), toPaths(['/x/a.ts']));
+      assert.deepEqual(resolver.candidateFiles('./a', '/x/b.ts', toPath('/x/a.tsx')), toPaths(['/x/a.ts']));
       assert.deepEqual(resolver.candidateFiles('./a', '/x/b.ts', null), toPaths(['/x/a.ts', '/x/a.tsx', '/x/a.d.ts', '/x/a.js', '/x/a.jsx', ...index('/x/a')]));
       assert.deepEqual(resolver.candidateFiles('@scope/a', '/x/b.ts', null), []);
     });
@@ -163,20 +169,20 @@ describe('ModuleResolver', () => {
     it('returns the files with the corresponding TypeScript extensions, the file itself and its index files of a module name with a JavaScript extension', () => {
       const resolver = new ModuleResolver();
       assert.deepEqual(resolver.candidateFiles('./a.js', '/x/b.ts', null), toPaths(['/x/a.ts', '/x/a.tsx', '/x/a.d.ts', '/x/a.js', ...index('/x/a.js')]));
-      assert.deepEqual(resolver.candidateFiles('./a.jsx', '/x/b.ts', '/x/a.d.ts'), toPaths(['/x/a.tsx', '/x/a.ts']));
-      assert.deepEqual(resolver.candidateFiles('./a.mjs', '/x/b.ts', '/x/a.mjs'), toPaths(['/x/a.mts', '/x/a.d.mts']));
-      assert.deepEqual(resolver.candidateFiles('./a.cjs', '/x/b.ts', '/x/a.cjs'), toPaths(['/x/a.cts', '/x/a.d.cts']));
+      assert.deepEqual(resolver.candidateFiles('./a.jsx', '/x/b.ts', toPath('/x/a.d.ts')), toPaths(['/x/a.tsx', '/x/a.ts']));
+      assert.deepEqual(resolver.candidateFiles('./a.mjs', '/x/b.ts', toPath('/x/a.mjs')), toPaths(['/x/a.mts', '/x/a.d.mts']));
+      assert.deepEqual(resolver.candidateFiles('./a.cjs', '/x/b.ts', toPath('/x/a.cjs')), toPaths(['/x/a.cts', '/x/a.d.cts']));
     });
 
     it('returns only the file of a module name with a TypeScript extension', () => {
       const resolver = new ModuleResolver();
-      assert.deepEqual(resolver.candidateFiles('./a.ts', '/x/b.ts', '/x/a.ts'), []);
+      assert.deepEqual(resolver.candidateFiles('./a.ts', '/x/b.ts', toPath('/x/a.ts')), []);
       assert.deepEqual(resolver.candidateFiles('./a.ts', '/x/b.ts', null), toPaths(['/x/a.ts']));
     });
 
     it('returns no files if the resolved file is none of the files of the module name', () => {
       const resolver = new ModuleResolver();
-      assert.deepEqual(resolver.candidateFiles('./a', '/x/b.ts', '/y/a.ts'), []);
+      assert.deepEqual(resolver.candidateFiles('./a', '/x/b.ts', toPath('/y/a.ts')), []);
     });
   });
 

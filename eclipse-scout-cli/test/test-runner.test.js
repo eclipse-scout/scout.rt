@@ -5,14 +5,18 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * SPDX-License-Identifier: EPL-2.0
+ * AI Disclosure: This file was partially AI-generated.
+ * The AI-generated portions are made available under CC0-1.0
+ * and not subject to the project's licence.
+ *
+ * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
  */
 const {afterEach, beforeEach, describe, it} = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const http = require('http');
-const os = require('os');
-const path = require('path');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
 const {computeExitCode, defaultParallelCount, exitCodes, stopTestServer} = require('../scripts/test-support/test-runner');
 
 describe('test-runner', () => {
@@ -105,6 +109,35 @@ describe('test-runner', () => {
     it('sends no request if neither the port nor a test config is available', async () => {
       await stopTestServer({});
       assert.equal(stopRequests.length, 0);
+    });
+
+    describe('failures', () => {
+      let originalExitCode;
+
+      beforeEach(() => {
+        originalExitCode = process.exitCode;
+      });
+
+      afterEach(() => {
+        process.exitCode = originalExitCode;
+      });
+
+      it('reports no running test server without failing if the connection is refused', async t => {
+        const log = t.mock.method(console, 'log', () => undefined);
+        await new Promise(resolve => server.close(resolve));
+        server = http.createServer();
+        await stopTestServer({port});
+        assert.deepEqual(log.mock.calls.map(call => call.arguments), [[`💤 No test server running on port ${port}`]]);
+        assert.equal(process.exitCode, originalExitCode);
+      });
+
+      it('fails if the stop request cannot be sent for another reason', async t => {
+        const log = t.mock.method(console, 'log', () => undefined);
+        await stopTestServer({port: 99999});
+        assert.equal(log.mock.callCount(), 1);
+        assert.match(log.mock.calls[0].arguments[0], /^⚠️ Unable to stop the test server on port 99999: \S/);
+        assert.equal(process.exitCode, exitCodes.error);
+      });
     });
   });
 });

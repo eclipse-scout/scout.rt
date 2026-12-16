@@ -9,14 +9,10 @@
  */
 import {type PnpmWorkspaceYaml} from '../../util/PnpmWorkspaceYaml.ts';
 import {type PnpmDependencyMap} from '../../util/pnpm.ts';
-import {isSnapshotVersion} from '../../util/PackageJson.ts';
+import {isFixVersion, isSnapshotVersion} from '../../util/PackageJson.ts';
 import {DependencyMetaData} from './DependencyMetaData.ts';
-import {addVersion, type PnpmDependencyGraph, PROJECT_DEPENDENCY_FIELDS} from './PnpmDependencyGraph.ts';
+import {addVersion, getOrCreate, type PnpmDependencyGraph, PROJECT_DEPENDENCY_FIELDS} from './PnpmDependencyGraph.ts';
 
-/**
- * Regex to decide whether a declared version specifier is a fix version (e.g. `1.2.3` or `=1.2.3-beta`) and not a range.
- */
-const FIX_VERSION_REGEX = /^=?\d+\.\d+\.\d+(-.*)?$/;
 const NPM_ALIAS_PREFIX = 'npm:';
 
 /**
@@ -41,9 +37,9 @@ export class OverridesComputer {
 
   protected _dependencyDeclarationsByVersion = new Map<string /* dependency alias */, Map<string /* dependency version */, Map<string /* parent DependencyMetaData.id() */, DependencyDeclaration>>>();
   /**
-   * Aliases of dependencies declared as peer dependency by at least one package (see {@link _registerDependencyDeclaration}).
+   * Names of the packages declaring a dependency as peer dependency, by alias of the dependency (see {@link _registerDependencyDeclaration}).
    */
-  protected _peerDependencyAliases = new Set<string>();
+  protected _peerDependencyParents = new Map<string /* dependency alias */, Set<string /* parent name */>>();
   /**
    * Versions of all visited packages and projects by package name (not alias), or of all packages (see {@link countVersionsOfAllPackages}). Links are not included.
    */
@@ -56,10 +52,10 @@ export class OverridesComputer {
   }
 
   /**
-   * Aliases of the dependencies declared as peer dependency by at least one installed package. Available after {@link compute}.
+   * Names of the installed packages declaring a dependency as peer dependency, by alias of the dependency. Available after {@link compute}.
    */
-  get peerDependencyAliases(): ReadonlySet<string> {
-    return this._peerDependencyAliases;
+  get peerDependencyParents(): ReadonlyMap<string, ReadonlySet<string>> {
+    return this._peerDependencyParents;
   }
 
   /**
@@ -157,7 +153,7 @@ export class OverridesComputer {
     // Therefore, no declaration is registered for a peer dependency. Its version is pinned by the regular dependency of the package providing it.
     // Projects are excluded: their dependencies (including devDependencies also declared as peer) are installed as regular dependencies.
     if (await this._isPeerDependency(parent, dependency)) {
-      this._peerDependencyAliases.add(dependency.alias);
+      getOrCreate(this._peerDependencyParents, dependency.alias, () => new Set()).add(parent.name);
       return true;
     }
     const declaredDependencies = await this.dependencyGraph.getDeclaredDependencies(parent.path);
@@ -201,7 +197,7 @@ export class OverridesComputer {
     if (specifier?.startsWith(NPM_ALIAS_PREFIX)) {
       specifier = specifier.substring(specifier.lastIndexOf('@') + 1);
     }
-    return FIX_VERSION_REGEX.test(specifier);
+    return isFixVersion(specifier);
   }
 
   /**
@@ -226,7 +222,7 @@ export class OverridesComputer {
       // - espree@10.4.0 (providing acorn@8.19.0).
       // The override 'acorn@8.19.0: 8.19.0' would change the peer range of acorn-jsx to '8.19.0', which is unmet below espree@7.3.1.
       // Instead, the overrides 'espree@7.3.1>acorn@7.4.1: 7.4.1' and 'espree@10.4.0>acorn@8.19.0: 8.19.0' are created.
-      const isPeerDependency = this._peerDependencyAliases.has(depAlias);
+      const isPeerDependency = this._peerDependencyParents.has(depAlias);
 
       // most used version of a dependency -> use override without parent
       const [mostUsedVersion, mostUsedDeclarations] = versionsSorted[0];

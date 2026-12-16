@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {isSnapshotRange, isSnapshotVersion, removeSnapshotSuffix} from '../../scripts/util/PackageJson.ts';
+import {isFixVersion, isSnapshotRange, isSnapshotVersion, removeSnapshotSuffix} from '../../scripts/util/PackageJson.ts';
 
 describe('PackageJson', () => {
 
@@ -44,6 +44,21 @@ describe('PackageJson', () => {
     it('returns false for other ranges and versions', () => {
       for (const range of ['1.2.3-snapshot', '^1.2.3', '>=1.2.3 <2.0.0', '>=1.2.3-beta <1.2.3']) {
         assert.equal(isSnapshotRange(range), false, range);
+      }
+    });
+  });
+
+  describe('isFixVersion', () => {
+
+    it('returns true for a fix version', () => {
+      for (const version of ['1.2.3', '=1.2.3', '1.2.3-beta', '=1.2.3-beta.1', '1.2.3-rc-1']) {
+        assert.equal(isFixVersion(version), true, version);
+      }
+    });
+
+    it('returns false for a range', () => {
+      for (const version of ['^1.2.3', '~1.2.3', '>=1.2.3', '1.2', '1.x', '*', '1.2.3 - 2.0.0', '1.2.3-beta || 2.0.0', '1.2.3-alpha - 2.0.0', 'npm:foo@1.2.3']) {
+        assert.equal(isFixVersion(version), false, version);
       }
     });
   });

@@ -7,8 +7,8 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const {listFiles} = require('../files');
 const scoutBuildConstants = require('../constants');
 
@@ -27,7 +27,7 @@ module.exports = class FileListPlugin {
   _createFileList(dir) {
     const content = listFiles(dir)
       .filter(fileName => this._isListed(fileName))
-      .map(file => path.relative(dir, file).replace(/\\/g, '/'))
+      .map(file => path.relative(dir, file).replaceAll('\\', '/'))
       .map(fileName => `${fileName}\n`)
       .join('');
     const fileListPath = path.join(dir, scoutBuildConstants.fileListName);

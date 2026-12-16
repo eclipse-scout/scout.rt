@@ -9,9 +9,9 @@
  */
 const {afterEach, beforeEach, describe, it} = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const {rspack} = require('@rspack/core');
 const CycloneDxRspackPlugin = require('../scripts/build/CycloneDxRspackPlugin');
 
@@ -166,7 +166,7 @@ describe('CycloneDxRspackPlugin', () => {
 
   it('finds the root component if the module is built through a symlink', async () => {
     const link = `${moduleDir}-link`;
-    fs.symlinkSync(moduleDir, link, 'dir');
+    fs.symlinkSync(moduleDir, link, 'junction');
     try {
       await build(undefined, {context: link, output: {path: path.join(link, 'dist')}});
     } finally {

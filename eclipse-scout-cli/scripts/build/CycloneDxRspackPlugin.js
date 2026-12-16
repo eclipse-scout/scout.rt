@@ -5,10 +5,15 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * SPDX-License-Identifier: EPL-2.0
+ * AI Disclosure: This file was partially AI-generated.
+ * The AI-generated portions are made available under CC0-1.0
+ * and not subject to the project's licence.
+ *
+ * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
  */
-const fs = require('fs');
-const path = require('path');
+
+const fs = require('node:fs');
+const path = require('node:path');
 const {Builders, Factories: PackageJsonFactories, Utils: PackageJsonUtils} = require('@cyclonedx/cyclonedx-library/Contrib/FromNodePackageJson');
 const {Factories: LicenseFactories, Utils: LicenseUtils} = require('@cyclonedx/cyclonedx-library/Contrib/License');
 const {ComponentType, LicenseAcknowledgement, LifecyclePhase} = require('@cyclonedx/cyclonedx-library/Enums');
