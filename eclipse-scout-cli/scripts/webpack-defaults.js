@@ -14,7 +14,7 @@ const {DataObjectContext, DataObjectContextPlugin} = require('./data-object/Data
 const CycloneDxRspackPlugin = require('./build/CycloneDxRspackPlugin');
 const FileListPlugin = require('./build/FileListPlugin');
 const TypeScriptCheckPlugin = require('./build/TypeScriptCheckPlugin');
-const {CopyRspackPlugin, LightningCssMinimizerRspackPlugin, ProgressPlugin, SourceMapDevToolPlugin, SwcJsMinimizerRspackPlugin} = require('@rspack/core');
+const {CopyRspackPlugin, LightningCssMinimizerRspackPlugin, ProgressPlugin, setGlobalOptions, SourceMapDevToolPlugin, SwcJsMinimizerRspackPlugin} = require('@rspack/core');
 const DEFAULT_TS_CONFIG_FILE = require.resolve('@eclipse-scout/tsconfig');
 
 /**
@@ -65,6 +65,9 @@ module.exports = (env, args) => {
         info: {minimized: true} // the minimizers skip the static resources
       });
   }
+
+  // worker threads of the loaders running in parallel (Less only): a module has only a few Less entry points (one per theme), so few threads suffice
+  setGlobalOptions({workerPool: {maxWorkers: 2}});
 
   const tsConfigFile = path.resolve(args.tsOptions?.configFile || 'tsconfig.json');
   const dataObjectContext = new DataObjectContext(fs.existsSync(tsConfigFile) ? tsConfigFile : DEFAULT_TS_CONFIG_FILE);
@@ -151,8 +154,8 @@ module.exports = (env, args) => {
           // Compiles Less to CSS.
           // see: https://rspack.rs/guide/languages/css#less
           loader: require.resolve('less-loader'),
-          // runs in worker threads instead of blocking the main thread. A module has only a few Less entry points (one per theme), so few threads suffice.
-          parallel: {maxWorkers: 2},
+          // runs in worker threads instead of blocking the main thread (see setGlobalOptions above)
+          parallel: true,
           options: {
             sourceMap: devMode,
             lessOptions: {
