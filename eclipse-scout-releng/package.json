@@ -25,8 +25,8 @@
     "scripts/**/*.js"
   ],
   "scripts": {
-    "test": "node --test --experimental-test-module-mocks",
-    "test-watch": "node --test --watch --experimental-test-module-mocks",
+    "test": "node --test --experimental-test-module-mocks \"test/**/*.test.ts\"",
+    "test-watch": "node --test --watch --experimental-test-module-mocks \"test/**/*.test.ts\"",
     "clean": "node -e \"const fs = require('node:fs'); fs.globSync('{bin,scripts,test}/**/*.js').forEach(js => fs.rmSync(js))\"",
     "build": "npm run clean && tsc"
   },
@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.11",
-    "typescript": "6.0.3"
+    "typescript": "7.1.1-rc"
   },
   "type": "module",
   "bin": {

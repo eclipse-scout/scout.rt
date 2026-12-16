@@ -39,7 +39,6 @@
   "module": "./src/index.ts",
   "files": [
     "dist",
-    "!dist/d.ts/test",
     "src"
   ],
   "scripts": {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -31,8 +31,8 @@ import org.eclipse.scout.rt.platform.util.Pair;
 import org.eclipse.scout.rt.shared.ui.webresource.FileListParser.FileListEntry;
 
 /**
- * Main access to the parsed contents of a {@code file-list} file created by the Scout webpack build.<br>
- * See @eclipse-scout/cli/post-build.js#createFileList
+ * Main access to the parsed contents of a {@code file-list} file created by the Scout build.<br>
+ * See @eclipse-scout/cli/scripts/build/FileListPlugin.js
  */
 @ApplicationScoped
 public class ScriptResourceIndexes {

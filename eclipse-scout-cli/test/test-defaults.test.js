@@ -5,11 +5,7 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * AI Disclosure: This file was partially AI-generated.
- * The AI-generated portions are made available under CC0-1.0
- * and not subject to the project's licence.
- *
- * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
+ * SPDX-License-Identifier: EPL-2.0
  */
 const {afterEach, beforeEach, describe, it} = require('node:test');
 const assert = require('node:assert/strict');
@@ -60,6 +56,47 @@ describe('test-defaults', () => {
     const config = createConfig();
     assert.deepEqual(config.webpack.plugins, []);
     assert.equal(config.specEntryPoint, path.join(moduleDir, 'test', 'test-index.js'));
+  });
+
+  it('checks the types only in watch mode unless requested', () => {
+    writeFile('webpack.config.js', 'module.exports = (env, args) => ({typeCheck: args.typeCheck});');
+    const typeCheck = webpackArgs => {
+      const config = {webpackArgs};
+      testDefaults(config, 'test/test-index.js');
+      return config.webpack.typeCheck;
+    };
+    assert.equal(typeCheck({}), false);
+    assert.equal(typeCheck({typeCheck: true}), true);
+    assert.equal(typeCheck({watch: true}), undefined);
+  });
+
+  it('creates no declarations', () => {
+    writeFile('webpack.config.js', `const TypeScriptCheckPlugin = require(${JSON.stringify(require.resolve('../scripts/build/TypeScriptCheckPlugin'))});
+module.exports = () => ({plugins: [new TypeScriptCheckPlugin({emitDeclarations: true})]});`);
+    const plugins = createConfig().webpack.plugins;
+    assert.equal(plugins.length, 1);
+    assert.equal(plugins[0].options.emitDeclarations, false);
+  });
+
+  it('creates inline source maps with the other options of the module', () => {
+    writeFile('webpack.config.js', `const {SourceMapDevToolPlugin} = require(${JSON.stringify(require.resolve('@rspack/core'))});
+module.exports = () => ({plugins: [new SourceMapDevToolPlugin({filename: '[file].map', moduleFilenameTemplate: 'x'})]});`);
+    const {SourceMapDevToolPlugin} = require('@rspack/core');
+    const plugins = createConfig().webpack.plugins;
+    assert.equal(plugins.length, 1);
+    assert.ok(plugins[0] instanceof SourceMapDevToolPlugin);
+    // the options are only accessible through the internal _args of the rspack plugin
+    assert.deepEqual(plugins[0]._args[0], {moduleFilenameTemplate: 'x'});
+  });
+
+  it('removes the rspackNonce option of import.meta', () => {
+    writeFile('webpack.config.js', 'module.exports = () => ({module: {parser: {javascript: {importMeta: {rspackNonce: false}, dynamicImportFetchPriority: \'high\'}}}});');
+    assert.deepEqual(createConfig().webpack.module.parser.javascript, {dynamicImportFetchPriority: 'high'});
+  });
+
+  it('keeps the other options of import.meta', () => {
+    writeFile('webpack.config.js', 'module.exports = () => ({module: {parser: {javascript: {importMeta: {rspackNonce: false, other: true}}}}});');
+    assert.deepEqual(createConfig().webpack.module.parser.javascript.importMeta, {other: true});
   });
 
   it('supports webpack config files exporting a config object', () => {

@@ -51,7 +51,7 @@ export class DataObjectSerializer implements DataObjectSerializerModel, ObjectWi
   protected _serializeObject(value: any, metaData?: DoValueMetaData): any {
     const constructor = doValueMetaData.chooseDataObjectType(value, metaData);
     const serialized: any = {};
-    const proto = constructor ? Object.getPrototypeOf(constructor).prototype : null;
+    const proto = constructor ? constructor.prototype : null;
     const retainTypeVersion = this.retainTypeVersion(value);
     Object.keys(value)
       .filter(key => key !== 'objectType' /* Scout JS internal property */)

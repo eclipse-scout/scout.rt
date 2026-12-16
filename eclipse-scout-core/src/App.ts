@@ -428,10 +428,14 @@ export class App extends EventEmitter {
   protected _initNonce() {
     this.nonce = document.body?.dataset?.scoutNonce || '';
 
-    // tell webpack our nonce for all lazy loaded scripts later on
-    // see https://webpack.js.org/guides/csp/
-    // @ts-expect-error
-    __webpack_nonce__ = this.nonce;
+    // tell rspack our nonce for all lazy loaded scripts later on
+    // see https://rspack.rs/api/runtime-api/module-variables#importmetarspacknonce
+    try {
+      // @ts-expect-error
+      import.meta.rspackNonce = this.nonce;
+    } catch {
+      // other bundlers (e.g. webpack) replace the unknown property with undefined, the assignment fails in strict mode
+    }
   }
 
   protected _initVersion(options: AppModel) {

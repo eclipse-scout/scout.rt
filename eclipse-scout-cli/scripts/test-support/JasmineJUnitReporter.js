@@ -53,14 +53,14 @@ module.exports = class JasmineJUnitReporter {
       const suite = c.fullName.substring(0, c.fullName.length - c.description.length).trim();
       let body = '';
       if (c.status === 'failed') {
-        body = c.failedExpectations.map(f => `<failure message="${escape(f.message)}">${escape(f.stack)}</failure>`).join('');
+        body = c.failedExpectations.map(f => `<failure message="${escapeXml(f.message)}">${escapeXml(f.stack)}</failure>`).join('');
       } else if (c.status !== 'passed') {
         body = '<skipped/>';
       }
-      return `  <testcase classname="${escape(suite)}" name="${escape(c.description)}" time="${(c.duration || 0) / 1000}">${body}</testcase>`;
+      return `  <testcase classname="${escapeXml(suite)}" name="${escapeXml(c.description)}" time="${(c.duration || 0) / 1000}">${body}</testcase>`;
     });
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
-      + `<testsuite name="${escape(this.browserName)}" tests="${this.stats.total}" failures="${this.stats.failed}" skipped="${this.stats.skipped}" time="${(Date.now() - this.start) / 1000}">\n`
+      + `<testsuite name="${escapeXml(this.browserName)}" tests="${this.stats.total}" failures="${this.stats.failed}" skipped="${this.stats.skipped}" time="${(Date.now() - this.start) / 1000}">\n`
       + testCases.join('\n')
       + '\n</testsuite>\n';
     fs.mkdirSync(path.dirname(this.file), {recursive: true});
@@ -71,7 +71,7 @@ module.exports = class JasmineJUnitReporter {
 /**
  * Removes the characters not allowed in XML 1.0 and escapes the XML special characters.
  */
-function escape(s) {
+function escapeXml(s) {
   return String(s ?? '')
     .replace(/[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

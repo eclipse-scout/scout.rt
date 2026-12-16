@@ -10,12 +10,9 @@
 
 const baseConfig = require('@eclipse-scout/cli/scripts/webpack-defaults');
 module.exports = (env, args) => {
-  // type checking is done by default build
-  args.typeCheck = false;
-
   const config = baseConfig(env, args);
 
-  // This build creates resources that can directly be included in a html file without needing a build stack (webpack, babel etc.).
+  // This build creates resources that can directly be included in a html file without needing a build stack.
   // The resources are available by a CDN that provides npm modules (e.g. https://www.jsdelivr.com/package/npm/@eclipse-scout/core)
   return {
     ...config,
@@ -26,7 +23,7 @@ module.exports = (env, args) => {
     },
     optimization: {
       ...config.optimization,
-      splitChunks: undefined // disable splitting
+      splitChunks: false // disable splitting
     },
     externals: {
       ...config.externals,
