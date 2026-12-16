@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -19,6 +19,7 @@ const parser = require('yargs-parser');
 const fs = require('fs');
 const path = require('path');
 const scoutBuildConstants = require('./../scripts/constants');
+const {onTermination} = require('./../scripts/termination');
 const webpackConfigFileName = './webpack.config.js';
 const webpackCustomConfigFileName = './webpack.config.custom.js';
 const webpackYargsOptions = {
@@ -31,7 +32,7 @@ const buildYargsOptions = {
 };
 const testYargsOptions = prepareTestYargsOptions();
 
-let buildArgs = parser(argv, buildYargsOptions);
+const buildArgs = parser(argv, buildYargsOptions);
 if (buildArgs.run.length > 1) {
   runBuilds(buildArgs);
   return;
@@ -55,13 +56,13 @@ switch (script) {
   case 'build:dev': {
     const args = parser(argv, webpackYargsOptions);
     args.mode = scoutBuildConstants.mode.development;
-    runWebpack(args);
+    runBuild(args);
     break;
   }
   case 'build:prod': {
     const args = parser(argv, webpackYargsOptions);
     args.mode = scoutBuildConstants.mode.production;
-    runWebpack(args);
+    runBuild(args);
     break;
   }
   case 'build:dev:watch': {
@@ -69,7 +70,7 @@ switch (script) {
     args.mode = scoutBuildConstants.mode.development;
     args.watch = true;
     args.clean = true; // prevents errors because of old output folders in the development environment
-    runWebpack(args);
+    runBuild(args);
     break;
   }
   default:
@@ -80,8 +81,11 @@ switch (script) {
 
 function runBuilds(args) {
   const {execFileSync} = require('child_process');
-  const forwardedArgs = removeRunArgs(argv);
+  const defaultRunArgs = removeArgs(argv, ['run'], true);
+  // the default run checks all files of the module
+  const additionalRunArgs = args.run.includes(scoutBuildConstants.run.default) ? removeArgs(defaultRunArgs, ['typeCheck', 'type-check']) : defaultRunArgs;
   for (let type of args.run) {
+    const forwardedArgs = type === scoutBuildConstants.run.default ? defaultRunArgs : additionalRunArgs;
     console.log(`🚀 Starting ${type} build` + (forwardedArgs.length ? ` with args ${forwardedArgs.join(' ')}` : ''));
     try {
       execFileSync(process.execPath, [__filename, script, '--run', type, ...forwardedArgs], {stdio: 'inherit'});
@@ -95,41 +99,52 @@ function runBuilds(args) {
 }
 
 /**
- * @returns {string[]} the given command line arguments without the --run argument and its values
+ * @param {string[]} args
+ * @param {string[]} names the names of the argument, e.g. its camel case and kebab case name
+ * @param {boolean} [multipleValues] true if the argument may have multiple values. Default is false.
+ * @returns {string[]} the given command line arguments without the argument and its values
  */
-function removeRunArgs(args) {
+function removeArgs(args, names, multipleValues = false) {
   const result = [];
-  let isRunValue = false;
+  let isValue = false;
   for (const arg of args) {
-    if (arg === '--run') {
-      isRunValue = true;
+    if (names.some(name => arg === '--' + name)) {
+      isValue = true;
       continue;
     }
-    if (isRunValue && !arg.startsWith('-')) {
+    if (names.some(name => arg.startsWith(`--${name}=`))) {
+      isValue = multipleValues; // e.g. --run=default global
       continue;
     }
-    isRunValue = false;
-    if (!arg.startsWith('--run=')) {
-      result.push(arg);
+    if (isValue && !arg.startsWith('-')) {
+      isValue = multipleValues;
+      continue;
     }
+    isValue = false;
+    result.push(arg);
   }
   return result;
 }
 
-function runWebpack(args) {
+function runBuild(args) {
   const configFilePath = readWebpackConfig();
   if (!configFilePath) {
     return;
   }
-  const {compiler, statsConfig} = createWebpackCompiler(configFilePath, args);
+  const {compiler, statsConfig} = createCompiler(configFilePath, args);
   if (args.watch) {
-    compiler.watch({}, (err, stats) => logWebpack(err, stats, statsConfig));
+    const watching = compiler.watch({}, (err, stats) => logStats(err, stats, statsConfig));
+    onTermination(() => {
+      require('./../scripts/build/TypeScriptCheckPlugin').stopAll(); // a running compilation waits for its type check, the watching closes after it
+      return new Promise((resolve, reject) => watching.close(err => err ? reject(err) : resolve()));
+    });
   } else {
+    onTermination(); // exits the process on SIGINT or SIGTERM, which stops the child processes (e.g. tsc)
     compiler.run((err, stats) => {
-      logWebpack(err, stats, statsConfig);
+      logStats(err, stats, statsConfig);
       compiler.close(closeErr => {
         if (closeErr) {
-          console.error(closeErr);
+          console.error('💥 Unable to close the compiler:', closeErr);
           process.exitCode = 2;
         }
       });
@@ -148,30 +163,30 @@ function readWebpackConfig() {
   }
   if (!fs.existsSync(configFilePath)) {
     // No config file found -> abort
-    console.log(`⏭️ Skipping webpack build (config file ${webpackConfigFileName} not found)`);
+    console.log(`⏭️ Skipping build (config file ${webpackConfigFileName} not found)`);
     return;
   }
   return configFilePath;
 }
 
-function createWebpackCompiler(configFilePath, args) {
-  const webpack = require('webpack');
+function createCompiler(configFilePath, args) {
+  const {rspack} = require('@rspack/core');
   const conf = require(configFilePath);
   // the config file exports a function returning the config, a config object or an array of configs
-  const webpackConfig = typeof conf === 'function' ? conf(args.env, args) : conf;
-  const statsConfig = args.stats || webpackConfig.stats;
-  const compiler = webpack(webpackConfig);
+  const config = typeof conf === 'function' ? conf(args.env, args) : conf;
+  const statsConfig = args.stats || config.stats;
+  const compiler = rspack(config);
   return {compiler, statsConfig};
 }
 
-function logWebpack(err, stats, statsConfig) {
+function logStats(err, stats, statsConfig) {
   if (err) {
-    console.error(err);
-    process.exitCode = 2; // let the webpack build fail on errors
+    console.error('💥 Build failed:', err);
+    process.exitCode = 2; // let the build fail on errors
     return;
   }
   if (stats.hasErrors()) {
-    process.exitCode = 1; // let the webpack build fail on errors
+    process.exitCode = 1; // let the build fail on errors
   }
   console.log(stats.toString(toStatsOptions(statsConfig)) + '\n\n');
 }
@@ -193,11 +208,7 @@ function toStatsOptions(statsConfig) {
  * Options of the test arguments: the webpack arguments prefixed with webpackArgs and the test arguments (see test-defaults.js).
  */
 function prepareTestYargsOptions() {
-  const result = {
-    string: ['filter', 'junitReportDir'],
-    boolean: ['headless', 'openBrowser'],
-    number: ['port']
-  };
+  const result = {...scoutBuildConstants.testArgs};
   for (let [key, value] of Object.entries(webpackYargsOptions)) {
     value = value.map(elem => 'webpackArgs.' + elem);
     result[key] = [...(result[key] || []), ...value];

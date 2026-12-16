@@ -49,7 +49,7 @@ export class DataObjectDeserializer implements DataObjectDeserializerModel, Obje
   protected _deserializeObject<T extends object>(rawObj: Record<string, any>, metaData?: DoValueMetaData<T>): T {
     const constructor = this._resolveDataObjectType(rawObj, metaData) as Constructor<T>;
     const resultObj = this._createResultObject(constructor);
-    const proto = Object.getPrototypeOf(constructor).prototype;
+    const proto = constructor.prototype;
     Object.keys(rawObj)
       // Ignore _typeVersion as it is handled later on.
       .filter(key => key !== dataObjects._TYPE_VERSION_ATTRIBUTE_NAME)
