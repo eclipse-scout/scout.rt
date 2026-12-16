@@ -16,7 +16,7 @@ import {afterEach, before, beforeEach, describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import {promises as fs} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join, sep} from 'node:path';
+import {join, resolve, sep} from 'node:path';
 import {DependencyMetaData} from '../../../scripts/install/overrides/DependencyMetaData.ts';
 import {type DeclaredDependencies, PnpmDependencyGraph} from '../../../scripts/install/overrides/PnpmDependencyGraph.ts';
 import {dependencyConvergenceLogLevel, type DependencyDeclaration, OverridesComputer} from '../../../scripts/install/overrides/OverridesComputer.ts';
@@ -28,14 +28,14 @@ describe('OverridesComputer', () => {
 
   describe('_visitProjects', () => {
 
-    const storePath = (name: string, version: string) => join(sep, 'ws', 'node_modules', '.pnpm', `${name}@${version}`, 'node_modules', name);
+    const storePath = (name: string, version: string) => resolve(sep, 'ws', 'node_modules', '.pnpm', `${name}@${version}`, 'node_modules', name);
     const dependency = (name: string, version: string, extra: Partial<PnpmDependency> = {}): PnpmDependency => ({from: name, version, path: storePath(name, version), ...extra});
 
     const pnpmList: PnpmListOutput = [
       {
         name: 'root',
         version: '0.0.0',
-        path: join(sep, 'ws'),
+        path: resolve(sep, 'ws'),
         private: true,
         dependencies: {
           lodash: dependency('lodash', '4.17.21', {
@@ -56,13 +56,13 @@ describe('OverridesComputer', () => {
       {
         name: 'app-a',
         version: '1.0.0',
-        path: join(sep, 'ws', 'app-a'),
+        path: resolve(sep, 'ws', 'app-a'),
         private: false,
         dependencies: {
           'app-b': {
             from: 'app-b',
             version: 'link:../app-b',
-            path: join(sep, 'ws', 'app-b'),
+            path: resolve(sep, 'ws', 'app-b'),
             dependencies: {
               chalk: dependency('chalk', '5.0.0', {
                 dependencies: {
@@ -77,7 +77,7 @@ describe('OverridesComputer', () => {
       {
         name: 'app-b',
         version: '1.0.0',
-        path: join(sep, 'ws', 'app-b'),
+        path: resolve(sep, 'ws', 'app-b'),
         private: false,
         devDependencies: {
           chalk: dependency('chalk', '5.0.0', {deduped: true, dedupedDependenciesCount: 1})
@@ -105,11 +105,11 @@ describe('OverridesComputer', () => {
     });
 
     it('visits only the dependencies and optionalDependencies of a linked project outside the workspace packages', async () => {
-      const lib = join(sep, 'ws', 'lib');
+      const lib = resolve(sep, 'ws', 'lib');
       const overridesComputer = createOverridesComputer({
         pnpmList: [
           {
-            name: 'app-a', version: '1.0.0', path: join(sep, 'ws', 'app-a'), private: false, dependencies: {
+            name: 'app-a', version: '1.0.0', path: resolve(sep, 'ws', 'app-a'), private: false, dependencies: {
               // pnpm list expands the linked project including its devDependencies
               lib: {from: 'lib', version: 'link:../lib', path: lib, dependencies: {x: dependency('x', '1.0.0'), karma: dependency('karma', '6.4.4')}}
             }
@@ -151,9 +151,9 @@ describe('OverridesComputer', () => {
     it('ignores projects whose path only ends with the path of a workspace package', async () => {
       const overridesComputer = createOverridesComputer({
         pnpmList: [
-          {name: 'app-a', version: '1.0.0', path: join(sep, 'ws', 'app-a'), private: false, dependencies: {x: dependency('x', '1.0.0')}},
-          {name: 'my-app-a', version: '1.0.0', path: join(sep, 'ws', 'my-app-a'), private: false, dependencies: {y: dependency('y', '1.0.0')}},
-          {name: 'app-a-copy', version: '1.0.0', path: join(sep, 'other', 'ws', 'app-a'), private: false, dependencies: {z: dependency('z', '1.0.0')}}
+          {name: 'app-a', version: '1.0.0', path: resolve(sep, 'ws', 'app-a'), private: false, dependencies: {x: dependency('x', '1.0.0')}},
+          {name: 'my-app-a', version: '1.0.0', path: resolve(sep, 'ws', 'my-app-a'), private: false, dependencies: {y: dependency('y', '1.0.0')}},
+          {name: 'app-a-copy', version: '1.0.0', path: resolve(sep, 'other', 'ws', 'app-a'), private: false, dependencies: {z: dependency('z', '1.0.0')}}
         ]
       });
 
@@ -163,12 +163,12 @@ describe('OverridesComputer', () => {
     });
 
     it('visits projects without name or version', async () => {
-      const nameless = join(sep, 'ws', 'nameless');
+      const nameless = resolve(sep, 'ws', 'nameless');
       const overridesComputer = createOverridesComputer({
-        pnpmWorkspaceYaml: {getPackages: async () => [join(sep, 'ws', 'app-a'), join(sep, 'ws', 'app-b'), nameless]} as unknown as PnpmWorkspaceYaml,
+        pnpmWorkspaceYaml: {getPackages: async () => [resolve(sep, 'ws', 'app-a'), resolve(sep, 'ws', 'app-b'), nameless]} as unknown as PnpmWorkspaceYaml,
         pnpmList: [
-          {name: 'app-a', version: '1.0.0', path: join(sep, 'ws', 'app-a'), private: false, dependencies: {x: dependency('x', '2.0.0')}},
-          {name: 'app-b', path: join(sep, 'ws', 'app-b'), private: true, dependencies: {x: dependency('x', '2.0.0')}},
+          {name: 'app-a', version: '1.0.0', path: resolve(sep, 'ws', 'app-a'), private: false, dependencies: {x: dependency('x', '2.0.0')}},
+          {name: 'app-b', path: resolve(sep, 'ws', 'app-b'), private: true, dependencies: {x: dependency('x', '2.0.0')}},
           {path: nameless, private: true, dependencies: {x: dependency('x', '1.0.0')}}
         ]
       });
@@ -242,7 +242,7 @@ describe('OverridesComputer', () => {
       await overridesComputer._registerDependencyDeclaration(parent, dependency);
 
       assert.deepEqual(overridesComputer._dependencyDeclarationsByVersion, new Map());
-      assert.deepEqual(overridesComputer._peerDependencyAliases, new Set(['acorn']));
+      assert.deepEqual(overridesComputer._peerDependencyParents, new Map([['acorn', new Set(['acorn-jsx'])]]));
     });
 
     it('registers a peer dependency of a project as it is installed as devDependency', async () => {
@@ -256,7 +256,7 @@ describe('OverridesComputer', () => {
       await overridesComputer._registerDependencyDeclaration(project, dependency);
 
       assert.deepEqual([...overridesComputer._dependencyDeclarationsByVersion.get('react').keys()], ['18.2.0']);
-      assert.deepEqual(overridesComputer._peerDependencyAliases, new Set());
+      assert.deepEqual(overridesComputer._peerDependencyParents, new Map());
     });
 
     it('writes overrides with parent only for all versions of a peer dependency', async () => {
@@ -291,7 +291,7 @@ describe('OverridesComputer', () => {
 
     it('does not pin a peer dependency resolved to different versions in different places', async () => {
       // acorn-jsx@5.3.2 is installed twice: with acorn@7.4.1 (used by espree@7.3.1) and with acorn@8.19.0 (used by espree@10.4.0)
-      const store = (name: string, version: string, peerSuffix = '') => join(sep, 'ws', 'node_modules', '.pnpm', `${name}@${version}${peerSuffix}`, 'node_modules', name);
+      const store = (name: string, version: string, peerSuffix = '') => resolve(sep, 'ws', 'node_modules', '.pnpm', `${name}@${version}${peerSuffix}`, 'node_modules', name);
       const espree = (version: string, acornVersion: string): PnpmDependency => ({
         from: 'espree', version, path: store('espree', version), dependencies: {
           'acorn': {from: 'acorn', version: acornVersion, path: store('acorn', acornVersion)},
@@ -303,10 +303,10 @@ describe('OverridesComputer', () => {
         }
       });
       const overridesComputer = createOverridesComputer({
-        pnpmWorkspaceYaml: {getPackages: async () => [join(sep, 'ws', 'app-a'), join(sep, 'ws', 'app-b')]} as unknown as PnpmWorkspaceYaml,
+        pnpmWorkspaceYaml: {getPackages: async () => [resolve(sep, 'ws', 'app-a'), resolve(sep, 'ws', 'app-b')]} as unknown as PnpmWorkspaceYaml,
         pnpmList: [
-          {name: 'app-a', version: '1.0.0', path: join(sep, 'ws', 'app-a'), private: false, dependencies: {espree: espree('7.3.1', '7.4.1')}},
-          {name: 'app-b', version: '1.0.0', path: join(sep, 'ws', 'app-b'), private: false, dependencies: {espree: espree('10.4.0', '8.19.0')}}
+          {name: 'app-a', version: '1.0.0', path: resolve(sep, 'ws', 'app-a'), private: false, dependencies: {espree: espree('7.3.1', '7.4.1')}},
+          {name: 'app-b', version: '1.0.0', path: resolve(sep, 'ws', 'app-b'), private: false, dependencies: {espree: espree('10.4.0', '8.19.0')}}
         ],
         peerOnlyByPackageJson: new Map([
           [store('acorn-jsx', '5.3.2', '_acorn@7.4.1'), ['acorn']],
@@ -326,7 +326,7 @@ describe('OverridesComputer', () => {
 
   describe('dependencies of peer dependencies', () => {
 
-    const store = (name: string, version: string, peerSuffix = '') => join(sep, 'ws', 'node_modules', '.pnpm', `${name.replace('/', '+')}@${version}${peerSuffix}`, 'node_modules', name);
+    const store = (name: string, version: string, peerSuffix = '') => resolve(sep, 'ws', 'node_modules', '.pnpm', `${name.replace('/', '+')}@${version}${peerSuffix}`, 'node_modules', name);
     const pkg = (name: string, version: string, dependencies?: Record<string, PnpmDependency>, peerSuffix = ''): PnpmDependency =>
       ({from: name, version, path: store(name, version, peerSuffix), dependencies});
 
@@ -337,10 +337,10 @@ describe('OverridesComputer', () => {
       const typesNode = pkg('@types/node', '26.6.6', {'undici-types': pkg('undici-types', '8.9.0')});
       const workerPool = pkg('@rushstack/worker-pool', '0.4.9', {'@types/node': typesNode}, '_@types+node@26.6.6');
       const options = (...packages: string[]) => ({
-        pnpmWorkspaceYaml: {getPackages: async () => packages.map(name => join(sep, 'ws', name))} as unknown as PnpmWorkspaceYaml,
+        pnpmWorkspaceYaml: {getPackages: async () => packages.map(name => resolve(sep, 'ws', name))} as unknown as PnpmWorkspaceYaml,
         pnpmList: [
-          {name: 'app-b', version: '1.0.0', path: join(sep, 'ws', 'app-b'), private: false, dependencies: {'@types/node': typesNode}},
-          {name: 'app-c', version: '1.0.0', path: join(sep, 'ws', 'app-c'), private: false, dependencies: {'@rushstack/worker-pool': workerPool}}
+          {name: 'app-b', version: '1.0.0', path: resolve(sep, 'ws', 'app-b'), private: false, dependencies: {'@types/node': typesNode}},
+          {name: 'app-c', version: '1.0.0', path: resolve(sep, 'ws', 'app-c'), private: false, dependencies: {'@rushstack/worker-pool': workerPool}}
         ],
         peerOnlyByPackageJson: new Map([[workerPool.path, ['@types/node']]])
       });
@@ -357,8 +357,8 @@ describe('OverridesComputer', () => {
       // acorn-jsx declares the peer dependency 'acorn'. app-a does not provide it, so pnpm installs it itself. Neither acorn nor its dependency x are pinned.
       const acornJsx = pkg('acorn-jsx', '5.3.2', {acorn: pkg('acorn', '8.19.0', {x: pkg('x', '1.0.0')})}, '_acorn@8.19.0');
       const overridesComputer = createOverridesComputer({
-        pnpmWorkspaceYaml: {getPackages: async () => [join(sep, 'ws', 'app-a')]} as unknown as PnpmWorkspaceYaml,
-        pnpmList: [{name: 'app-a', version: '1.0.0', path: join(sep, 'ws', 'app-a'), private: false, dependencies: {'acorn-jsx': acornJsx}}],
+        pnpmWorkspaceYaml: {getPackages: async () => [resolve(sep, 'ws', 'app-a')]} as unknown as PnpmWorkspaceYaml,
+        pnpmList: [{name: 'app-a', version: '1.0.0', path: resolve(sep, 'ws', 'app-a'), private: false, dependencies: {'acorn-jsx': acornJsx}}],
         peerOnlyByPackageJson: new Map([[acornJsx.path, ['acorn']]])
       });
 
@@ -371,11 +371,11 @@ describe('OverridesComputer', () => {
       const debug = (version: string, msVersion: string) => pkg('debug', version, {ms: pkg('ms', msVersion)});
       const acornJsx = pkg('acorn-jsx', '5.3.2', {acorn: pkg('acorn', '8.19.0', {debug: debug('4.4.3', '2.1.3')})}, '_acorn@8.19.0');
       const options = (countVersionsOfAllPackages: boolean) => ({
-        pnpmWorkspaceYaml: {getPackages: async () => ['app-a', 'app-b', 'app-c'].map(name => join(sep, 'ws', name))} as unknown as PnpmWorkspaceYaml,
+        pnpmWorkspaceYaml: {getPackages: async () => ['app-a', 'app-b', 'app-c'].map(name => resolve(sep, 'ws', name))} as unknown as PnpmWorkspaceYaml,
         pnpmList: [
-          {name: 'app-a', version: '1.0.0', path: join(sep, 'ws', 'app-a'), private: false, dependencies: {'acorn-jsx': acornJsx, 'ms': pkg('ms', '2.1.3')}},
-          {name: 'app-b', version: '1.0.0', path: join(sep, 'ws', 'app-b'), private: false, dependencies: {debug: debug('2.6.9', '2.0.0')}},
-          {name: 'app-c', version: '1.0.0', path: join(sep, 'ws', 'app-c'), private: false, dependencies: {ms: pkg('ms', '2.1.3')}}
+          {name: 'app-a', version: '1.0.0', path: resolve(sep, 'ws', 'app-a'), private: false, dependencies: {'acorn-jsx': acornJsx, 'ms': pkg('ms', '2.1.3')}},
+          {name: 'app-b', version: '1.0.0', path: resolve(sep, 'ws', 'app-b'), private: false, dependencies: {debug: debug('2.6.9', '2.0.0')}},
+          {name: 'app-c', version: '1.0.0', path: resolve(sep, 'ws', 'app-c'), private: false, dependencies: {ms: pkg('ms', '2.1.3')}}
         ],
         peerOnlyByPackageJson: new Map([[acornJsx.path, ['acorn']]]),
         countVersionsOfAllPackages
@@ -391,8 +391,8 @@ describe('OverridesComputer', () => {
       const acorn = pkg('acorn', '8.19.0', {x: pkg('x', '1.0.0')});
       const acornJsx = pkg('acorn-jsx', '5.3.2', {acorn}, '_acorn@8.19.0');
       const overridesComputer = createOverridesComputer({
-        pnpmWorkspaceYaml: {getPackages: async () => [join(sep, 'ws', 'app-a')]} as unknown as PnpmWorkspaceYaml,
-        pnpmList: [{name: 'app-a', version: '1.0.0', path: join(sep, 'ws', 'app-a'), private: false, dependencies: {'acorn-jsx': acornJsx, acorn}}],
+        pnpmWorkspaceYaml: {getPackages: async () => [resolve(sep, 'ws', 'app-a')]} as unknown as PnpmWorkspaceYaml,
+        pnpmList: [{name: 'app-a', version: '1.0.0', path: resolve(sep, 'ws', 'app-a'), private: false, dependencies: {'acorn-jsx': acornJsx, acorn}}],
         peerOnlyByPackageJson: new Map([[acornJsx.path, ['acorn']]])
       });
 
@@ -1066,7 +1066,7 @@ function createOverridesComputer(options: {
  * @returns the absolute paths of the given projects in the directory '/ws'.
  */
 function workspacePackages(...projects: string[]): Set<string> {
-  return new Set(projects.map(project => join(sep, 'ws', project)));
+  return new Set(projects.map(project => resolve(sep, 'ws', project)));
 }
 
 /**
@@ -1096,7 +1096,7 @@ function createExternalDependencyMetaData(name: string, version = '1.0.0', alias
 class TestingOverridesComputer extends OverridesComputer {
 
   declare _dependencyDeclarationsByVersion: Map<string /* dependency alias */, Map<string /* dependency version */, Map<string /* parent DependencyMetaData.id() */, DependencyDeclaration>>>;
-  declare _peerDependencyAliases: Set<string>;
+  declare _peerDependencyParents: Map<string, Set<string>>;
   declare _versionsByName: Map<string, Set<string>>;
   override _computeOverrideVersion(dependency: DependencyMetaData): string {
     return super._computeOverrideVersion(dependency);

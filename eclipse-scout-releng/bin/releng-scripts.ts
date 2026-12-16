@@ -105,7 +105,7 @@ try {
     const unknownOptions = getUnknownOptions(values, command.options);
     if (!unknownOptions.length) {
       await command.run({...getDefaultValues(command.options), ...values});
-      console.log(`✅ ${script} done`);
+      console.log(`🏁 ${script} done`);
     } else {
       console.error(`❌ Unknown options for script "${script}": ${unknownOptions.map(name => `--${name}`).join(', ')}`);
       process.exitCode = 3;

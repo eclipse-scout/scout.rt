@@ -230,7 +230,7 @@ export function addVersion(versionsByName: Map<string, Set<string>>, name: strin
 /**
  * @returns the value of the given key, created by the given factory and added to the given map if missing.
  */
-function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
+export function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
   let value = map.get(key);
   if (value === undefined) {
     value = create();

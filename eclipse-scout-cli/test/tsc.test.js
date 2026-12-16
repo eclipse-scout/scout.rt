@@ -9,7 +9,7 @@
  */
 const {describe, it} = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('path');
+const path = require('node:path');
 const {resolveTsc, toLongPathSafe} = require('../scripts/tsc');
 
 describe('tsc', () => {

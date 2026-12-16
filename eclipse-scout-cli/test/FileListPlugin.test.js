@@ -9,9 +9,9 @@
  */
 const {afterEach, beforeEach, describe, it} = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const FileListPlugin = require('../scripts/build/FileListPlugin');
 
 describe('FileListPlugin', () => {

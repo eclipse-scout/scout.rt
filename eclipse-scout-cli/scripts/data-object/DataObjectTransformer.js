@@ -1,3 +1,5 @@
+// noinspection JSValidateJSDoc,JSUnresolvedReference
+
 /*
  * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
@@ -18,10 +20,10 @@ const {
   isPropertyDeclaration, isPropertySignatureDeclaration, isQualifiedName, isSatisfiesExpression, isStringLiteral, isTemplateExpression, isTypeAliasDeclaration, isTypeLiteralNode, isTypeOperatorNode,
   isTypeQueryNode, isTypeReferenceNode, isUnionTypeNode, isVariableDeclaration, SyntaxKind
 } = require('typescript/ast');
-const path = require('path');
+const path = require('node:path');
 const {Meaning} = require('./TypeReferenceResolver');
 const {scoutNamespace} = require('../constants');
-const CONSTANT_PATTERN = new RegExp('^[A-Z_0-9]+$');
+const CONSTANT_PATTERN = /^[A-Z_0-9]+$/;
 const BUILT_IN_TYPES = new Set(['Array', 'Blob', 'Boolean', 'Date', 'File', 'Map', 'Number', 'Object', 'Set', 'String']);
 const READONLY_TYPES = new Map([['ReadonlyArray', 'Array'], ['ReadonlyMap', 'Map'], ['ReadonlySet', 'Set']]);
 const WRAPPER_TYPES = new Set(['NonNullable', 'Partial', 'Readonly', 'Required']); // utility types which are replaced by their type argument

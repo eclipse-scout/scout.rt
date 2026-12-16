@@ -7,8 +7,8 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-const path = require('path');
-const fs = require('fs');
+const path = require('node:path');
+const fs = require('node:fs');
 const {transform} = require('../scripts/data-object/data-object-loader');
 const {DataObjectContext} = require('../scripts/data-object/DataObjectContext');
 

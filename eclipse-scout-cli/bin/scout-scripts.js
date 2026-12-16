@@ -16,8 +16,8 @@
 const script = process.argv[2];
 const argv = process.argv.slice(3);
 const parser = require('yargs-parser');
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const scoutBuildConstants = require('./../scripts/constants');
 const {onTermination} = require('./../scripts/termination');
 const webpackConfigFileName = './webpack.config.js';
@@ -81,7 +81,7 @@ switch (script) {
 }
 
 function runBuilds(args) {
-  const {execFileSync} = require('child_process');
+  const {execFileSync} = require('node:child_process');
   const defaultRunArgs = removeArgs(argv, ['run'], true);
   // the default run checks all files of the module
   const additionalRunArgs = args.run.includes(scoutBuildConstants.run.default) ? removeArgs(defaultRunArgs, ['typeCheck', 'type-check']) : defaultRunArgs;

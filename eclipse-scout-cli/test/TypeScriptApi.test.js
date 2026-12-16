@@ -9,7 +9,7 @@
  */
 const {afterEach, beforeEach, describe, it} = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('path');
+const path = require('node:path');
 const TypeScriptApi = require('../scripts/data-object/TypeScriptApi');
 const {TSC} = require('../scripts/tsc');
 

@@ -5,11 +5,16 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * SPDX-License-Identifier: EPL-2.0
+ * AI Disclosure: This file was partially AI-generated.
+ * The AI-generated portions are made available under CC0-1.0
+ * and not subject to the project's licence.
+ *
+ * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
  */
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const scoutBuildConstants = require('../constants');
 const CdpDriver = require('./CdpDriver');
 const JasmineJUnitReporter = require('./JasmineJUnitReporter');
@@ -59,7 +64,7 @@ async function runTests(args) {
     return;
   }
   if (exitCode === exitCodes.success) {
-    console.log('✅ All tests passed.');
+    console.log('🏆 All tests passed.');
   } else if (exitCode === exitCodes.testFailures) {
     console.log('❌ There are test failures.');
     // the tests could be executed: the build continues even if tests fail
@@ -252,7 +257,12 @@ async function stopTestServer(args) {
     }
     console.log(`🛑 ${await response.text()}`);
   } catch (err) {
-    console.log(`💤 No test server running on port ${port}`);
+    if (err.cause?.code === 'ECONNREFUSED') {
+      console.log(`💤 No test server running on port ${port}`);
+      return;
+    }
+    console.log(`⚠️ Unable to stop the test server on port ${port}: ${err.cause?.message || err.message}`);
+    process.exitCode = exitCodes.error;
   }
 }
 
@@ -311,7 +321,7 @@ function build(config, onRebuild, onWatchStart) {
         }
         return;
       }
-      console.log(`📦 Spec bundle built in ${stats.endTime - stats.startTime} ms`);
+      console.log(`🔨 Spec bundle built in ${stats.endTime - stats.startTime} ms`);
       if (firstBuild) {
         firstBuild = false;
         resolve();
@@ -362,7 +372,7 @@ function createRunnerConfig(config, helperFiles, additionalMiddleware = {}, port
   };
   for (const [url, dir] of Object.entries(config.resources)) {
     // the middleware paths of jasmine-browser-runner must not end with a slash
-    middleware[url.replace(/(.)\/+$/, '$1')] = serveStatic(dir);
+    middleware[removeTrailingSlashes(url)] = serveStatic(dir);
   }
   return {
     jasmineCore: createJasmineCore(),
@@ -395,6 +405,17 @@ function createJasmineCore() {
       jsFiles: [...PRELOAD_FILES.map(file => `${PRELOAD_DIR}/${file}`), ...jasmineCore.files.jsFiles]
     }
   };
+}
+
+/**
+ * @returns {string} the URL without trailing slashes, except a URL consisting of slashes only, which is reduced to its first character, e.g. '/a//' -> '/a', '//' -> '/'
+ */
+function removeTrailingSlashes(url) {
+  let end = url.length;
+  while (end > 1 && url[end - 1] === '/') {
+    end--;
+  }
+  return url.slice(0, end);
 }
 
 /**

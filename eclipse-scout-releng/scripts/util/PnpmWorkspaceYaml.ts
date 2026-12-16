@@ -11,6 +11,7 @@ import path from 'node:path';
 import {promises as fs} from 'node:fs';
 import YAML from 'yaml';
 import files from './files.ts';
+import {isFixVersion} from './PackageJson.ts';
 
 /**
  * File name of the pnpm workspace manifest.
@@ -47,18 +48,18 @@ const MERGE_KEY = '<<';
 const NUM_VERSION_REGEX = /^\d/;
 
 /**
- * @returns the given override selector without the versions of the parent and the dependency, e.g. `foo>bar` for `foo@1.0.0>bar@^2.0.0` or `bar` for `bar@2.0.0`.
- */
-export function toSelectorWithoutVersions(selector: string): string {
-  const {parent, dependency} = splitSelector(selector);
-  return parent === undefined ? withoutVersion(dependency) : `${withoutVersion(parent)}>${withoutVersion(dependency)}`;
-}
-
-/**
  * @returns the dependency of the given override selector without version, e.g. `bar` for `foo@1.0.0>bar@^2.0.0` or `@scope/bar` for `@scope/bar@2.0.0`.
  */
 export function toDependencyOfSelector(selector: string): string {
   return withoutVersion(splitSelector(selector).dependency);
+}
+
+/**
+ * @returns the parent of the given override selector without version (`undefined` if there is none), e.g. `foo` for `foo@1.0.0>bar@^2.0.0` or `@scope/foo` for `@scope/foo>bar`.
+ */
+export function toParentOfSelector(selector: string): string {
+  const {parent} = splitSelector(selector);
+  return parent === undefined ? undefined : withoutVersion(parent);
 }
 
 /**
@@ -84,11 +85,45 @@ function splitSelector(selector: string): { parent?: string; dependency: string 
 }
 
 /**
+ * @returns `true` if a generated override with the given selector is replaced by the override written manually with the given selector: both have the same parent
+ *   (or none) and dependency, and the version of each part of the manual selector is missing, a range or equal to the version of the generated one (see {@link isFixVersion}).
+ *   A range replaces every version, even one it does not include.
+ *   E.g. `foo>bar@2.0.0`, `foo@^1.0.0>bar@2.0.0` and `foo@^2.0.0>bar@2.0.0` replace `foo@1.0.0>bar@2.0.0`, but `foo@2.0.0>bar@2.0.0` and `foo>bar@1.0.0` do not.
+ */
+export function isReplacedByManualSelector(generatedSelector: string, manualSelector: string): boolean {
+  const generated = splitSelector(generatedSelector);
+  const manual = splitSelector(manualSelector);
+  if ((generated.parent === undefined) !== (manual.parent === undefined)) {
+    return false;
+  }
+  return (manual.parent === undefined || isReplacedByManualPackageSelector(generated.parent, manual.parent))
+    && isReplacedByManualPackageSelector(generated.dependency, manual.dependency);
+}
+
+function isReplacedByManualPackageSelector(generatedPackageSelector: string, manualPackageSelector: string): boolean {
+  const generated = splitPackageSelector(generatedPackageSelector);
+  const manual = splitPackageSelector(manualPackageSelector);
+  if (generated.name !== manual.name) {
+    return false;
+  }
+  return manual.version === undefined || !isFixVersion(manual.version) || manual.version.replace(/^=/, '') === generated.version;
+}
+
+/**
  * @returns the given package selector without version, e.g. `@scope/foo` for `@scope/foo@1.0.0`.
  */
 function withoutVersion(packageSelector: string): string {
+  return splitPackageSelector(packageSelector).name;
+}
+
+/**
+ * @returns the name and the version (`undefined` if there is none) of the given package selector, e.g. `@scope/foo` and `^1.0.0` for `@scope/foo@^1.0.0`.
+ */
+function splitPackageSelector(packageSelector: string): { name: string; version?: string } {
   const versionDelimiter = packageSelector.indexOf('@', 1);
-  return versionDelimiter > 0 ? packageSelector.substring(0, versionDelimiter) : packageSelector;
+  return versionDelimiter > 0
+    ? {name: packageSelector.substring(0, versionDelimiter), version: packageSelector.substring(versionDelimiter + 1)}
+    : {name: packageSelector};
 }
 
 /**
@@ -233,8 +268,8 @@ export class PnpmWorkspaceYaml {
 
   /**
    * Replaces the generated overrides between the markers in the `overrides` with the given overrides. The markers are added at the end of the `overrides` if missing.
-   * Overrides written manually (outside the markers) are not changed and take precedence: a given override with the same parent and dependency as a manual one
-   * is not written, regardless of the versions in the selectors (see {@link toSelectorWithoutVersions}).
+   * Overrides written manually (outside the markers) are not changed and take precedence: a given override replaced by a manual one is not written (see
+   * {@link isReplacedByManualSelector}).
    * A `pnpm-workspace.yaml` in the legacy format (`scout.overrides`) is migrated.
    */
   updateScoutOverrides(newScoutOverrides: Record<string, string>) {
@@ -272,13 +307,12 @@ export class PnpmWorkspaceYaml {
       return;
     }
 
-    // overrides written manually take precedence: no override is generated for the same parent and dependency, regardless of the versions in the selectors
-    // (pnpm would prefer the generated 'lodash@4.17.21' over the manual 'lodash', as its version selector is more specific)
-    const manualSelectors = new Set([...withoutMergeKey.slice(0, start), ...withoutMergeKey.slice(end + 1)]
+    // overrides written manually take precedence, as pnpm would prefer a more specific generated selector (see isReplacedByManualSelector)
+    const manualSelectors = [...withoutMergeKey.slice(0, start), ...withoutMergeKey.slice(end + 1)]
       .filter(entry => 'pair' in entry)
-      .map((entry: { pair: YAML.Pair<YAML.Scalar, unknown> }) => toSelectorWithoutVersions(String(entry.pair.key.value))));
+      .map((entry: { pair: YAML.Pair<YAML.Scalar, unknown> }) => String(entry.pair.key.value));
     const generatedEntries: OverridesEntry[] = Object.entries(generatedOverrides ?? currentOverrides)
-      .filter(([key]) => !manualSelectors.has(toSelectorWithoutVersions(key)))
+      .filter(([key]) => !manualSelectors.some(manualSelector => isReplacedByManualSelector(key, manualSelector)))
       .map(([key, value]) => enabled
         ? {pair: new YAML.Pair(new YAML.Scalar(key), new YAML.Scalar(value))}
         : {comment: ` ${YAML.stringify({[key]: value}).trimEnd()}`});

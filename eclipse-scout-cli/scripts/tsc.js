@@ -7,9 +7,9 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-const {existsSync} = require('fs');
-const {createRequire} = require('module');
-const path = require('path');
+const {existsSync} = require('node:fs');
+const {createRequire} = require('node:module');
+const path = require('node:path');
 
 /**
  * Resolves the native tsc executable like getExePath in typescript/lib/getExePath.js, which is not exported by the typescript package.

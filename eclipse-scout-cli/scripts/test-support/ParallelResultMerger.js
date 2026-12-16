@@ -5,7 +5,11 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
- * SPDX-License-Identifier: EPL-2.0
+ * AI Disclosure: This file was partially AI-generated.
+ * The AI-generated portions are made available under CC0-1.0
+ * and not subject to the project's licence.
+ *
+ * SPDX-License-Identifier: EPL-2.0 and CC0-1.0
  */
 
 /**
@@ -69,7 +73,7 @@ module.exports = class ParallelResultMerger {
   }
 
   _combineResults(results) {
-    const statuses = results.map(r => r.overallStatus);
+    const statuses = results.map(r => r.overallStatus); // NOSONAR
     const overallStatus = statuses.includes('failed') ? 'failed' : statuses.includes('incomplete') ? 'incomplete' : 'passed';
     const incomplete = overallStatus === 'incomplete' ? results.find(r => r.overallStatus === 'incomplete') : null;
     return {
