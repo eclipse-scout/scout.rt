@@ -67,6 +67,10 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
     this.batch = batch;
   }
 
+  setActive(active: boolean) {
+    this.active = active;
+  }
+
   /**
    * @param maxRowCount - a positive number, _not_ null or undefined!
    */
@@ -230,10 +234,10 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
     return this._getByRec(parentKey);
   }
 
-  protected _emptyRecResult(rec: TKey): Promise<LookupResult<TKey>> {
+  protected _emptyRecResult(parentKey: TKey): Promise<LookupResult<TKey>> {
     return $.resolvedPromise({
       queryBy: QueryBy.REC,
-      rec: rec,
+      rec: parentKey,
       lookupRows: []
     });
   }
@@ -241,7 +245,7 @@ export class LookupCall<TKey> implements LookupCallModel<TKey>, ObjectWithType {
   /**
    * Override this method to implement.
    */
-  protected _getByRec(rec: TKey): Promise<LookupResult<TKey>> {
+  protected _getByRec(parentKey: TKey): Promise<LookupResult<TKey>> {
     throw new Error('_getByRec() not implemented');
   }
 

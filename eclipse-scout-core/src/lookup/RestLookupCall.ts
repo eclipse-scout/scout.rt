@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {AbortError, ajax, AjaxCall, arrays, BaseDoEntity, Deferred, InitModelOf, LookupCall, LookupResult, LookupRow, objects, RestLookupCallModel, scout, typeName} from '../index';
+import {AbortError, ajax, AjaxCall, arrays, BaseDoEntity, Deferred, InitModelOf, LookupCall, LookupResult, LookupRow, objects, QueryBy, RestLookupCallModel, scout, typeName} from '../index';
 import $ from 'jquery';
 
 /**
@@ -65,6 +65,7 @@ export class RestLookupCall<TKey> extends LookupCall<TKey> implements RestLookup
     this._ajaxCall = null;
     this._deferred = null;
 
+    this.active = true;
     // RestLookupCall implements getByKeys
     this.batch = true;
   }
@@ -111,27 +112,6 @@ export class RestLookupCall<TKey> extends LookupCall<TKey> implements RestLookup
   protected override _getByKeys(keys: TKey[]): Promise<LookupResult<TKey>> {
     this.addRestriction('ids', arrays.ensure(keys));
     return this._call();
-  }
-
-  override cloneForAll(): this {
-    let clone = super.cloneForAll();
-    clone._addRestrictionIfAbsent('active', true);
-    clone._addRestrictionIfAbsent('maxRowCount', this.maxRowCount);
-    return clone;
-  }
-
-  override cloneForText(text: string): this {
-    let clone = super.cloneForText(text);
-    clone._addRestrictionIfAbsent('active', true);
-    clone._addRestrictionIfAbsent('maxRowCount', this.maxRowCount);
-    return clone;
-  }
-
-  override cloneForRec(parentKey: TKey): this {
-    let clone = super.cloneForRec(parentKey);
-    clone._addRestrictionIfAbsent('active', true);
-    clone._addRestrictionIfAbsent('maxRowCount', this.maxRowCount);
-    return clone;
   }
 
   protected _acceptLookupRow(lookupRowDo: LookupRowDo<TKey>): boolean {
@@ -196,11 +176,7 @@ export class RestLookupCall<TKey> extends LookupCall<TKey> implements RestLookup
   }
 
   protected _getRestrictionForAjaxCall(): Record<string, any> {
-    if (!this.restriction && !this._restriction) {
-      return null;
-    }
-
-    let resolveValue = value => {
+    const resolveValue = value => {
       if (typeof value === 'function') {
         // Dynamic evaluation of the restriction value
         return value(this);
@@ -209,6 +185,12 @@ export class RestLookupCall<TKey> extends LookupCall<TKey> implements RestLookup
     };
 
     let resolvedRestriction = {};
+    if (scout.isOneOf(this.queryBy, QueryBy.ALL, QueryBy.TEXT, QueryBy.REC)) {
+      $.extend(resolvedRestriction, {
+        active: this.active,
+        maxRowCount: this.maxRowCount
+      });
+    }
     let restriction = $.extend({}, this.restriction, this._restriction);
     Object.entries(restriction).forEach(([key, value]) => {
       let newValue;
