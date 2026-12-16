@@ -11,12 +11,17 @@ package org.eclipse.scout.rt.rest.jersey.server.chunked;
 
 import static org.junit.Assert.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import org.eclipse.scout.rt.dataobject.id.IdCodec;
+import org.eclipse.scout.rt.jackson.dataobject.JacksonDataObjectMapper;
+import org.eclipse.scout.rt.jackson.dataobject.JacksonIdSignatureDataObjectMapper;
 import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.BeanMetaData;
 import org.eclipse.scout.rt.platform.IBean;
@@ -31,6 +36,8 @@ import org.eclipse.scout.rt.platform.util.CollectionUtility;
 import org.eclipse.scout.rt.platform.util.SleepUtil;
 import org.eclipse.scout.rt.platform.util.concurrent.ThreadInterruptedError;
 import org.eclipse.scout.rt.rest.chunked.IChunkedDataWriter;
+import org.eclipse.scout.rt.rest.jersey.JerseyTestApplication;
+import org.eclipse.scout.rt.rest.jersey.JerseyTestRestClientHelper;
 import org.eclipse.scout.rt.testing.platform.BeanTestingHelper;
 import org.eclipse.scout.rt.testing.platform.runner.JUnitExceptionHandler;
 import org.eclipse.scout.rt.testing.platform.runner.PlatformTestRunner;
@@ -93,6 +100,27 @@ public class ChunkedDataWriterTest {
     }
   }
 
+  @SuppressWarnings("deprecation")
+  @Test
+  public void testToResponse_unsignedAfterSignedClientRequestWithoutEntity() {
+    IBean<Object> idCodecBean = BeanTestingHelper.get().registerBean(new BeanMetaData(P_IdCodec.class).withReplace(true));
+    try {
+      BEANS.get(JerseyTestApplication.class).ensureStarted();
+      String body = BEANS.get(JerseyTestRestClientHelper.class)
+          .target("api/chunked/dataobject-scout/after-signed-client-request")
+          .request()
+          .accept(MediaType.APPLICATION_JSON)
+          .get(String.class);
+      assertFalse(body, body.contains("_-~SIG~-_"));
+    }
+    finally {
+      BeanTestingHelper.get().unregisterBean(idCodecBean);
+      // clear serializer caches holding the replaced codec
+      BEANS.get(JacksonDataObjectMapper.class).getObjectMapper().clearCaches();
+      BEANS.get(JacksonIdSignatureDataObjectMapper.class).getObjectMapper().clearCaches();
+    }
+  }
+
   protected FixtureIterator fetchData() {
     m_iterator = new FixtureIterator();
     return m_iterator;
@@ -139,6 +167,15 @@ public class ChunkedDataWriterTest {
       catch (InterruptedException e) {
         throw new ThreadInterruptedError("Interrupted", e);
       }
+    }
+  }
+
+  @IgnoreBean
+  private static class P_IdCodec extends IdCodec {
+
+    @Override
+    protected byte[] getIdSignaturePassword() {
+      return "42".getBytes(StandardCharsets.UTF_8);
     }
   }
 
