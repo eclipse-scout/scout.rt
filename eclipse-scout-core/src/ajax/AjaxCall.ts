@@ -90,8 +90,8 @@ export class AjaxCall extends Call implements AjaxCallModel {
     // lookup system by url
     const system = systems.getByUrl(settings.url);
 
-    // system does not support cancellation -> simply create ajax call
-    if (!system?.cancellable) {
+    // system or call does not support cancellation -> simply create ajax call
+    if (!system?.cancellable || !scout.nvl(settings.cancellable, true)) {
       return $.ajax(settings);
     }
 

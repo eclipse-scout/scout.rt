@@ -137,7 +137,8 @@ export class UiNotificationPoller extends PropertyEventEmitter {
     this._call?.abort(); // abort in case there is already a call running
     const ajaxOptions = {
       url: this.url,
-      timeout: this.requestTimeout
+      timeout: this.requestTimeout,
+      cancellable: false
     };
     const request = scout.create(UiNotificationRequest, {topics: this.topicsWithLastNotifications});
     this._call = ajax.createCallDataObject(ajaxOptions, request, {

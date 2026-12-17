@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {InitModelOf, objects, scout, strings, System} from '../index';
+import {InitModelOf, objects, scout, System} from '../index';
 
 /**
  * Utility to retrieve and create {@link System} instances.
@@ -20,14 +20,14 @@ export const systems = {
 
   /**
    * Retrieves the {@link System} with given name.
-   * @param name The optional name of the System. If omitted, {@link System.MAIN_SYSTEM} is used.
+   * @param name The optional name of the {@link System}. If omitted, {@link System.MAIN_SYSTEM} is used.
    */
   get(name?: string): System {
     return systems._systemsMap.get(name || System.MAIN_SYSTEM);
   },
 
   /**
-   * Retrieves the {@link System} for the given URL, i.e. the {@link System} that has a {@link System#baseUrl} mathing the start of the given URL.
+   * Retrieves the {@link System} for the given URL, i.e. the {@link System} that has a {@link System#baseUrl} matching the start of the given URL.
    */
   getByUrl(url?: string): System {
     if (!url?.length) {
@@ -38,22 +38,22 @@ export const systems = {
     systems.getOrCreate();
 
     // ensure url ends with '/' (see below for more details)
-    url = strings.endsWith(url, '/') ? url : `${url}/`;
+    url = url.endsWith('/') ? url : `${url}/`;
 
     for (const system of systems._systemsMap.values()) {
-      // a system with base url 'api-foo' must not match for url 'api-foo-bar' -> ensure urls end with '/' and check with strings.startsWith
-      const baseUrl = strings.endsWith(system.baseUrl, '/') ? system.baseUrl : `${system.baseUrl}/`;
+      // a system with base url 'api-foo' must not match the url 'api-foo-bar' -> ensure urls end with '/' and check with url.startsWith
+      const baseUrl = system.baseUrl.endsWith('/') ? system.baseUrl : `${system.baseUrl}/`;
       // it is not possible to have multiple systems whose baseUrls have a matching prefix (e.g. 'api/foo' and 'api/bar')
       // therefore, checking if the url starts with the systems base url is sufficient
-      if (strings.startsWith(url, baseUrl)) {
+      if (url.startsWith(baseUrl)) {
         return system;
       }
     }
   },
 
   /**
-   * @param name The optional name of the system. If omitted, {@link System.MAIN_SYSTEM} is used.
-   * @returns true if a system with given name is already registered.
+   * @param name The optional name of the {@link System}. If omitted, {@link System.MAIN_SYSTEM} is used.
+   * @returns true if a {@link System} with given name is already registered.
    */
   exists(name?: string): boolean {
     return systems._systemsMap.has(name || System.MAIN_SYSTEM);
@@ -62,13 +62,13 @@ export const systems = {
 
 /**
  * Retrieves (and creates if not yet existing) the {@link System} with given name.
- * @param name The optional name of the System. If omitted, {@link System.MAIN_SYSTEM} is used.
- * @param baseUrl The base URL of the REST resources of the system. This is the (typically relative) URL under which all the REST endpoints are available. If omitted, 'api' is used as a default.
+ * @param name The optional name of the {@link System}. If omitted, {@link System.MAIN_SYSTEM} is used.
+ * @param baseUrl The base URL of the REST resources of the {@link System}. This is the (typically relative) URL under which all the REST endpoints are available. If omitted, 'api' is used as a default.
  */
 function getOrCreate(name?: string, baseUrl?: string): System;
 /**
  * Retrieves (and creates if not yet existing) the {@link System} with given model.
- * @param name The optional name of the System. If omitted, {@link System.MAIN_SYSTEM} is used.
+ * @param name The optional name of the {@link System}. If omitted, {@link System.MAIN_SYSTEM} is used.
  * @param model The init model of the {@link System}. If omitted, a model with base URL 'api' is used as a default.
  */
 function getOrCreate(name?: string, model?: Omit<InitModelOf<System>, 'name'>): System;

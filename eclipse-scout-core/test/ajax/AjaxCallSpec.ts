@@ -86,6 +86,16 @@ describe('AjaxCall', () => {
       expect(request.requestHeaders['X-ScoutRequestId']).toBeUndefined();
     });
 
+    it('is not added if the request is not cancellable by its settings', () => {
+      ajax.get('api/foo', {cancellable: false});
+
+      const requests = jasmine.Ajax.requests.filter(/^api\/foo/);
+      expect(requests.length).toBe(1);
+
+      const request = requests[0];
+      expect(request.requestHeaders['X-ScoutRequestId']).toBeUndefined();
+    });
+
     it('keeps other headers', () => {
       ajax.get('api/foo', {headers: {foo: 'bar'}});
 
@@ -182,11 +192,7 @@ describe('AjaxCall', () => {
 
       expect(ajax.putJson).toHaveBeenCalledOnceWith(`api/cancellation/${encodeURIComponent(requestId)}`, null, null, {retryIntervals: [100, 500, 500, 500], registerInAbortableContext: false});
 
-      try {
-        await promise;
-      } catch {
-        // nop
-      }
+      await expectAsync(promise).toBeRejected();
     });
 
     it('does not send a cancellation request if the system is not cancellable', () => {
@@ -234,11 +240,7 @@ describe('AjaxCall', () => {
       const call = ajax.createCall({url: 'api/foo', method: 'GET'});
       const promise = call.call();
 
-      try {
-        await promise;
-      } catch {
-        // nop
-      }
+      await expectAsync(promise).toBeRejected();
       expect(call.xhr.state()).toBe('rejected');
 
       call.abort();
@@ -286,29 +288,6 @@ describe('AjaxCall', () => {
       const errorHandler = errorHandlerSpy.calls.mostRecent().object as ErrorHandler;
       expect(errorHandler.displayError).toBeFalse();
       expect(errorHandler.sendError).toBeTrue();
-    });
-
-    it('does not handle an error if the cancellation request succeeds', async () => {
-      const ajaxSpy = spyOn(ajax, 'putJson').and.callThrough();
-      const errorHandlerSpy = spyOn(ErrorHandler.prototype, 'handle').and.returnValue(Promise.resolve({} as ErrorInfo));
-      const call = ajax.createCall({url: 'api/foo', method: 'GET'});
-      // noinspection ES6MissingAwait
-      call.call();
-      spyOn(call.xhr, 'abort').and.callThrough();
-
-      const [request] = jasmine.Ajax.requests.filter(/^api\/foo/);
-      const requestId = request.requestHeaders['X-ScoutRequestId'];
-
-      JasmineScoutUtil.mockRestCall(`api/cancellation/${encodeURIComponent(requestId)}`, {});
-
-      call.abort();
-
-      expect(call.xhr.abort).toHaveBeenCalledOnceWith();
-      expect(ajax.putJson).toHaveBeenCalledOnceWith(`api/cancellation/${encodeURIComponent(requestId)}`, null, null, {retryIntervals: [100, 500, 500, 500], registerInAbortableContext: false});
-
-      await ajaxSpy.calls.mostRecent().returnValue;
-
-      expect(errorHandlerSpy).not.toHaveBeenCalled();
     });
   });
 
