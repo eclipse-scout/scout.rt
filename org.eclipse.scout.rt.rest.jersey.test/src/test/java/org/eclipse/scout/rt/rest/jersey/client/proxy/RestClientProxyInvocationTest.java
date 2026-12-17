@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -269,15 +269,16 @@ public class RestClientProxyInvocationTest {
    * blocked.
    */
   protected void assertConnectionReleased(IRunnable runnable) throws Exception {
-    Object manager = m_helper.client().getConfiguration().getProperty(TestingRestClientConfigFactory.PROP_CONNECTION_MANAGER);
+    // invoke actual service
+    runnable.run();
+
+    // connection manager is created lazily by the first request
+    Object manager = BEANS.get(TestingRestClientConfigFactory.class).getConnectionManager(m_helper.rawClient());
     @SuppressWarnings("resource")
     PoolingHttpClientConnectionManager poolingConnectionManager = assertInstance(manager, PoolingHttpClientConnectionManager.class, "This test works with Apache HTTP client only. Adapt it for other libraries.");
     URI uri = URI.create(m_helper.getBaseUri());
     HttpHost target = new HttpHost(uri.getScheme(), uri.getHost(), uri.getPort());
     assertEquals(1, poolingConnectionManager.getMaxPerRoute(new HttpRoute(target)));
-
-    // invoke actual service
-    runnable.run();
 
     // verify that other REST services can be invoked (i.e. that the HTTP client was released to the pool)
     try {
@@ -298,6 +299,9 @@ public class RestClientProxyInvocationTest {
     catch (TimeoutException e) {
       fail("Subsequent REST service invocation failed. Most likely, the HTTP connection was not put back to the pool.");
     }
+
+    // all requests of the same client must share one connector and therefore one connection manager
+    assertSame(manager, BEANS.get(TestingRestClientConfigFactory.class).getConnectionManager(m_helper.rawClient()));
   }
 
   //--- GET -> Entity ----------------------------------------------------------
