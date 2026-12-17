@@ -51,14 +51,14 @@ describe('PackageJson', () => {
   describe('isFixVersion', () => {
 
     it('returns true for a fix version', () => {
-      for (const version of ['1.2.3', '=1.2.3', '1.2.3-beta', '=1.2.3-beta.1', '1.2.3-rc-1']) {
+      for (const version of ['1.2.3', '=1.2.3', '1.2.3-beta', '=1.2.3-beta.1', '1.2.3-rc-1', 'v1.2.3', '1.2.3+build.1']) {
         assert.equal(isFixVersion(version), true, version);
       }
     });
 
-    it('returns false for a range', () => {
-      for (const version of ['^1.2.3', '~1.2.3', '>=1.2.3', '1.2', '1.x', '*', '1.2.3 - 2.0.0', '1.2.3-beta || 2.0.0', '1.2.3-alpha - 2.0.0', 'npm:foo@1.2.3']) {
-        assert.equal(isFixVersion(version), false, version);
+    it('returns false for a range or a missing version', () => {
+      for (const version of ['^1.2.3', '~1.2.3', '>=1.2.3', '1.2', '1.x', '*', '1.2.3 - 2.0.0', '1.2.3-beta || 2.0.0', '1.2.3-alpha - 2.0.0', 'npm:foo@1.2.3', '', null, undefined]) {
+        assert.equal(isFixVersion(version), false, String(version));
       }
     });
   });

@@ -155,7 +155,7 @@ overrides:
   readable-stream@2.3.8: 2.3.8
   safe-buffer@5.1.2: 5.1.2
   safer-buffer@2.1.2: 2.1.2
-  sax@1.6.1: 1.6.1
+  sax@1.6.2: 1.6.2
   selenium-webdriver@4.55.0: 4.55.0
   semver@7.8.6: 7.8.6
   send@1.2.1: 1.2.1
