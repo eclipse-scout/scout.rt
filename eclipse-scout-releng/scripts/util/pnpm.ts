@@ -26,9 +26,30 @@ const IGNORED_WARNINGS: readonly RegExp[] = [
 ];
 
 /**
+ * Error code of pnpm, e.g. `ERR_PNPM_MODULES_BREAKING_CHANGE`.
+ */
+const ERROR_CODE_REGEX = /\bERR_PNPM_[A-Z0-9_]+/g;
+
+/**
+ * Error thrown if a forked pnpm process fails.
+ */
+export class PnpmError extends Error {
+  /**
+   * Error codes written by pnpm to stderr (see {@link ERROR_CODE_REGEX}).
+   */
+  readonly codes: ReadonlySet<string>;
+
+  constructor(message: string, codes: ReadonlySet<string>) {
+    super(message);
+    this.name = 'PnpmError';
+    this.codes = codes;
+  }
+}
+
+/**
  * Forks a pnpm process in the given directory with the given arguments. The stdout and stderr output of pnpm is written to the console without the {@link IGNORED_WARNINGS}.
  * If the console supports colors, the output of pnpm is colored too.
- * @returns A promise to wait for the forked process to finish.
+ * @returns A promise to wait for the forked process to finish. It is rejected with a {@link PnpmError} if pnpm fails.
  */
 async function fork(workingDir: string, ...args: readonly string[]): Promise<void> {
   const colorArgs = process.stdout.isTTY && process.stdout.hasColors() ? ['--color'] : [];
@@ -36,14 +57,25 @@ async function fork(workingDir: string, ...args: readonly string[]): Promise<voi
     cwd: workingDir,
     stdio: ['inherit', 'pipe', 'pipe', 'ipc']
   });
+  const errorCodes = new Set<string>();
   const outputWritten = Promise.all([
     writeNotIgnoredLines(childProcess.stdout, process.stdout),
-    writeNotIgnoredLines(childProcess.stderr, process.stderr)
+    writeNotIgnoredLines(childProcess.stderr, process.stderr, line => collectErrorCodes(line, errorCodes))
   ]);
   const [code, signal] = await once(childProcess, 'exit') as [number, NodeJS.Signals];
   await outputWritten;
   if (code !== 0) {
-    throw new Error(`Child exited with code ${code}${signal ? `, signal ${signal}` : ''}`);
+    const signalText = signal ? `, signal ${signal}` : '';
+    throw new PnpmError(`Child exited with code ${code}${signalText}`, errorCodes);
+  }
+}
+
+/**
+ * Adds the error codes contained in the given output line of pnpm to the given set. ANSI escape codes are ignored.
+ */
+function collectErrorCodes(line: string, errorCodes: Set<string>) {
+  for (const [errorCode] of stripVTControlCharacters(line).matchAll(ERROR_CODE_REGEX)) {
+    errorCodes.add(errorCode);
   }
 }
 
@@ -125,10 +157,12 @@ function removeIgnoredLines(output: string): string {
 
 /**
  * Writes all lines of the given input to the given output, except the lines containing one of the {@link IGNORED_WARNINGS}.
+ * @param onLine called for every line of the input, including the ignored ones.
  * @returns A promise to wait for the input to end.
  */
-async function writeNotIgnoredLines(input: Readable, output: Writable): Promise<void> {
+async function writeNotIgnoredLines(input: Readable, output: Writable, onLine?: (line: string) => void): Promise<void> {
   for await (const line of createInterface({input, crlfDelay: Infinity})) {
+    onLine?.(line);
     if (!isIgnoredLine(line)) {
       output.write(`${line}\n`);
     }
@@ -156,4 +190,4 @@ async function findPnpm(): Promise<string> {
   throw new Error(`Cannot find 'pnpm.mjs' in node installation '${process.execPath}'.`);
 }
 
-export default {fork, list, findPnpm, isIgnoredLine, removeIgnoredLines};
+export default {fork, list, findPnpm, isIgnoredLine, removeIgnoredLines, collectErrorCodes};

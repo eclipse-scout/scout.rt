@@ -10,7 +10,7 @@
 
 import path from 'node:path';
 import files from '../util/files.ts';
-import pnpm from '../util/pnpm.ts';
+import pnpm, {PnpmError} from '../util/pnpm.ts';
 import {PnpmWorkspaceYaml, WORKSPACE_MANIFEST_FILENAME} from '../util/PnpmWorkspaceYaml.ts';
 import {DEFAULT_CONVERGENCE_LOG_LEVEL, dependencyConvergenceLogLevel, type DependencyConvergenceLogLevel} from './overrides/OverridesComputer.ts';
 import {updateAllScoutOverrides} from './overrides/updateScoutOverrides.ts';
@@ -71,14 +71,45 @@ export async function scoutInstall(dir: string, {updateMode: mode = DEFAULT_UPDA
   console.timeEnd('⏱️ Scout install');
 }
 
+/**
+ * Error codes of pnpm for a `node_modules` that does not match the current pnpm version or settings, e.g. one installed by an older pnpm major version.
+ * `pnpm update` fails with one of them, only `pnpm install` recreates the `node_modules`.
+ */
+const RECREATE_MODULES_ERROR_CODES: ReadonlySet<string> = new Set([
+  'ERR_PNPM_MODULES_BREAKING_CHANGE',
+  'ERR_PNPM_UNEXPECTED_STORE',
+  'ERR_PNPM_UNEXPECTED_VIRTUAL_STORE',
+  'ERR_PNPM_NODE_LINKER_DIFF',
+  'ERR_PNPM_HOIST_PATTERN_DIFF',
+  'ERR_PNPM_PUBLIC_HOIST_PATTERN_DIFF',
+  'ERR_PNPM_VIRTUAL_STORE_DIR_MAX_LENGTH_DIFF'
+]);
+
+/**
+ * Performs `pnpm update`. If it fails because the `node_modules` has to be recreated (see {@link RECREATE_MODULES_ERROR_CODES}), `pnpm install` recreates it and
+ * `pnpm update` is repeated.
+ */
 async function pnpmUpdate(dir: string, mode: UpdateMode): Promise<void> {
-  console.log('⬆️ Perform \'pnpm update\'\n');
-  const args = ['update', '--no-save', '--recursive', '--no-lockfile', '--ignore-scripts', '--config.link-workspace-packages=true', '--config.prefer-workspace-packages=true'];
-  if (mode === updateMode.SNAPSHOTS) {
-    // make just published snapshots visible
-    args.push('--config.minimum-release-age=0');
+  const args = ['--recursive', '--no-lockfile', '--ignore-scripts', '--config.link-workspace-packages=true', '--config.prefer-workspace-packages=true'];
+  const disableMinimumReleaseAge = '--config.minimum-release-age=0';
+  // make just published snapshots visible
+  const updateArgs = mode === updateMode.SNAPSHOTS ? [...args, disableMinimumReleaseAge] : args;
+  try {
+    await forkPnpm(dir, 'update', '--no-save', ...updateArgs);
+  } catch (error) {
+    if (!(error instanceof PnpmError) || ![...RECREATE_MODULES_ERROR_CODES].some(code => error.codes.has(code))) {
+      throw error;
+    }
+    console.log('🛠️ The node_modules have to be recreated (e.g. after an update of pnpm): perform \'pnpm install\' and repeat \'pnpm update\'\n');
+    // pnpm install adds no minimumReleaseAgeExclude entries to the pnpm-workspace.yaml, the repeated pnpm update checks the release age
+    await forkPnpm(dir, 'install', ...args, disableMinimumReleaseAge);
+    await forkPnpm(dir, 'update', '--no-save', ...updateArgs);
   }
-  await pnpm.fork(dir, ...args);
+}
+
+async function forkPnpm(dir: string, command: string, ...args: string[]): Promise<void> {
+  console.log(`⬆️ Perform 'pnpm ${command}'\n`);
+  await pnpm.fork(dir, command, ...args);
   console.log();
 }
 
