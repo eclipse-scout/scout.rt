@@ -23,14 +23,21 @@
   top: 0;
   background-color: @desktop-bench-background-color;
 
-  &:not(.drop-shadow):not(.navigation-invisible)::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 0;
-    border-left: @desktop-bench-border-left-width solid @border-color;
+  &:not(.drop-shadow):not(.navigation-invisible) {
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0;
+      border-left: @desktop-bench-border-left-width solid @border-color;
+    }
+
+    & > .bench-column.first {
+      z-index: 0; // begin new stacking context, so the .table-control-container will not overlay the ::after element (see TableFooter.less)
+    }
   }
 
   &.drop-shadow {
