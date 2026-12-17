@@ -41,6 +41,7 @@ import org.eclipse.scout.rt.platform.util.CollectionUtility;
 import org.eclipse.scout.rt.platform.util.JarManifestHelper;
 import org.eclipse.scout.rt.platform.util.ObjectUtility;
 import org.eclipse.scout.rt.platform.util.StringUtility;
+import org.eclipse.scout.rt.rest.IRestMediaType;
 import org.eclipse.scout.rt.rest.IRestResource;
 import org.eclipse.scout.rt.rest.doc.ApiDocDescription;
 import org.eclipse.scout.rt.rest.doc.ApiDocGenerator;
@@ -98,7 +99,7 @@ public class MetaResource implements IRestResource {
 
   @GET
   @Path("echo{path: $|/.*}")
-  @Produces(MediaType.TEXT_PLAIN + ";charset=utf-8")
+  @Produces(IRestMediaType.TEXT_PLAIN_UTF8)
   @ApiExposed
   public String echo(@Context Request request, @Context UriInfo uriInfo) {
     Function<MultivaluedMap<String, String>, String> mapToString = map -> {
