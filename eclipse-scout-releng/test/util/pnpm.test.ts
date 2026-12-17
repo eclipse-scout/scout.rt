@@ -55,6 +55,17 @@ describe('pnpm', () => {
     });
   });
 
+  describe('collectErrorCodes', () => {
+
+    it('adds the error codes of the line, ignoring ANSI escape codes', () => {
+      const errorCodes = new Set<string>();
+      pnpm.collectErrorCodes('Error: ERR_PNPM_MODULES_BREAKING_CHANGE', errorCodes);
+      pnpm.collectErrorCodes('  \u001b[31m×\u001b[39m \u001b[1mERR_PNPM_UNEXPECTED_STORE\u001b[22m and ERR_PNPM_NODE_LINKER_DIFF', errorCodes);
+      pnpm.collectErrorCodes('  × The current version of pnpm is not compatible with the available node_modules structure', errorCodes);
+      assert.deepEqual(errorCodes, new Set(['ERR_PNPM_MODULES_BREAKING_CHANGE', 'ERR_PNPM_UNEXPECTED_STORE', 'ERR_PNPM_NODE_LINKER_DIFF']));
+    });
+  });
+
   describe('findPnpm', () => {
 
     it('returns path to pnpm.mjs at the Linux candidate path', async () => {

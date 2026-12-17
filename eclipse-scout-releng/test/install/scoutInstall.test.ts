@@ -33,13 +33,19 @@ describe('scoutInstall', () => {
     readonly SNAPSHOTS: 'snapshots';
   };
 
+  let PnpmError: typeof import('../../scripts/util/pnpm.ts').PnpmError;
+
   before(async () => {
+    PnpmError = (await import('../../scripts/util/pnpm.ts')).PnpmError;
     mock.module('../../scripts/util/pnpm.ts', {
-      defaultExport: {fork: pnpmForkMock}
+      exports: {
+        default: {fork: pnpmForkMock},
+        PnpmError
+      }
     });
 
     mock.module('../../scripts/install/overrides/updateScoutOverrides.ts', {
-      namedExports: {
+      exports: {
         updateAllScoutOverrides: updateAllScoutOverridesMock
       }
     });
@@ -380,6 +386,40 @@ describe('scoutInstall', () => {
         assert.equal(pnpmForkMock.mock.callCount(), 1);
         assert.equal(updateAllScoutOverridesMock.mock.callCount(), 1);
         assert.equal(await fs.access(join(dir, 'pnpm-workspace.yaml')).then(() => true, () => false), false);
+      });
+    });
+
+    it('recreates the node_modules with pnpm install without minimum release age and repeats pnpm update if pnpm update fails because of incompatible node_modules', async () => {
+      const commonArgs = ['--recursive', '--no-lockfile', '--ignore-scripts', '--config.link-workspace-packages=true', '--config.prefer-workspace-packages=true'];
+      const assertRecreated = (mode: string, modeArgs: string[]) => withPnpmWorkspaceYaml(async dir => {
+        pnpmForkMock.mock.resetCalls();
+        pnpmForkMock.mock.mockImplementation(async () => {
+          if (pnpmForkMock.mock.callCount() === 0) {
+            throw new PnpmError('pnpm update fails', new Set(['ERR_PNPM_MODULES_BREAKING_CHANGE']));
+          }
+        });
+
+        await scoutInstall(dir, {updateMode: mode});
+
+        assert.deepEqual(pnpmForkMock.mock.calls.map(call => call.arguments), [
+          [dir, 'update', '--no-save', ...commonArgs, ...modeArgs],
+          [dir, 'install', ...commonArgs, '--config.minimum-release-age=0'],
+          [dir, 'update', '--no-save', ...commonArgs, ...modeArgs]
+        ], mode);
+      });
+      await assertRecreated(updateMode.REQUIRED, []);
+      await assertRecreated(updateMode.ALL, []);
+      await assertRecreated(updateMode.SNAPSHOTS, ['--config.minimum-release-age=0']);
+    });
+
+    it('rethrows the error of pnpm update with another error code and does not call pnpm install', async () => {
+      await withPnpmWorkspaceYaml(async dir => {
+        pnpmForkMock.mock.mockImplementation(async () => {
+          throw new PnpmError('pnpm update fails', new Set(['ERR_PNPM_PEER_DEP_ISSUES']));
+        });
+
+        await assert.rejects(scoutInstall(dir, {updateMode: updateMode.REQUIRED}), /pnpm update fails/);
+        assert.deepEqual(pnpmForkMock.mock.calls.map(call => call.arguments[1]), ['update']);
       });
     });
 
