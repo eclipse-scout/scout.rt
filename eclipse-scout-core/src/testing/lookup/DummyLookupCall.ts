@@ -17,7 +17,7 @@ export class DummyLookupCall extends StaticLookupCall<number> {
     super();
     this.multiline = false;
     this.showText = true;
-    this.setDelay(250);
+    this.setDelay(10);
   }
 
   protected override _data(): any[] {

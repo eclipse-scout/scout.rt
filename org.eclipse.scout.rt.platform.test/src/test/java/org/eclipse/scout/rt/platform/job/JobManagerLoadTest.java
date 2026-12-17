@@ -68,7 +68,7 @@ public class JobManagerLoadTest {
         .andMatchExecutionHint(JOB_IDENTIFIER)
         .toFilter();
 
-    Date startDate = new Date(System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(3));
+    Date startDate = new Date(System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(1));
 
     final AtomicLong counter = new AtomicLong();
     for (int i = 0; i < JOB_COUNT; i++) {

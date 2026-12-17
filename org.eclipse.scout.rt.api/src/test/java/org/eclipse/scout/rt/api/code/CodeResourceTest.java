@@ -12,6 +12,8 @@ package org.eclipse.scout.rt.api.code;
 import static org.junit.Assert.*;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -104,6 +106,26 @@ public class CodeResourceTest {
     Map<String, CodeTypeDo> map = BEANS.get(CodeResource.class).convertToMap(Arrays.asList(en));
     for (int i = 0; i < 8; i++) {
       BEANS.get(CodeResource.class).mergeCodeTypeTexts(de, map);
+    }
+
+    CodeTypeDo merged = map.get("1");
+    assertSame(en, merged);
+    Map<String, String> expectedTexts = new HashMap<>();
+    for (String suffix : List.of("", "a", "b", "c", "d", "e", "f")) {
+      expectedTexts.put("en" + suffix, "en1");
+      expectedTexts.put("de" + suffix, "de1");
+    }
+    assertEquals(expectedTexts, merged.getTexts());
+    Map<String, String> expectedTextsPlural = new HashMap<>(expectedTexts);
+    expectedTextsPlural.put("en", "enp1");
+    expectedTextsPlural.put("de", "dep1");
+    assertEquals(expectedTextsPlural, merged.getTextsPlural());
+
+    List<CodeDo> codes = merged.getCodes();
+    assertEquals(99_999, codes.size());
+    for (CodeDo code : codes) {
+      String id = code.getId();
+      assertEquals(Map.of("en", "ent" + id, "de", "det" + id), code.getTexts());
     }
   }
 

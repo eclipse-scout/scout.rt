@@ -120,7 +120,7 @@ public class JobListenerBlockedFutureTest {
       }, modelJobInput.copy()
           .withName("inner")
           .withExecutionTrigger(Jobs.newExecutionTrigger()
-              .withStartIn(2, TimeUnit.SECONDS))));
+              .withStartIn(500, TimeUnit.MILLISECONDS))));
 
       condition.waitFor();
     }, modelJobInput.copy()

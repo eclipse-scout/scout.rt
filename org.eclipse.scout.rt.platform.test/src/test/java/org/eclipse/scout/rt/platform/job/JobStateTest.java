@@ -256,7 +256,7 @@ public class JobStateTest {
       runningLatch.countDownAndBlock();
     }, Jobs.newInput()
         .withExecutionTrigger(Jobs.newExecutionTrigger()
-            .withStartIn(2, TimeUnit.SECONDS)));
+            .withStartIn(500, TimeUnit.MILLISECONDS)));
 
     JobTestUtil.waitForState(future, JobState.PENDING);
     assertEquals(JobState.PENDING, future.getState());
