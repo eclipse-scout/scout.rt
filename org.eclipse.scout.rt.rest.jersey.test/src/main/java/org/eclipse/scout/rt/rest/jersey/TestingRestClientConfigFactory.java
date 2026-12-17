@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -8,6 +8,10 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 package org.eclipse.scout.rt.rest.jersey;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import javax.net.ssl.SSLContext;
 
@@ -21,13 +25,22 @@ import org.eclipse.scout.rt.rest.jersey.client.ScoutApacheConnector;
 import org.glassfish.jersey.client.ClientConfig;
 
 /**
- * Testing implementation of {@link JerseyClientConfigFactory} enabling to setup a custom (shared) http connection
+ * Testing implementation of {@link JerseyClientConfigFactory} enabling to set up a custom (shared) http connection
  * manager instance used for all tests.
  */
 @Replace
 public class TestingRestClientConfigFactory extends JerseyClientConfigFactory {
 
-  public static final String PROP_CONNECTION_MANAGER = "scout.testing.httpClientConnectionManager";
+  private final Map<Client, HttpClientConnectionManager> m_connectionManagers = Collections.synchronizedMap(new WeakHashMap<>());
+
+  /**
+   * @return {@link HttpClientConnectionManager} of the connector created for the given un-proxied JAX-RS
+   * {@link Client}, or {@code null} if no such connector was created yet (i.e. the client did not process any request
+   * yet).
+   */
+  public HttpClientConnectionManager getConnectionManager(Client client) {
+    return m_connectionManagers.get(client);
+  }
 
   @Override
   protected void initConnectionProvider(ClientConfig clientConfig) {
@@ -44,8 +57,7 @@ public class TestingRestClientConfigFactory extends JerseyClientConfigFactory {
       @Override
       protected HttpClientConnectionManager createConnectionManager(Client client, Configuration config, SSLContext sslContext) {
         HttpClientConnectionManager httpClientConnectionManager = super.createConnectionManager(client, config, sslContext);
-        // preserve connection manager as property of JAX-RS client instance for later use in tests
-        client.property(PROP_CONNECTION_MANAGER, httpClientConnectionManager);
+        m_connectionManagers.put(client, httpClientConnectionManager);
         return httpClientConnectionManager;
       }
 
