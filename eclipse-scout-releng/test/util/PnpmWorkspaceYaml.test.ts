@@ -58,7 +58,7 @@ describe('PnpmWorkspaceYaml', () => {
 
   describe('isReplacedByManualSelector', () => {
 
-    it('returns true if the manual selector has the same parent and dependency and its versions are missing, ranges or equal', () => {
+    it('returns true if the manual selector has the same parent and dependency and its versions are missing or satisfied', () => {
       const cases: [string, string][] = [
         ['lodash@4.17.21', 'lodash'],
         ['lodash@4.17.21', 'lodash@4.17.21'],
@@ -70,17 +70,23 @@ describe('PnpmWorkspaceYaml', () => {
         ['espree@10.4.0>acorn@8.19.0', 'espree@^10.0.0>acorn'],
         ['app>@scope/b@2.0.0-beta.1', 'app>@scope/b@2.0.0-beta.1'],
         ['@scope/app@1.0.0>@scope/b@2.0.0', '@scope/app@>=1.0.0 <2.0.0>@scope/b@>=2.0.0'],
-        ['lodash@4.17.21', 'lodash@<4.0.0'] // replaced even if it is out of range. Ok for now. Otherwise, we need to check the ranges which would require a SemVer dependency.
+        ['@scope/app@27.1.0-snapshot.1>foo@1.0.0', '@scope/app@>=27.1.0-0>foo']
       ];
       for (const [generated, manual] of cases) {
         assert.equal(isReplacedByManualSelector(generated, manual), true, `${generated} / ${manual}`);
       }
     });
 
-    it('returns false if the parent, the dependency or an exact version of the manual selector differs', () => {
+    it('returns false if the parent or the dependency of the manual selector differs or one of its versions is not satisfied', () => {
       const cases: [string, string][] = [
         ['lodash@4.17.21', 'lodash@4.17.20'],
         ['lodash@4.17.21', 'lodash@=4.17.20'],
+        ['lodash@4.17.21', 'lodash@<4.0.0'],
+        ['@scope/app@27.1.0-snapshot.1>foo@1.0.0', '@scope/app@>=27.0.0>foo'],
+        ['foo@1.5.0-beta.1', 'foo@^1.0.0'],
+        ['my-lodash', 'my-lodash@^4.0.0'],
+        ['espree@11.2.0>acorn@8.19.0', 'espree@^10.0.0>acorn'],
+        ['espree@10.4.0>acorn@8.19.0', 'espree>acorn@^7.0.0'],
         ['lodash@4.17.21', 'underscore'],
         ['my-lodash', 'my-lodash@4.17.21'],
         ['espree@11.2.0>acorn@8.19.0', 'espree@10.4.0>acorn@8.19.0'],

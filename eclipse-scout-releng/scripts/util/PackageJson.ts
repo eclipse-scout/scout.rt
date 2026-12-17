@@ -7,6 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
+import semver from 'semver';
 
 /**
  * Dependency declarations of a `package.json` (alias -> version specifier).
@@ -39,15 +40,10 @@ const SNAPSHOT_VERSION_REGEX = new RegExp(`${SNAPSHOT_SUFFIX}$`, 'i');
 const SNAPSHOT_RANGE_REGEX = new RegExp(`${SNAPSHOT_SUFFIX}\\s*<`, 'i');
 
 /**
- * Fix version (e.g. `1.2.3` or `=1.2.3-beta`), in contrast to a range.
- */
-const FIX_VERSION_REGEX = /^=?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
-
-/**
- * @returns `true` if the given version specifier is a fix version and not a range, e.g. `1.2.3` or `=1.2.3-beta`.
+ * @returns `true` if the given version specifier is a fix version and not a range, e.g. `1.2.3`, `=1.2.3-beta` or `v1.2.3`.
  */
 export function isFixVersion(specifier: string): boolean {
-  return FIX_VERSION_REGEX.test(specifier);
+  return !!specifier && semver.clean(specifier) !== null;
 }
 
 /**

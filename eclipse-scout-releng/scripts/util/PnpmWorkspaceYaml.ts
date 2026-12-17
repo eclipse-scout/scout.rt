@@ -10,8 +10,8 @@
 import path from 'node:path';
 import {promises as fs} from 'node:fs';
 import YAML from 'yaml';
+import semver from 'semver';
 import files from './files.ts';
-import {isFixVersion} from './PackageJson.ts';
 
 /**
  * File name of the pnpm workspace manifest.
@@ -86,9 +86,9 @@ function splitSelector(selector: string): { parent?: string; dependency: string 
 
 /**
  * @returns `true` if a generated override with the given selector is replaced by the override written manually with the given selector: both have the same parent
- *   (or none) and dependency, and the version of each part of the manual selector is missing, a range or equal to the version of the generated one (see {@link isFixVersion}).
- *   A range replaces every version, even one it does not include.
- *   E.g. `foo>bar@2.0.0`, `foo@^1.0.0>bar@2.0.0` and `foo@^2.0.0>bar@2.0.0` replace `foo@1.0.0>bar@2.0.0`, but `foo@2.0.0>bar@2.0.0` and `foo>bar@1.0.0` do not.
+ *   (or none) and dependency, and the version of each part of the manual selector is missing or satisfied by the version of the generated one.
+ *   Like in pnpm, a range includes a prerelease only if one of its comparators has a prerelease of the same `major.minor.patch`.
+ *   E.g. `foo>bar@2.0.0` and `foo@^1.0.0>bar@2.0.0` replace `foo@1.0.0>bar@2.0.0`, but `foo@^2.0.0>bar@2.0.0`, `foo@2.0.0>bar@2.0.0` and `foo>bar@1.0.0` do not.
  */
 export function isReplacedByManualSelector(generatedSelector: string, manualSelector: string): boolean {
   const generated = splitSelector(generatedSelector);
@@ -106,7 +106,7 @@ function isReplacedByManualPackageSelector(generatedPackageSelector: string, man
   if (generated.name !== manual.name) {
     return false;
   }
-  return manual.version === undefined || !isFixVersion(manual.version) || manual.version.replace(/^=/, '') === generated.version;
+  return manual.version === undefined || (generated.version !== undefined && semver.satisfies(generated.version, manual.version));
 }
 
 /**
