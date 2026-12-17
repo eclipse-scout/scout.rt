@@ -379,7 +379,14 @@ export const ajax = {
 /**
  * Like JQuery.AjaxSettings without 'type' property. Use 'method' instead.
  */
-export type AjaxSettings = Omit<JQuery.AjaxSettings, 'type'>;
+export type AjaxSettings = Omit<JQuery.AjaxSettings, 'type'> & {
+  /**
+   * Specifies if the call supports cancellation, i.e. requests may be cancelled using a cancellation request.
+   *
+   * Default is `true`.
+   */
+  cancellable?: boolean;
+};
 /**
  * Like JQuery.UrlAjaxSettings without 'type' property. Use 'method' instead.
  */

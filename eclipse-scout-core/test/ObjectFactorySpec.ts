@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -8,11 +8,12 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import {Action, Button, NumberField, ObjectFactory, objectFactoryHints, ObjectModel, ObjectModelWithId, ObjectWithId, ObjectWithType, scout, StringField} from '../src/index';
-import {LocaleSpecHelper} from '../src/testing/index';
+import {Action, Button, NumberField, ObjectFactory, objectFactoryHints, ObjectModel, ObjectModelWithId, ObjectWithId, ObjectWithType, scout, StringField, systems} from '../src/index';
+import {LocaleSpecHelper, SystemsMock} from '../src/testing/index';
 
 describe('ObjectFactory', () => {
   let session: SandboxSession;
+
   beforeEach(() => {
     setFixtures(sandbox());
     session = sandboxSession();
@@ -29,15 +30,25 @@ describe('ObjectFactory', () => {
   });
 
   it('creates objects which are registered in objectFactories', () => {
-    session.init({
-      $entryPoint: $('#sandbox')
-    });
-    // @ts-expect-error
-    let registry = ObjectFactory.get()._registry;
-    for (let objectType of registry.keys()) {
-      let model = createSimpleModel(objectType as string, session);
-      let obj = scout.create(model);
-      expect(obj).toBeTruthy();
+    // unregister mock installed by JasmineScout, as it can not be created using scout.create without model
+    const systemsMapOrig = new Map(systems._systemsMap);
+    SystemsMock.unregister();
+
+    try {
+      session.init({
+        $entryPoint: $('#sandbox')
+      });
+      // @ts-expect-error
+      let registry = ObjectFactory.get()._registry;
+      for (let objectType of registry.keys()) {
+        let model = createSimpleModel(objectType as string, session);
+        let obj = scout.create(model);
+        expect(obj).toBeTruthy();
+      }
+    } finally {
+      // re-register mock
+      SystemsMock.register();
+      systems._systemsMap = systemsMapOrig;
     }
   });
 

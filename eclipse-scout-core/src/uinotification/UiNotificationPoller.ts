@@ -137,7 +137,8 @@ export class UiNotificationPoller extends PropertyEventEmitter {
     this._call?.abort(); // abort in case there is already a call running
     const ajaxOptions = {
       url: this.url,
-      timeout: this.requestTimeout
+      timeout: this.requestTimeout,
+      cancellable: false
     };
     const request = scout.create(UiNotificationRequest, {topics: this.topicsWithLastNotifications});
     this._call = ajax.createCallDataObject(ajaxOptions, request, {
@@ -150,6 +151,11 @@ export class UiNotificationPoller extends PropertyEventEmitter {
   }
 
   protected _onSuccess(response: UiNotificationResponse) {
+    if (this._call.pendingCall || this._call.callTimeoutId) {
+      // Poller has probably been aborted but already been restarted or scheduled for a retry (callTimeoutId is set) -> ignore error and don't reschedule poll
+      return;
+    }
+
     if (!response) {
       this.setStatus(BackgroundJobPollingStatus.FAILURE);
       scout.getSession()?.sendLogRequest(`UI notification poller got an empty response, call will be retried in ${UiNotificationPoller.RESPONSE_ERROR_RETRY_INTERVAL}ms.`, LogLevel.INFO);

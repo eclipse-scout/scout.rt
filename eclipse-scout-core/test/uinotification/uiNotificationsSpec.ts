@@ -7,17 +7,21 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-import {BackgroundJobPollingStatus, dataObjects, dates, DoEntity, JsonObject, scout, Session, System, systems, UiNotificationDo, UiNotificationPoller, UiNotificationResponse, uiNotifications} from '../../src/index';
+import {
+  AjaxCall, BackgroundJobPollingStatus, dataObjects, dates, DoEntity, JsonObject, ObjectFactory, scout, Session, System, systems, UiNotificationDo, UiNotificationPoller, UiNotificationRequest, UiNotificationResponse, uiNotifications
+} from '../../src/index';
 import {UiNotificationsMock} from '../../src/testing/index';
 
 describe('uiNotifications', () => {
 
   beforeAll(() => {
+    ObjectFactory.get().register(UiNotificationPoller, () => new SpecUiNotificationPoller());
     // Unregister mock installed by JasmineScout
     UiNotificationsMock.unregister();
   });
 
   afterAll(() => {
+    ObjectFactory.get().unregister(UiNotificationPoller);
     // re-register mock to disable polling for other specs
     UiNotificationsMock.register();
   });
@@ -57,10 +61,10 @@ describe('uiNotifications', () => {
     }
   }
 
-  function pollers(): Map<string, UiNotificationPoller> {
-    return new Map<string, UiNotificationPoller>(Array.from(uiNotifications.systems.entries())
+  function pollers(): Map<string, SpecUiNotificationPoller> {
+    return new Map<string, SpecUiNotificationPoller>(Array.from(uiNotifications.systems.entries())
       .filter(([, system]) => !!system.poller)
-      .map(([name, system]) => [name, system.poller]));
+      .map(([name, system]) => [name, system.poller as SpecUiNotificationPoller]));
   }
 
   describe('subscribe', () => {
@@ -775,6 +779,12 @@ describe('uiNotifications', () => {
       jasmine.clock().autoTick();
     });
 
+    it('does create a not-cancellable call', () => {
+      uiNotifications.subscribe('aaa', event => undefined);
+      let poller = pollers().get('main');
+      expect(poller._call.ajaxOptions.cancellable).toBeFalse();
+    });
+
     it('automatically restarts on connection error', async () => {
       uiNotifications.subscribe('aaa', () => undefined);
       let poller = pollers().get('main');
@@ -910,7 +920,7 @@ describe('uiNotifications', () => {
       expect(poller.status).toBe(BackgroundJobPollingStatus.STOPPED); // still stopped
     });
 
-    it('does not process any notification if stopped right before notification arrives', () => {
+    it('does not process any notification if stopped right before notification arrives', async () => {
       let receivedEvent;
       uiNotifications.subscribe('aaa', event => {
         receivedEvent = event;
@@ -931,9 +941,69 @@ describe('uiNotifications', () => {
       });
 
       poller.stop();
+      await expectAsync(poller._call.pendingCall).toBeResolved();
       jasmine.clock().tick(1);
       expect(poller.status).toBe(BackgroundJobPollingStatus.STOPPED);
       expect(receivedEvent).toBeUndefined();
+    });
+
+    it('does not process any notification if restarted right before notification arrives', async () => {
+      let receivedEvent;
+      uiNotifications.subscribe('aaa', event => {
+        receivedEvent = event;
+      });
+      let poller = pollers().get('main');
+
+      let response = scout.create(UiNotificationResponse, {
+        notifications: [{
+          id: '100',
+          topic: 'aaa',
+          nodeId: 'node1',
+          creationTime: dates.parseJsonDate('2023-09-16 21:44:13.000')
+        }]
+      });
+      expect(jasmine.Ajax.requests.count()).toBe(1);
+      const firstRequest = jasmine.Ajax.requests.mostRecent();
+      firstRequest.respondWith({
+        status: 200,
+        responseText: dataObjects.stringify(response)
+      });
+
+      const firstCall = poller._call;
+      poller.restart();
+      await expectAsync(firstCall.pendingCall).toBeResolved();
+      jasmine.clock().tick(1);
+      expect(poller.status).toBe(BackgroundJobPollingStatus.RUNNING);
+      expect(receivedEvent).toBeUndefined();
+
+      expect(jasmine.Ajax.requests.count()).toBe(2);
+      const secondRequest = jasmine.Ajax.requests.mostRecent();
+      secondRequest.respondWith({
+        status: 200,
+        responseText: dataObjects.stringify(response)
+      });
+      expect(secondRequest).not.toBe(firstRequest);
+      const secondUiNotificationRequest = dataObjects.deserialize(secondRequest.data(), UiNotificationRequest);
+      expect(secondUiNotificationRequest.topics?.length).toBe(1);
+      expect(secondUiNotificationRequest.topics[0].name).toBe('aaa');
+      expect(secondUiNotificationRequest.topics[0].lastNotifications).toBeUndefined();
+
+      await expectAsync(poller._call.pendingCall).toBeResolved();
+      jasmine.clock().tick(1);
+      expect(poller.status).toBe(BackgroundJobPollingStatus.RUNNING);
+      expect(receivedEvent).toBeDefined();
+
+      expect(jasmine.Ajax.requests.count()).toBe(3);
+      const thirdRequest = jasmine.Ajax.requests.mostRecent();
+      thirdRequest.respondWith({
+        status: 200,
+        responseText: dataObjects.stringify(response)
+      });
+      expect(thirdRequest).not.toBe(secondRequest);
+      const thirdUiNotificationRequest = dataObjects.deserialize(thirdRequest.data(), UiNotificationRequest);
+      expect(thirdUiNotificationRequest.topics?.length).toBe(1);
+      expect(thirdUiNotificationRequest.topics[0].name).toBe('aaa');
+      expect(thirdUiNotificationRequest.topics[0].lastNotifications).toBeDefined();
     });
   });
 
@@ -973,4 +1043,8 @@ describe('uiNotifications', () => {
       expect(poller.status).toBe(BackgroundJobPollingStatus.STOPPED);
     });
   });
+
+  class SpecUiNotificationPoller extends UiNotificationPoller {
+    declare _call: AjaxCall;
+  }
 });

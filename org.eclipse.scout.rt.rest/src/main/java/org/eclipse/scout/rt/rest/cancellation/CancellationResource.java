@@ -33,7 +33,7 @@ public class CancellationResource implements IRestResource {
 
   @PUT
   @Path("{requestId}")
-  @ApiExposed(false)
+  @ApiExposed
   public void cancel(@PathParam("requestId") String requestId) {
     BEANS.get(RestRequestCancellationRegistry.class).cancel(requestId, resolveCurrentUserId());
   }
