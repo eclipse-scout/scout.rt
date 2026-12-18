@@ -21,6 +21,7 @@ import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.core.Configuration;
 
 import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+import org.apache.hc.core5.io.CloseMode;
 import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.IgnoreBean;
 import org.eclipse.scout.rt.platform.Replace;
@@ -72,6 +73,22 @@ public class TestingRestClientConfigFactory extends JerseyClientConfigFactory {
    */
   public HttpClientConnectionManager getConnectionManager(Client client) {
     return m_connectionManagers.get(client);
+  }
+
+  /**
+   * Closes the given un-proxied JAX-RS {@link Client} and the {@link HttpClientConnectionManager} of its
+   * {@link TestScoutApacheConnector}. The connection manager is shared and therefore not closed by the client itself.
+   */
+  public void closeClient(Client client) {
+    HttpClientConnectionManager connectionManager = m_connectionManagers.remove(client);
+    try {
+      client.close();
+    }
+    finally {
+      if (connectionManager != null) {
+        connectionManager.close(CloseMode.GRACEFUL);
+      }
+    }
   }
 
   /**
@@ -172,25 +189,13 @@ public class TestingRestClientConfigFactory extends JerseyClientConfigFactory {
     }
 
     /**
-     * Creates a {@link HttpClientConnectionManager} that manages at most two connections (see
-     * {@link #getMaxConnectionsTotal(Configuration)} and {@link #getMaxConnectionsPerRoute(Configuration)}). This
-     * limitation helps to find resource leaks (i.e. leased connections that are never put back to the pool).
+     * Creates a {@link HttpClientConnectionManager} and registers it for {@link #getConnectionManager(Client)}.
      */
     @Override
     protected HttpClientConnectionManager createConnectionManager(Client client, Configuration config, SSLContext sslContext) {
       HttpClientConnectionManager httpClientConnectionManager = super.createConnectionManager(client, config, sslContext);
       m_connectionManagers.put(client, httpClientConnectionManager);
       return httpClientConnectionManager;
-    }
-
-    @Override
-    protected int getMaxConnectionsTotal(Configuration config) {
-      return 2;
-    }
-
-    @Override
-    protected int getMaxConnectionsPerRoute(Configuration config) {
-      return 2;
     }
   }
 }
