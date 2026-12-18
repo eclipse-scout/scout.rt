@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -24,6 +24,7 @@ import java.util.concurrent.TimeoutException;
 
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.client.Invocation;
 import jakarta.ws.rs.client.Invocation.Builder;
 import jakarta.ws.rs.client.InvocationCallback;
@@ -52,12 +53,14 @@ import org.eclipse.scout.rt.platform.util.UriBuilder;
 import org.eclipse.scout.rt.platform.util.concurrent.IRunnable;
 import org.eclipse.scout.rt.platform.util.concurrent.ThreadInterruptedError;
 import org.eclipse.scout.rt.platform.util.concurrent.TimedOutError;
+import org.eclipse.scout.rt.rest.client.RestClientProperties;
 import org.eclipse.scout.rt.rest.jersey.JerseyTestApplication;
 import org.eclipse.scout.rt.rest.jersey.JerseyTestRestClientHelper;
 import org.eclipse.scout.rt.rest.jersey.RequestSynchronizer;
 import org.eclipse.scout.rt.rest.jersey.RestClientTestEchoResponse;
 import org.eclipse.scout.rt.rest.jersey.TestingRestClientConfigFactory;
 import org.eclipse.scout.rt.testing.platform.runner.PlatformTestRunner;
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -67,18 +70,38 @@ import org.junit.runner.RunWith;
 @RunWith(PlatformTestRunner.class)
 public class RestClientProxyInvocationTest {
 
+  /**
+   * Maximum number of pooled connections of {@link #s_helper}. Requests that do not release their connection exhaust
+   * the pool, see {@link #assertConnectionReleased(IRunnable)}.
+   */
+  private static final int MAX_CONNECTIONS = 2;
+
+  private static JerseyTestRestClientHelper s_helper;
+
   private WebTarget m_target;
-  private JerseyTestRestClientHelper m_helper;
 
   @BeforeClass
   public static void beforeClass() {
     BEANS.get(JerseyTestApplication.class).ensureStarted();
+    s_helper = new JerseyTestRestClientHelper() {
+      @Override
+      protected void configureClientBuilder(ClientBuilder clientBuilder) {
+        super.configureClientBuilder(clientBuilder);
+        clientBuilder.property(RestClientProperties.MAX_CONNECTIONS_TOTAL, MAX_CONNECTIONS);
+        clientBuilder.property(RestClientProperties.MAX_CONNECTIONS_PER_ROUTE, MAX_CONNECTIONS);
+      }
+    };
+  }
+
+  @AfterClass
+  public static void afterClass() {
+    BEANS.get(TestingRestClientConfigFactory.class).closeClient(s_helper.rawClient());
+    s_helper = null;
   }
 
   @Before
   public void before() {
-    m_helper = BEANS.get(JerseyTestRestClientHelper.class);
-    m_target = m_helper.target("echo");
+    m_target = s_helper.target("echo");
   }
 
   // --- GET -> Response -------------------------------------------------------
@@ -269,23 +292,23 @@ public class RestClientProxyInvocationTest {
    * blocked.
    */
   protected void assertConnectionReleased(IRunnable runnable) throws Exception {
-    // invoke actual service (twice as we allow two connections, see below)
-    runnable.run();
-    runnable.run();
+    for (int i = 0; i < MAX_CONNECTIONS; i++) {
+      runnable.run();
+    }
 
     // connection manager is created lazily by the first request
-    Object manager = BEANS.get(TestingRestClientConfigFactory.class).getConnectionManager(m_helper.rawClient());
+    Object manager = BEANS.get(TestingRestClientConfigFactory.class).getConnectionManager(s_helper.rawClient());
     @SuppressWarnings("resource")
     PoolingHttpClientConnectionManager poolingConnectionManager = assertInstance(manager, PoolingHttpClientConnectionManager.class, "This test works with Apache HTTP client only. Adapt it for other libraries.");
-    URI uri = URI.create(m_helper.getBaseUri());
+    URI uri = URI.create(s_helper.getBaseUri());
     HttpHost target = new HttpHost(uri.getScheme(), uri.getHost(), uri.getPort());
-    assertEquals(2, poolingConnectionManager.getMaxPerRoute(new HttpRoute(target)));
+    assertEquals(MAX_CONNECTIONS, poolingConnectionManager.getMaxPerRoute(new HttpRoute(target)));
 
     // verify that other REST services can be invoked (i.e. that the HTTP client was released to the pool)
     try {
-      int statusCode = m_helper
+      int statusCode = s_helper
           .rawClient()
-          .target(m_helper.getBaseUri())
+          .target(s_helper.getBaseUri())
           .path("echo")
           .queryParam(STATUS, Response.Status.OK.getStatusCode())
           .request(MediaType.APPLICATION_JSON)
@@ -302,7 +325,7 @@ public class RestClientProxyInvocationTest {
     }
 
     // all requests of the same client must share one connector and therefore one connection manager
-    assertSame(manager, BEANS.get(TestingRestClientConfigFactory.class).getConnectionManager(m_helper.rawClient()));
+    assertSame(manager, BEANS.get(TestingRestClientConfigFactory.class).getConnectionManager(s_helper.rawClient()));
   }
 
   //--- GET -> Entity ----------------------------------------------------------
@@ -553,7 +576,7 @@ public class RestClientProxyInvocationTest {
   }
 
   protected RestClientTestEchoResponse clientInvocationGetEntity(Status status, Content content, Execution execution) throws Exception {
-    UriBuilder uriBuilder = new UriBuilder(m_helper.getBaseUri())
+    UriBuilder uriBuilder = new UriBuilder(s_helper.getBaseUri())
         .addPath("echo")
         .parameter(STATUS, String.valueOf(status.getStatusCode()));
 
@@ -561,7 +584,7 @@ public class RestClientProxyInvocationTest {
       uriBuilder.parameter(EMPTY_BODY, String.valueOf(true));
     }
 
-    Builder invocationBuilder = m_helper.client()
+    Builder invocationBuilder = s_helper.client()
         .invocation(Link.fromUri(uriBuilder.createURI()).build())
         .accept(MediaType.APPLICATION_JSON);
 
