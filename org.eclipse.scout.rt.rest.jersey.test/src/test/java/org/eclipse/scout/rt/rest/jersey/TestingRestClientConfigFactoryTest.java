@@ -62,7 +62,7 @@ public class TestingRestClientConfigFactoryTest {
   @After
   public void after() {
     m_factory.resetConnectorProvider();
-    m_client.close();
+    m_factory.closeClient(m_client);
   }
 
   @Test
