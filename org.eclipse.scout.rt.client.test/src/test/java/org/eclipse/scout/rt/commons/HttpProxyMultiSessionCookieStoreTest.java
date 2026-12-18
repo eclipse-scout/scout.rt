@@ -47,6 +47,7 @@ import org.eclipse.scout.rt.testing.client.runner.RunWithClientSession;
 import org.eclipse.scout.rt.testing.platform.mock.RegisterBeanTestRule;
 import org.eclipse.scout.rt.testing.platform.runner.RunWithSubject;
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -65,10 +66,30 @@ public class HttpProxyMultiSessionCookieStoreTest {
   private Server m_server;
   private Handler.Collection m_handlerCollection;
 
-  private static final TestApacheMultiSessionCookieStore COOKIE_STORE = spy(new TestApacheMultiSessionCookieStore());
+  private static TestApacheMultiSessionCookieStore s_cookieStore;
 
-  @ClassRule // use a fixed cookie store for all tests (with accessible default cookie store)
-  public static final RegisterBeanTestRule<ApacheMultiSessionCookieStore> COOKIE_STORE_REGISTER_BEAN_TEST_RULE = new RegisterBeanTestRule<>(ApacheMultiSessionCookieStore.class, COOKIE_STORE);
+  @ClassRule // use a fixed cookie store for all tests (with accessible default cookie store), created for each class run
+  public static final RegisterBeanTestRule<ApacheMultiSessionCookieStore> COOKIE_STORE_REGISTER_BEAN_TEST_RULE = new RegisterBeanTestRule<ApacheMultiSessionCookieStore>(ApacheMultiSessionCookieStore.class, HttpProxyMultiSessionCookieStoreTest::createCookieStore);
+
+  private static TestAsyncHttpClientManager s_httpClientManager;
+
+  @ClassRule // client manager using the cookie store of this class run
+  public static final RegisterBeanTestRule<DefaultAsyncHttpClientManager> HTTP_CLIENT_MANAGER_REGISTER_BEAN_TEST_RULE = new RegisterBeanTestRule<DefaultAsyncHttpClientManager>(DefaultAsyncHttpClientManager.class, HttpProxyMultiSessionCookieStoreTest::createHttpClientManager);
+
+  private static TestApacheMultiSessionCookieStore createCookieStore() {
+    s_cookieStore = spy(new TestApacheMultiSessionCookieStore());
+    return s_cookieStore;
+  }
+
+  private static TestAsyncHttpClientManager createHttpClientManager() {
+    s_httpClientManager = new TestAsyncHttpClientManager();
+    return s_httpClientManager;
+  }
+
+  @AfterClass
+  public static void afterClass() {
+    s_httpClientManager.close();
+  }
 
   @Before
   public void before() {
@@ -76,8 +97,8 @@ public class HttpProxyMultiSessionCookieStoreTest {
     m_proxy.withHttpClientManager(BEANS.get(DefaultAsyncHttpClientManager.class));
 
     // we use a static spy mocked bean, therefore reset it for each test
-    reset(COOKIE_STORE);
-    COOKIE_STORE.m_defaultCookieStore.clear();
+    reset(s_cookieStore);
+    s_cookieStore.m_defaultCookieStore.clear();
   }
 
   @Before
@@ -117,7 +138,7 @@ public class HttpProxyMultiSessionCookieStoreTest {
   }
 
   protected void testProxyRequest_cookiesInternal(boolean expectDefaultCookieStore) {
-    CookieStore defaultCookieStore = COOKIE_STORE.m_defaultCookieStore;
+    CookieStore defaultCookieStore = s_cookieStore.m_defaultCookieStore;
     int previousDefaultCount = defaultCookieStore.getCookies().size();
 
     Handler.Abstract handler = new Handler.Abstract() {
@@ -134,7 +155,7 @@ public class HttpProxyMultiSessionCookieStoreTest {
 
     // one cookie should have been added, check expectations
     ArgumentCaptor<org.apache.hc.client5.http.cookie.Cookie> cookieCaptor = ArgumentCaptor.forClass(org.apache.hc.client5.http.cookie.Cookie.class);
-    verify(COOKIE_STORE, times(1)).addCookie(cookieCaptor.capture());
+    verify(s_cookieStore, times(1)).addCookie(cookieCaptor.capture());
     assertEquals("snickers", cookieCaptor.getValue().getName());
     assertEquals("bar", cookieCaptor.getValue().getValue());
 
@@ -190,6 +211,14 @@ public class HttpProxyMultiSessionCookieStoreTest {
     when(httpReq.getAsyncContext()).thenReturn(asyncContext);
 
     return httpReq;
+  }
+
+  @IgnoreBean
+  public static class TestAsyncHttpClientManager extends DefaultAsyncHttpClientManager {
+
+    public void close() {
+      removeClient();
+    }
   }
 
   @IgnoreBean

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -10,7 +10,6 @@
 package org.eclipse.scout.rt.testing.platform.runner;
 
 import static org.junit.Assert.*;
-import static org.mockito.Mockito.*;
 
 import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.exception.ExceptionHandler;
@@ -30,28 +29,21 @@ import org.junit.runner.RunWith;
 @Ignore("this is only a test fixture for the PlatformTestRunnerTransactionTest")
 public class PlatformTestRunnerTransactionTestFixture {
 
-  private ITransactionMember m_txnMember;
+  private RecordingTransactionMember m_txnMember;
 
   public void verifyTransaction(boolean expectingCommit) {
-    if (expectingCommit) {
-      verify(m_txnMember).commitPhase1();
-      verify(m_txnMember).commitPhase2();
-    }
-    else {
-      verify(m_txnMember).rollback();
-    }
-    verify(m_txnMember).release();
-    verify(m_txnMember, atLeastOnce()).needsCommit();
-    verify(m_txnMember, atLeastOnce()).getMemberId();
-    verifyNoMoreInteractions(m_txnMember);
+    assertEquals(expectingCommit ? 1 : 0, m_txnMember.m_commitPhase1Count);
+    assertEquals(expectingCommit ? 1 : 0, m_txnMember.m_commitPhase2Count);
+    assertEquals(expectingCommit ? 0 : 1, m_txnMember.m_rollbackCount);
+    assertEquals(1, m_txnMember.m_releaseCount);
+    assertEquals(0, m_txnMember.m_cancelCount);
+    assertTrue(m_txnMember.m_needsCommitCount > 0);
+    assertTrue(m_txnMember.m_getMemberIdCount > 0);
   }
 
   @Before
   public void before() {
-    m_txnMember = mock(ITransactionMember.class);
-    when(m_txnMember.getMemberId()).thenReturn("mock txn member");
-    when(m_txnMember.needsCommit()).thenReturn(true);
-    when(m_txnMember.commitPhase1()).thenReturn(true);
+    m_txnMember = new RecordingTransactionMember();
     ITransaction txn = ITransaction.CURRENT.get();
     assertNotNull(txn);
     txn.registerMember(m_txnMember);
@@ -117,5 +109,63 @@ public class PlatformTestRunnerTransactionTestFixture {
   @Test
   public void testUnexpectedExceptionHandledByExceptionHandler() {
     BEANS.get(ExceptionHandler.class).handle(new PlatformException("unexpected exception"));
+  }
+
+  /**
+   * Counts the invocations of each {@link ITransactionMember} method.
+   * <p>
+   * This is a plain implementation instead of a Mockito mock. {@link PlatformTestRunnerTransactionTest} runs this
+   * fixture with a {@link PlatformTestRunner} in a nested JUnit run and checks the recorded invocations only after
+   * that run has finished (see {@link #verifyTransaction(boolean)}). At the end of every test class,
+   * {@link PlatformTestRunner} calls {@code Mockito.framework().clearInlineMocks()}, which disables all inline mocks
+   * of the JVM. A Mockito mock would therefore already be disabled when it is verified, and the verification would
+   * fail.
+   */
+  private static class RecordingTransactionMember implements ITransactionMember {
+    private int m_getMemberIdCount;
+    private int m_needsCommitCount;
+    private int m_commitPhase1Count;
+    private int m_commitPhase2Count;
+    private int m_rollbackCount;
+    private int m_releaseCount;
+    private int m_cancelCount;
+
+    @Override
+    public String getMemberId() {
+      m_getMemberIdCount++;
+      return "recording txn member";
+    }
+
+    @Override
+    public boolean needsCommit() {
+      m_needsCommitCount++;
+      return true;
+    }
+
+    @Override
+    public boolean commitPhase1() {
+      m_commitPhase1Count++;
+      return true;
+    }
+
+    @Override
+    public void commitPhase2() {
+      m_commitPhase2Count++;
+    }
+
+    @Override
+    public void rollback() {
+      m_rollbackCount++;
+    }
+
+    @Override
+    public void release() {
+      m_releaseCount++;
+    }
+
+    @Override
+    public void cancel() {
+      m_cancelCount++;
+    }
   }
 }
