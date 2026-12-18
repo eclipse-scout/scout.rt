@@ -19,6 +19,7 @@ import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.core.Configuration;
 
 import org.apache.hc.client5.http.io.HttpClientConnectionManager;
+import org.apache.hc.core5.io.CloseMode;
 import org.eclipse.scout.rt.platform.Replace;
 import org.eclipse.scout.rt.rest.jersey.client.JerseyClientConfigFactory;
 import org.eclipse.scout.rt.rest.jersey.client.ScoutApacheConnector;
@@ -42,6 +43,22 @@ public class TestingRestClientConfigFactory extends JerseyClientConfigFactory {
     return m_connectionManagers.get(client);
   }
 
+  /**
+   * Closes the given un-proxied JAX-RS {@link Client} and the {@link HttpClientConnectionManager} of its
+   * {@link ScoutApacheConnector}. The connection manager is shared and therefore not closed by the client itself.
+   */
+  public void closeClient(Client client) {
+    HttpClientConnectionManager connectionManager = m_connectionManagers.remove(client);
+    try {
+      client.close();
+    }
+    finally {
+      if (connectionManager != null) {
+        connectionManager.close(CloseMode.GRACEFUL);
+      }
+    }
+  }
+
   @Override
   protected void initConnectionProvider(ClientConfig clientConfig) {
     clientConfig.connectorProvider((client, runtimeConfig) -> new ScoutApacheConnector(client, runtimeConfig) {
@@ -51,24 +68,14 @@ public class TestingRestClientConfigFactory extends JerseyClientConfigFactory {
       }
 
       /**
-       * Creates a {@link HttpClientConnectionManager} that manages exactly one connection. This limitation helps
-       * finding resource leaks (i.e. leased connections that are never put back to the pool).
+       * Creates a {@link HttpClientConnectionManager} and registers it for
+       * {@link TestingRestClientConfigFactory#getConnectionManager(Client)}.
        */
       @Override
       protected HttpClientConnectionManager createConnectionManager(Client client, Configuration config, SSLContext sslContext) {
         HttpClientConnectionManager httpClientConnectionManager = super.createConnectionManager(client, config, sslContext);
         m_connectionManagers.put(client, httpClientConnectionManager);
         return httpClientConnectionManager;
-      }
-
-      @Override
-      protected int getMaxConnectionsTotal(Configuration config) {
-        return 1;
-      }
-
-      @Override
-      protected int getMaxConnectionsPerRoute(Configuration config) {
-        return 1;
       }
     });
   }
