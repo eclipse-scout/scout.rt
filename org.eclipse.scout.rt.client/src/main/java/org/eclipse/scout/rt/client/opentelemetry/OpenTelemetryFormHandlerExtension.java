@@ -22,43 +22,44 @@ import org.eclipse.scout.rt.platform.BEANS;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 
 public class OpenTelemetryFormHandlerExtension extends AbstractFormHandlerExtension<AbstractFormHandler> {
-
-  private Instrumenter<OpenTelemetryExtensionRequest<AbstractFormHandler>, Void> m_instrumenter;
+  private Instrumenter<OpenTelemetryExtensionRequest, Void> m_instrumenter;
 
   public OpenTelemetryFormHandlerExtension(AbstractFormHandler owner) {
     super(owner);
-    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).createInstrumenter(
-        getClass(),
-        request -> request.getOwner().getForm().getTitle());
+    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).getInstrumenter();
   }
 
   @Override
   public void execLoad(FormHandlerLoadChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execLoad")
+    new OpenTelemetryExtensionRequest(getOwner(), "execLoad", getDisplayName())
         .wrapCall(() -> super.execLoad(chain), m_instrumenter);
+  }
+
+  protected String getDisplayName() {
+    return getOwner().getForm().getTitle();
   }
 
   @Override
   public void execPostLoad(FormHandlerPostLoadChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execPostLoad")
+    new OpenTelemetryExtensionRequest(getOwner(), "execPostLoad", getDisplayName())
         .wrapCall(() -> super.execPostLoad(chain), m_instrumenter);
   }
 
   @Override
   public boolean execValidate(FormHandlerValidateChain chain) {
-    return new OpenTelemetryExtensionRequest<>(getOwner(), "execValidate")
+    return new OpenTelemetryExtensionRequest(getOwner(), "execValidate", getDisplayName())
         .wrapCall(() -> super.execValidate(chain), m_instrumenter);
   }
 
   @Override
   public void execStore(FormHandlerStoreChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execStore")
+    new OpenTelemetryExtensionRequest(getOwner(), "execStore", getDisplayName())
         .wrapCall(() -> super.execStore(chain), m_instrumenter);
   }
 
   @Override
   public void execDiscard(FormHandlerDiscardChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execDiscard")
+    new OpenTelemetryExtensionRequest(getOwner(), "execDiscard", getDisplayName())
         .wrapCall(() -> super.execDiscard(chain), m_instrumenter);
   }
 }

@@ -24,33 +24,35 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 
 public class OpenTelemetryTableExtension extends AbstractTableExtension<AbstractTable> {
+  private Instrumenter<OpenTelemetryExtensionRequest, Void> m_instrumenter;
 
-  private Instrumenter<OpenTelemetryExtensionRequest<AbstractTable>, Void> m_instrumenter;
   private static final AttributeKey<String> ROWS_COUNT = AttributeKey.stringKey("scout.extension.rows.count");
   private static final AttributeKey<String> ROWS_INDEX = AttributeKey.stringKey("scout.extension.rows.index");
   private static final AttributeKey<String> MOUSE_BUTTON_NAME = AttributeKey.stringKey("scout.extension.mouse.button.name");
 
   public OpenTelemetryTableExtension(AbstractTable owner) {
     super(owner);
-    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).createInstrumenter(
-        getClass(),
-        request -> request.getOwner().getTitle());
+    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).getInstrumenter();
   }
 
   @Override
   public void execRowsSelected(TableRowsSelectedChain chain, List<? extends ITableRow> rows) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execRowsSelected")
+    new OpenTelemetryExtensionRequest(getOwner(), "execRowsSelected", getDisplayName())
         .withAdditionalAttributesProvider(attributes -> attributes.put(ROWS_COUNT, String.valueOf(rows.size())))
         .wrapCall(() -> super.execRowsSelected(chain, rows), m_instrumenter);
   }
 
   @Override
   public void execRowClick(TableRowClickChain chain, ITableRow row, MouseButton mouseButton) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execRowClick")
+    new OpenTelemetryExtensionRequest(getOwner(), "execRowClick", getDisplayName())
         .withAdditionalAttributesProvider(attributes -> {
           attributes.put(MOUSE_BUTTON_NAME, mouseButton.name());
           attributes.put(ROWS_INDEX, String.valueOf(row.getRowIndex()));
         })
         .wrapCall(() -> super.execRowClick(chain, row, mouseButton), m_instrumenter);
+  }
+
+  protected String getDisplayName() {
+    return getOwner().getTitle();
   }
 }

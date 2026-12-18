@@ -18,19 +18,20 @@ import org.eclipse.scout.rt.platform.BEANS;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 
 public class OpenTelemetryButtonExtension extends AbstractButtonExtension<AbstractButton> {
-
-  private Instrumenter<OpenTelemetryExtensionRequest<AbstractButton>, Void> m_instrumenter;
+  private Instrumenter<OpenTelemetryExtensionRequest, Void> m_instrumenter;
 
   public OpenTelemetryButtonExtension(AbstractButton owner) {
     super(owner);
-    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).createInstrumenter(
-        getClass(),
-        request -> request.getOwner().getLabel());
+    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).getInstrumenter();
   }
 
   @Override
   public void execClickAction(ButtonClickActionChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execClickAction")
+    new OpenTelemetryExtensionRequest(getOwner(), "execClickAction", getDisplayName())
         .wrapCall(() -> super.execClickAction(chain), m_instrumenter);
+  }
+
+  protected String getDisplayName() {
+    return getOwner().getLabel();
   }
 }

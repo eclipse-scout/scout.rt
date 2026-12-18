@@ -24,55 +24,56 @@ import org.eclipse.scout.rt.platform.BEANS;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 
 public class OpenTelemetryWizardExtension extends AbstractWizardExtension<AbstractWizard> {
-
-  private Instrumenter<OpenTelemetryExtensionRequest<AbstractWizard>, Void> m_instrumenter;
+  private Instrumenter<OpenTelemetryExtensionRequest, Void> m_instrumenter;
 
   public OpenTelemetryWizardExtension(AbstractWizard owner) {
     super(owner);
-    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).createInstrumenter(
-        getClass(),
-        request -> request.getOwner().getTitle());
+    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).getInstrumenter();
   }
 
   @Override
   public void execStart(WizardStartChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execStart")
+    new OpenTelemetryExtensionRequest(getOwner(), "execStart", getDisplayName())
         .wrapCall(() -> super.execStart(chain), m_instrumenter);
+  }
+
+  protected String getDisplayName() {
+    return getOwner().getTitle();
   }
 
   @Override
   public void execPostStart(WizardPostStartChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execPostStart")
+    new OpenTelemetryExtensionRequest(getOwner(), "execPostStart", getDisplayName())
         .wrapCall(() -> super.execPostStart(chain), m_instrumenter);
   }
 
   @Override
   public void execPreviousStep(WizardPreviousStepChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execPreviousStep")
+    new OpenTelemetryExtensionRequest(getOwner(), "execPreviousStep", getDisplayName())
         .wrapCall(() -> super.execPreviousStep(chain), m_instrumenter);
   }
 
   @Override
   public void execNextStep(WizardNextStepChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execNextStep")
+    new OpenTelemetryExtensionRequest(getOwner(), "execNextStep", getDisplayName())
         .wrapCall(() -> super.execNextStep(chain), m_instrumenter);
   }
 
   @Override
   public void execSuspend(WizardSuspendChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execSuspend")
+    new OpenTelemetryExtensionRequest(getOwner(), "execSuspend", getDisplayName())
         .wrapCall(() -> super.execSuspend(chain), m_instrumenter);
   }
 
   @Override
   public void execCancel(WizardCancelChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execCancel")
+    new OpenTelemetryExtensionRequest(getOwner(), "execCancel", getDisplayName())
         .wrapCall(() -> super.execCancel(chain), m_instrumenter);
   }
 
   @Override
   public void execFinish(WizardFinishChain chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execFinish")
+    new OpenTelemetryExtensionRequest(getOwner(), "execFinish", getDisplayName())
         .wrapCall(() -> super.execFinish(chain), m_instrumenter);
   }
 }

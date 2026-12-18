@@ -19,19 +19,20 @@ import org.eclipse.scout.rt.platform.BEANS;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 
 public class OpenTelemetryPageWithTableExtension<T extends ITable> extends AbstractPageWithTableExtension<T, AbstractPageWithTable<T>> {
-
-  private Instrumenter<OpenTelemetryExtensionRequest<AbstractPageWithTable<T>>, Void> m_instrumenter;
+  private Instrumenter<OpenTelemetryExtensionRequest, Void> m_instrumenter;
 
   public OpenTelemetryPageWithTableExtension(AbstractPageWithTable<T> owner) {
     super(owner);
-    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).createInstrumenter(
-        getClass(),
-        request -> request.getOwner().getTable().getTitle());
+    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).getInstrumenter();
   }
 
   @Override
   public void execPopulateTable(PageWithTablePopulateTableChain<? extends ITable> chain) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execPopulateTable")
+    new OpenTelemetryExtensionRequest(getOwner(), "execPopulateTable", getDisplayName())
         .wrapCall(() -> super.execPopulateTable(chain), m_instrumenter);
+  }
+
+  protected String getDisplayName() {
+    return getOwner().getTable().getTitle();
   }
 }
