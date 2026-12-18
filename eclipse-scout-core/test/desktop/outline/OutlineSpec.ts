@@ -249,6 +249,22 @@ describe('Outline', () => {
       expect(outline.detailMenuBar.menuItems[0]).toBe(node0.detailTable.menus[0]);
     });
 
+    it('does not add the single selection menus of the parent detail table if the parent is a node page', () => {
+      let outline = helper.createOutlineWithOneDetailTable();
+      helper.setMobileFlags(outline);
+      let node0 = outline.nodes[0];
+      node0.nodeType = Page.NodeType.NODES;
+      node0.detailTable.setMenus([
+        menuHelper.createMenu({
+          menuTypes: [Table.MenuType.SingleSelection]
+        }), menuHelper.createMenu()
+      ]);
+
+      outline.selectNodes(node0.childNodes[0]);
+      expect(outline.detailMenuBarVisible).toBe(false);
+      expect(outline.detailMenuBar.menuItems.length).toBe(0);
+    });
+
     it('attaches a listener to the detail table to get dynamic menu changes', () => {
       let outline = helper.createOutlineWithOneDetailTable();
       helper.setMobileFlags(outline);
