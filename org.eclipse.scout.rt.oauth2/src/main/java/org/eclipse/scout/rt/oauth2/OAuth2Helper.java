@@ -18,6 +18,7 @@ import java.util.concurrent.ExecutionException;
 import org.eclipse.scout.rt.platform.ApplicationScoped;
 import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.exception.ProcessingException;
+import org.eclipse.scout.rt.platform.util.StringUtility;
 import org.eclipse.scout.rt.platform.util.date.IDateProvider;
 
 import com.github.scribejava.core.builder.ServiceBuilder;
@@ -49,21 +50,23 @@ public class OAuth2Helper {
           // If expired or when expiring within the next minute: Get a new token
           || (tokenEntry.getTokenReceivedTime() + tokenEntry.getAccessToken().getExpiresIn() * 1000 - 60000) < dateProvider.currentUTCMillis()) {
         OAuth2AccessToken token;
-        try (OAuth20Service service = new ServiceBuilder(oAuth2Config.getClientId())
-            .apiSecret(oAuth2Config.getClientSecret())
-            .defaultScope(oAuth2Config.getScope())
-            .build(new DefaultApi20() {
+        ServiceBuilder serviceBuilder = new ServiceBuilder(oAuth2Config.getClientId());
+        serviceBuilder.apiSecret(oAuth2Config.getClientSecret());
+        if (StringUtility.hasText(oAuth2Config.getScope())) {
+          serviceBuilder.defaultScope(oAuth2Config.getScope());
+        }
+        try (OAuth20Service service = serviceBuilder.build(new DefaultApi20() {
 
-              @Override
-              public String getAccessTokenEndpoint() {
-                return oAuth2Config.getTokenEndpoint();
-              }
+          @Override
+          public String getAccessTokenEndpoint() {
+            return oAuth2Config.getTokenEndpoint();
+          }
 
-              @Override
-              protected String getAuthorizationBaseUrl() {
-                return oAuth2Config.getAuthorizationEndpoint();
-              }
-            })) {
+          @Override
+          protected String getAuthorizationBaseUrl() {
+            return oAuth2Config.getAuthorizationEndpoint();
+          }
+        })) {
           token = service.getAccessTokenClientCredentialsGrant();
 
           tokenEntry = new TokenEntry(token, dateProvider.currentUTCMillis());
