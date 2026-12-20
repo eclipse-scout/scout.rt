@@ -13,7 +13,7 @@ import org.eclipse.scout.rt.platform.exception.PlatformException;
 import org.jooq.DSLContext;
 import org.jooq.codegen.GenerationTool;
 import org.jooq.codegen.JavaGenerator;
-import org.jooq.meta.derby.DerbyDatabase;
+import org.jooq.meta.h2.H2Database;
 import org.jooq.meta.jaxb.Configuration;
 import org.jooq.meta.jaxb.Database;
 import org.jooq.meta.jaxb.ForcedType;
@@ -38,13 +38,13 @@ public class GeneratorApplication {
       .withName(JavaGenerator.class.getName())
       .withDatabase(new Database()
         .withForcedTypes(
-          new ForcedType().withName(UUID.class.getName()).withIncludeTypes("varchar(36)"),
+          new ForcedType().withName(UUID.class.getName()).withIncludeTypes("(?i:varchar|character varying)\\(36\\)"),
           new ForcedType().withUserType(Date.class.getName())
             .withConverter(DateConverter.class.getName()).withIncludeTypes("timestamp"),
           new ForcedType().withName(BigDecimal.class.getName()).withIncludeTypes("bigint"))
-        .withName(DerbyDatabase.class.getName()).withIncludes(".*")
+        .withName(H2Database.class.getName()).withIncludes(".*")
         .withInputSchema(CONFIG.getPropertyValue(SchemaProperty.class)).withOutputSchema("Schema")
-        .withExcludes("SYS*.*"))
+        .withExcludes("INFORMATION_SCHEMA.*"))
       .withTarget(new Target().withDirectory(OUTPUT_DIRECTORY).withPackageName(OUTPUT_PACKAGE)));
 
     GenerationTool tool = new GenerationTool();

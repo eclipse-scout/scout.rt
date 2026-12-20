@@ -13,8 +13,8 @@
 
   <properties>
     <org.eclipse.scout.rt.version>27.1-SNAPSHOT</org.eclipse.scout.rt.version>
-    <org.jooq.version>3.21.6</org.jooq.version>
-    <derby.version>10.17.1.0</derby.version>
+    <org.jooq.version>3.21.10</org.jooq.version>
+    <h2.version>2.5.252</h2.version>
     <master_npm_release_dependency_mapping>--mapping.0.regex=@eclipse-scout --mapping.0.version=${org.eclipse.scout.rt.version}</master_npm_release_dependency_mapping>
 
     <!-- docker image build settings -->
@@ -127,14 +127,9 @@
         <scope>import</scope>
       </dependency>
       <dependency>
-        <groupId>org.apache.derby</groupId>
-        <artifactId>derby</artifactId>
-        <version>${derby.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.derby</groupId>
-        <artifactId>derbytools</artifactId>
-        <version>${derby.version}</version>
+        <groupId>com.h2database</groupId>
+        <artifactId>h2</artifactId>
+        <version>${h2.version}</version>
       </dependency>
 
       <!-- Application dependencies -->

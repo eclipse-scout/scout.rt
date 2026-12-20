@@ -22,7 +22,7 @@ public final class PersistenceProperties {
 
     @Override
     public SQLDialect getDefaultValue() {
-      return SQLDialect.DERBY;
+      return SQLDialect.H2;
     }
 
     @Override
@@ -146,7 +146,7 @@ public final class PersistenceProperties {
 
     @Override
     public String getDefaultValue() {
-      return "org.apache.derby.jdbc.EmbeddedDriver";
+      return "org.h2.Driver";
     }
 
     @Override

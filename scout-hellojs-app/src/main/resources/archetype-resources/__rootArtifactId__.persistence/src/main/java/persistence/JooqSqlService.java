@@ -11,7 +11,9 @@ import org.eclipse.scout.rt.platform.CreateImmediately;
 import org.eclipse.scout.rt.platform.config.CONFIG;
 import org.eclipse.scout.rt.platform.transaction.AbstractTransactionMember;
 import org.eclipse.scout.rt.platform.transaction.ITransaction;
-import org.eclipse.scout.rt.server.jdbc.derby.AbstractDerbySqlService;
+import org.eclipse.scout.rt.server.jdbc.AbstractSqlService;
+import org.eclipse.scout.rt.server.jdbc.postgresql.PostgreSqlStyle;
+import org.eclipse.scout.rt.server.jdbc.style.ISqlStyle;
 import org.jooq.Configuration;
 import org.jooq.ConnectionProvider;
 import org.jooq.DSLContext;
@@ -28,7 +30,7 @@ import ${package}.persistence.PersistenceProperties.SchemaProperty;
 import ${package}.persistence.PersistenceProperties.UsernameProperty;
 
 @CreateImmediately
-public class JooqSqlService extends AbstractDerbySqlService implements IJooqService {
+public class JooqSqlService extends AbstractSqlService implements IJooqService {
 
   private final Configuration m_configuration;
   private final ConnectionProvider m_connectionProvider;
@@ -48,6 +50,11 @@ public class JooqSqlService extends AbstractDerbySqlService implements IJooqServ
 
     configuration.set(s);
     return configuration;
+  }
+
+  @Override
+  protected Class<? extends ISqlStyle> getConfiguredSqlStyle() {
+    return PostgreSqlStyle.class;
   }
 
   @Override
