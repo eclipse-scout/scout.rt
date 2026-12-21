@@ -942,7 +942,7 @@ export class Outline extends Tree implements DisplayParent, OutlineModel {
    *
    * The menu items are gathered from various sources:
    * If the selected page has a detailForm, the menus are taken from there. Otherwise, the detail table and the parent detail table provide the menus.
-   * The detail table contributes the empty space menus and the parent detail the single selection menus.
+   * The detail table contributes the empty space menus and the parent detail the single selection menus (unless the parent is a node page).
    *
    * The menus of the outline itself are not displayed. In fact the server won't deliver any.
    * One reason is that no menus are displayed in regular mode, so when switching to compact mode no menus would be available.
@@ -982,9 +982,9 @@ export class Outline extends Tree implements DisplayParent, OutlineModel {
         detailTable.setMenuBarVisible(false);
         this._attachDetailMenusListener(detailTable);
       }
-      // Get single selection menus from parent detail table
+      // Get single selection menus from parent detail table, unless the parent is a node page (its single selection menus are the menus of the selected page)
       let parentPage = selectedPage.parentNode;
-      if (parentPage && parentPage.detailTable) {
+      if (parentPage && parentPage.detailTable && parentPage.nodeType !== Page.NodeType.NODES) {
         detailTable = parentPage.detailTable;
         menuItems = menuItems.concat(menuUtil.filter(detailTable.menus, [Table.MenuType.SingleSelection], {
           onlyVisible: false,
