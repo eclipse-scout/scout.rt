@@ -37,6 +37,9 @@ import org.eclipse.scout.rt.platform.job.Jobs;
 import org.eclipse.scout.rt.platform.util.SleepUtil;
 import org.eclipse.scout.rt.rest.IRestResource;
 import org.eclipse.scout.rt.rest.chunked.IChunkedDataWriter;
+import org.eclipse.scout.rt.rest.jersey.EchoServletParameters;
+import org.eclipse.scout.rt.rest.jersey.JerseyTestRestClientHelper;
+import org.eclipse.scout.rt.rest.jersey.server.IdSignatureRestContainerFilter;
 import org.glassfish.jersey.server.ChunkedOutput;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -160,6 +163,32 @@ public class ChunkedDataResource implements IRestResource {
     @SuppressWarnings("resource")
     IChunkedDataWriter<FixtureDo> writer = IChunkedDataWriter.create(FixtureDo.class, "\n\n", 100);
     return writer.toResponse(() -> Stream.of(1, 2, 3).map(this::createFixtureDo).iterator());
+  }
+
+  /**
+   * Performs a client request with id signature header but without entity on the writer job thread before the chunks
+   * are written.
+   */
+  @GET
+  @Path("dataobject-scout/after-signed-client-request")
+  @Produces(MediaType.APPLICATION_JSON)
+  public Response getDataObjectsScoutAfterSignedClientRequest() {
+    @SuppressWarnings("resource")
+    IChunkedDataWriter<FixtureDo> writer = IChunkedDataWriter.create(FixtureDo.class, "\n\n", 100);
+    return writer.toResponse(() -> {
+      BEANS.get(JerseyTestRestClientHelper.class)
+          .target("echo")
+          .queryParam(EchoServletParameters.STATUS, Response.Status.OK.getStatusCode())
+          .request()
+          .header(IdSignatureRestContainerFilter.ID_SIGNATURE_HTTP_HEADER, Boolean.TRUE.toString())
+          .get()
+          .close();
+      // delay chunks so that they are written by the writer job and not by the container thread
+      return Stream.of(1, 2, 3)
+          .peek(i -> SleepUtil.sleepSafe(100, TimeUnit.MILLISECONDS))
+          .map(this::createFixtureDo)
+          .iterator();
+    });
   }
 
   /**
