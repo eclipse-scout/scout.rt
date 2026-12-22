@@ -26,22 +26,20 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 
 public class OpenTelemetryCalendarItemProviderExtension extends AbstractCalendarItemProviderExtension<AbstractCalendarItemProvider> {
+  private Instrumenter<OpenTelemetryExtensionRequest, Void> m_instrumenter;
 
-  private Instrumenter<OpenTelemetryExtensionRequest<AbstractCalendarItemProvider>, Void> m_instrumenter;
   private static final AttributeKey<String> MIN_DATE = AttributeKey.stringKey("scout.extension.min.date");
   private static final AttributeKey<String> MAX_DATE = AttributeKey.stringKey("scout.extension.max.date");
   private static final AttributeKey<String> ITEM_TEXT = AttributeKey.stringKey("scout.extension.item.text");
 
   public OpenTelemetryCalendarItemProviderExtension(AbstractCalendarItemProvider owner) {
     super(owner);
-    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).createInstrumenter(
-        getClass(),
-        request -> "");
+    m_instrumenter = BEANS.get(OpenTelemetryExtensionInstrumenterFactory.class).getInstrumenter();
   }
 
   @Override
   public void execLoadItems(CalendarItemProviderLoadItemsChain chain, Date minDate, Date maxDate, Set<ICalendarItem> result) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execLoadItems")
+    new OpenTelemetryExtensionRequest(getOwner(), "execLoadItems", getDisplayName())
         .withAdditionalAttributesProvider(attributes -> {
           attributes.put(MIN_DATE, minDate.toString());
           attributes.put(MAX_DATE, maxDate.toString());
@@ -49,9 +47,13 @@ public class OpenTelemetryCalendarItemProviderExtension extends AbstractCalendar
         .wrapCall(() -> super.execLoadItems(chain, minDate, maxDate, result), m_instrumenter);
   }
 
+  protected String getDisplayName() {
+    return "";
+  }
+
   @Override
   public void execLoadItemsInBackground(CalendarItemProviderLoadItemsInBackgroundChain chain, IClientSession session, Date minDate, Date maxDate, Set<ICalendarItem> result) {
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execLoadItemsInBackground")
+    new OpenTelemetryExtensionRequest(getOwner(), "execLoadItemsInBackground", getDisplayName())
         .withAdditionalAttributesProvider(attributes -> {
           attributes.put(MIN_DATE, minDate.toString());
           attributes.put(MAX_DATE, maxDate.toString());
@@ -61,8 +63,8 @@ public class OpenTelemetryCalendarItemProviderExtension extends AbstractCalendar
 
   @Override
   public void execItemAction(CalendarItemProviderItemActionChain chain, ICalendarItem item) {
-    String itemText = item.getItemId() == null ? "" : item.getItemId().toString();
-    new OpenTelemetryExtensionRequest<>(getOwner(), "execItemAction")
+    String itemText = item.getItemId() == null ? getDisplayName() : item.getItemId().toString();
+    new OpenTelemetryExtensionRequest(getOwner(), "execItemAction", itemText)
         .withAdditionalAttributesProvider(attributes -> attributes.put(ITEM_TEXT, itemText))
         .wrapCall(() -> super.execItemAction(chain, item), m_instrumenter);
   }
