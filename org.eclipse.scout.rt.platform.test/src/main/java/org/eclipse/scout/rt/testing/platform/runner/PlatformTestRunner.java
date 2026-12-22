@@ -24,6 +24,7 @@ import org.eclipse.scout.rt.platform.util.Assertions.AssertionException;
 import org.eclipse.scout.rt.testing.platform.runner.statement.AssertNoRunningJobsStatement;
 import org.eclipse.scout.rt.testing.platform.runner.statement.BeanAnnotationsCleanupStatement;
 import org.eclipse.scout.rt.testing.platform.runner.statement.BeanAnnotationsInitStatement;
+import org.eclipse.scout.rt.testing.platform.runner.statement.ClearInlineMocksStatement;
 import org.eclipse.scout.rt.testing.platform.runner.statement.ClearThreadInterruptionStatusStatement;
 import org.eclipse.scout.rt.testing.platform.runner.statement.PlatformStatement;
 import org.eclipse.scout.rt.testing.platform.runner.statement.RegisterBeanStatement;
@@ -54,6 +55,10 @@ import org.junit.runners.model.Statement;
  * Use <code>RunWithSubject</code> annotation to specify the user to run the test. This annotation can be defined on
  * class or method-level. If defining the user on class-level, all test-methods inherit that user.
  * <p>
+ * All inline Mockito mocks of the JVM are cleared after each test class (see {@link ClearInlineMocksStatement}). Do not
+ * create mocks in static initializers: create mocks held in static fields in a <code>&#064;BeforeClass</code> method or
+ * a class rule, so they are recreated if the test class runs again in the same JVM.
+ * <p>
  * Example:
  *
  * <pre>
@@ -75,10 +80,11 @@ public class PlatformTestRunner extends BlockJUnit4ClassRunner {
 
   @Override
   protected Statement classBlock(final RunNotifier notifier) {
-    final Statement s4 = super.classBlock(notifier);
-    final Statement s3 = new RunContextStatement(s4, this::createJUnitRunContext);
-    final Statement s2 = new AssertNoRunningJobsStatement(s3, "Test class");
-    final Statement s1 = new PlatformStatement(s2, ReflectionUtility.getAnnotation(RunWithNewPlatform.class, getTestClass().getJavaClass()));
+    final Statement s5 = super.classBlock(notifier);
+    final Statement s4 = new RunContextStatement(s5, this::createJUnitRunContext);
+    final Statement s3 = new AssertNoRunningJobsStatement(s4, "Test class");
+    final Statement s2 = new PlatformStatement(s3, ReflectionUtility.getAnnotation(RunWithNewPlatform.class, getTestClass().getJavaClass()));
+    final Statement s1 = new ClearInlineMocksStatement(s2);
     return s1;
   }
 

@@ -64,6 +64,7 @@ import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.util.Callback;
 import org.eclipse.scout.rt.platform.BEANS;
 import org.eclipse.scout.rt.platform.BeanMetaData;
+import org.eclipse.scout.rt.platform.IBean;
 import org.eclipse.scout.rt.platform.context.CorrelationId;
 import org.eclipse.scout.rt.platform.exception.ExceptionHandler;
 import org.eclipse.scout.rt.platform.internal.BeanInstanceUtil;
@@ -544,25 +545,29 @@ public class HttpProxyTest {
       CorrelationId.CURRENT.remove();
     }
 
-    BeanTestingHelper.get().registerBean(new BeanMetaData(ExceptionHandler.class).withInitialInstance(mock(ExceptionHandler.class)));
+    IBean<?> exceptionHandlerBean = BeanTestingHelper.get().registerBean(new BeanMetaData(ExceptionHandler.class).withInitialInstance(mock(ExceptionHandler.class)));
+    try {
+      assertNull(CorrelationId.CURRENT.get());
 
-    assertNull(CorrelationId.CURRENT.get());
+      ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+      doNothing().when(m_proxy).log(any(Level.class), captor.capture(), any(String.class), any(Object[].class));
 
-    ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-    doNothing().when(m_proxy).log(any(Level.class), captor.capture(), any(String.class), any(Object[].class));
+      // (1) test invoking completed
+      futureCallback.completed(true);
 
-    // (1) test invoking completed
-    futureCallback.completed(true);
+      // (2) test invoking failed
+      FutureCallback<Boolean> finalFutureCallback = futureCallback;
+      BEANS.get(JUnitExceptionHandler.class).ignoreExceptionOnce(Exception.class, () -> finalFutureCallback.failed(new Exception("foo")));
 
-    // (2) test invoking failed
-    FutureCallback<Boolean> finalFutureCallback = futureCallback;
-    BEANS.get(JUnitExceptionHandler.class).ignoreExceptionOnce(Exception.class, () -> finalFutureCallback.failed(new Exception("foo")));
+      // (3) test invoking cancelled
+      futureCallback.cancelled();
 
-    // (3) test invoking cancelled
-    futureCallback.cancelled();
-
-    assertFalse(captor.getAllValues().isEmpty());
-    captor.getAllValues().forEach(v -> assertEquals("mockCorrelationId", v));
+      assertFalse(captor.getAllValues().isEmpty());
+      captor.getAllValues().forEach(v -> assertEquals("mockCorrelationId", v));
+    }
+    finally {
+      BeanTestingHelper.get().unregisterBean(exceptionHandlerBean);
+    }
   }
 
   protected void testProxyRequestWithStatusCodeAndContent_Internal(int statusCode, byte[] content, boolean specifyContentLength) throws IOException {
