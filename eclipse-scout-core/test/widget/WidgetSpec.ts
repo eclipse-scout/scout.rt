@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2025 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -29,6 +29,10 @@ describe('Widget', () => {
 
     override _remove() {
       super._remove();
+    }
+
+    override _addChild(child: Widget) {
+      super._addChild(child);
     }
   }
 
@@ -1080,18 +1084,106 @@ describe('Widget', () => {
       let another = createWidget({
         parent: parent
       });
+      let child1 = createWidget({
+        parent: widget,
+        owner: another
+      });
+      let child2 = createWidget({
+        parent: widget,
+        owner: another
+      });
+      expect(child1.parent).toBe(widget);
+      expect(child1.owner).toBe(another);
+      expect(child2.parent).toBe(widget);
+      expect(child2.owner).toBe(another);
+      expect(widget.children[0]).toBe(child1);
+      expect(widget.children[1]).toBe(child2);
+
+      widget.destroy();
+      // Assert that every foreign child is relinked
+      expect(child1.parent).toBe(another);
+      expect(child1.owner).toBe(another);
+      expect(child2.parent).toBe(another);
+      expect(child2.owner).toBe(another);
+      expect(widget.children.length).toBe(0);
+    });
+
+    it('does not relink a child that was destroyed while its parent change was pending', () => {
+      let widget = createWidget({
+        parent: parent
+      });
+      let another = createWidget({
+        parent: parent
+      });
+      let newParent = createWidget({
+        parent: parent
+      });
       let child = createWidget({
         parent: widget,
         owner: another
       });
-      expect(child.parent).toBe(widget);
-      expect(child.owner).toBe(another);
-      expect(widget.children[0]).toBe(child);
 
-      widget.destroy();
+      // Parent change is deferred while the removal of the old parent is pending
+      widget.removalPending = true;
+      child.setParent(newParent);
+      expect(child.parent).toBe(widget);
+
+      // Child is destroyed before the removal of the old parent finishes
+      child.destroy();
+      expect(child.destroyed).toBe(true);
+      expect(child.owner).toBe(null);
+
+      // Removal finishes -> deferred parent change must not link the destroyed child to the new parent
+      widget.removalPending = false;
+      widget.trigger('remove');
+      expect(child.parent).toBe(null);
+      expect(newParent.children.length).toBe(0);
+
+      // Destroying the new parent must not fail
+      expect(() => newParent.destroy()).not.toThrow();
+      expect(newParent.destroyed).toBe(true);
+    });
+
+    it('does not relink foreign children that are already destroyed', () => {
+      let widget = createWidget({
+        parent: parent
+      });
+      let another = createWidget({
+        parent: parent
+      });
+      let child = createWidget({
+        parent: widget,
+        owner: another
+      });
+      child.destroy();
+      // Simulate a stale link of the destroyed child
+      widget._addChild(child);
+
+      // Would throw in setParent because child.owner is null
+      expect(() => widget.destroy()).not.toThrow();
+      expect(widget.destroyed).toBe(true);
+      expect(child.parent).toBe(null);
+    });
+
+    it('does not fail if old parent is destroyed during relinking', () => {
+      let widget = createWidget({
+        parent: parent
+      });
+      let another = createWidget({
+        parent: parent
+      });
+      let child = createWidget({
+        parent: widget,
+        owner: another
+      });
+      child.on('hierarchyChange', () => widget.destroy()); // Must do nothing because widget is already destroyed during relinking
+      expect(() => widget.destroy()).not.toThrow();
+      expect(widget.destroyed).toBe(true);
+      expect(child.destroyed).toBe(false);
       expect(child.parent).toBe(another);
       expect(child.owner).toBe(another);
       expect(widget.children.length).toBe(0);
+      expect(another.children).toContain(child);
     });
   });
 
@@ -1161,31 +1253,6 @@ describe('Widget', () => {
       expect(widget2.children.length).toBe(1);
       expect(widget.children[0]).toBe(child);
       expect(widget.children.length).toBe(1);
-    });
-
-    it('relinks parent destroy listener to the new parent', () => {
-      let widget = createWidget({
-        parent: parent
-      });
-      let another = createWidget({
-        parent: parent
-      });
-      expect(widget.parent).toBe(parent);
-      expect(another.parent).toBe(parent);
-
-      let widgetListenerCount = widget.events._eventListeners.length;
-      let parentListenerCount = parent.events._eventListeners.length;
-      another.setParent(widget);
-      expect(parent.events._eventListeners.length).toBe(parentListenerCount - 1);
-      expect(widget.events._eventListeners.length).toBe(widgetListenerCount + 1);
-
-      another.setParent(parent);
-      expect(parent.events._eventListeners.length).toBe(parentListenerCount);
-      expect(widget.events._eventListeners.length).toBe(widgetListenerCount);
-
-      // Ensure parent destroy listener is removed on destroy
-      another.destroy();
-      expect(parent.events._eventListeners.length).toBe(parentListenerCount - 1);
     });
 
     it('triggers hierarchyChange event when parent changes', () => {
