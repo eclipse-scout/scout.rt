@@ -41,7 +41,7 @@ describe('RestLookupCall', () => {
     spyOn(lookupCall, '_call'); // <-- disable the ajax call in this test
 
     const expectedDefaultRestriction = {
-      active: true,
+      active: lookupCall.active,
       maxRowCount: lookupCall.maxRowCount
     };
 
@@ -50,7 +50,7 @@ describe('RestLookupCall', () => {
 
     const cloneAll = lookupCall.cloneForAll();
     expect(cloneAll.restriction).toBeNull();
-    expect(cloneAll._restriction).toEqual(expectedDefaultRestriction);
+    expect(cloneAll._restriction).toBeNull();
     cloneAll.addRestriction('myProperty', 'someValue');
     cloneAll.execute();
     expect(cloneAll._getRestrictionForAjaxCall()).toEqual({
@@ -60,7 +60,7 @@ describe('RestLookupCall', () => {
 
     const cloneText = lookupCall.cloneForText('xyz');
     expect(cloneText.restriction).toBeNull();
-    expect(cloneText._restriction).toEqual(expectedDefaultRestriction);
+    expect(cloneText._restriction).toBeNull();
     expect(cloneText.searchText).toBe('xyz'); // not (yet) on the restriction!
     cloneText.addRestriction('myProperty', 'someValue');
     cloneText.execute();
@@ -72,7 +72,7 @@ describe('RestLookupCall', () => {
 
     const cloneRec = lookupCall.cloneForRec(789);
     expect(cloneRec.restriction).toBeNull();
-    expect(cloneRec._restriction).toEqual(expectedDefaultRestriction);
+    expect(cloneRec._restriction).toBeNull();
     expect(cloneRec.parentKey).toBe(789); // not (yet) on the restriction!
     cloneRec.addRestriction('myProperty', 'someValue');
     // TODO uncomment the lines marked with '<--' when getByRec() is implemented for RestLookupCall.js!
@@ -85,7 +85,7 @@ describe('RestLookupCall', () => {
 
     const cloneKey = lookupCall.cloneForKey(123);
     expect(cloneKey.restriction).toBeNull();
-    expect(cloneKey._restriction).toBeNull(); // different from all, text and rec
+    expect(cloneKey._restriction).toBeNull();
     expect(cloneKey.key).toBe(123); // not (yet) on the restriction!
     cloneKey.addRestriction('myProperty', 'someValue');
     cloneKey.execute();
@@ -96,7 +96,7 @@ describe('RestLookupCall', () => {
 
     const cloneKeys = lookupCall.cloneForKeys([123, 456]);
     expect(cloneKeys.restriction).toBeNull();
-    expect(cloneKeys._restriction).toBeNull(); // different from all, text and rec
+    expect(cloneKeys._restriction).toBeNull();
     expect(cloneKeys.keys).toEqual([123, 456]); // not (yet) on the restriction!
     cloneKeys.addRestriction('myProperty', 'someValue');
     cloneKeys.execute();
@@ -218,6 +218,79 @@ describe('RestLookupCall', () => {
 
     // Check template again (must not have been altered)
     expect(lookupCall.restriction).toEqual(expectedModelRestriction);
+    expect(lookupCall._restriction).toBeNull();
+  });
+
+  it('applies the active and maxRowCount to the resulting ajax restriction', () => {
+    const lookupCall = scout.create(SpecRestLookupCall, {
+      session: session,
+      resourceUrl: 'test-api/dummy',
+      maxRowCount: 777,
+      active: false
+    });
+    spyOn(lookupCall, '_call'); // <-- disable the ajax call in this test
+
+    expect(lookupCall.active).toBe(false);
+    expect(lookupCall.maxRowCount).toBe(777);
+    expect(lookupCall.restriction).toBeNull();
+    expect(lookupCall._restriction).toBeNull();
+
+    lookupCall.setActive(null);
+    lookupCall.setMaxRowCount(888);
+    expect(lookupCall.restriction).toBeNull();
+    expect(lookupCall._restriction).toBeNull();
+
+    const cloneAll = lookupCall.cloneForAll();
+    expect(cloneAll.restriction).toBeNull();
+    expect(cloneAll._restriction).toBeNull();
+    expect(cloneAll._getRestrictionForAjaxCall()).toEqual({
+      active: null,
+      maxRowCount: 888
+    });
+    cloneAll.addRestriction('myProperty', 'someValue');
+    cloneAll.setActive(true);
+    cloneAll.setMaxRowCount(999);
+    cloneAll.execute();
+    expect(cloneAll.restriction).toBeNull();
+    expect(cloneAll._restriction).toEqual({
+      myProperty: 'someValue'
+    });
+    expect(cloneAll._getRestrictionForAjaxCall()).toEqual({
+      active: true,
+      maxRowCount: 999,
+      myProperty: 'someValue'
+    });
+
+    const cloneText = lookupCall.cloneForText('xyz');
+    expect(cloneText.restriction).toBeNull();
+    expect(cloneText._restriction).toBeNull();
+    expect(cloneText._getRestrictionForAjaxCall()).toEqual({
+      active: null,
+      maxRowCount: 888
+    });
+    cloneText.addRestriction('myProperty', 'someValue');
+    cloneText.addRestriction('text', 'wrong'); // will be ignored
+    cloneText.addRestriction('active', false); // will _not_ be ignored
+    cloneText.addRestriction('maxRowCount', 666); // will _not_ be ignored
+    cloneText.setActive(true); // will be ignored
+    cloneText.setMaxRowCount(999); // will be ignored
+    cloneText.execute();
+    expect(cloneText.restriction).toBeNull();
+    expect(cloneText._restriction).toEqual({
+      active: false,
+      maxRowCount: 666,
+      myProperty: 'someValue',
+      text: 'xyz'
+    });
+    expect(cloneText._getRestrictionForAjaxCall()).toEqual({
+      active: false,
+      maxRowCount: 666,
+      myProperty: 'someValue',
+      text: 'xyz'
+    });
+
+    // Check template again (must not have been altered)
+    expect(lookupCall.restriction).toBeNull();
     expect(lookupCall._restriction).toBeNull();
   });
 
